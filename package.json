@@ -1,0 +1,61 @@
+{
+  "name": "ba-plana-report",
+  "productName": "BA Plana Report",
+  "version": "0.8.8",
+  "private": true,
+  "description": "블루 아카이브 전술대항전 전투 리포트 스크린샷 분석기",
+  "author": "NXYUI",
+  "license": "MIT",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64"
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/kor": "^1.0.0",
+    "fflate": "^0.8.3",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "electron": "44.7.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.nxyui.ba-plana-report",
+    "productName": "BA Plana Report",
+    "artifactName": "BA-Plana-Report-${version}-portable.${ext}",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "out/**/*",
+      "package.json",
+      "node_modules/**/*"
+    ],
+    "asarUnpack": [
+      "node_modules/tesseract.js/**",
+      "node_modules/tesseract.js-core/**"
+    ],
+    "extraResources": [
+      {
+        "from": "node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz",
+        "to": "ocr/eng.traineddata.gz"
+      },
+      {
+        "from": "node_modules/@tesseract.js-data/kor/4.0.0_best_int/kor.traineddata.gz",
+        "to": "ocr/kor.traineddata.gz"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    }
+  }
+}
