@@ -19,6 +19,7 @@ out/                        应用构建产物（0.8.0 原样导出）
   main/index.js             主进程（CJS bundle）
   preload/index.js          contextBridge 桥接（window.baDesktop）
   renderer/                 渲染层（React，index.html + assets）
+scripts/                    构建脚本（fetch-data / build-web）与 web 适配层源码
 LICENSE                     MIT（上游原文）
 package.json                依赖 + 重建的 electron-builder 配置
 ```
@@ -42,6 +43,23 @@ npm run dist
 - 输出到 `dist/BA-Plana-Report-0.8.8-portable.exe`。
 - 打包配置（`package.json` 的 `build` 字段）是根据 0.8.0 产物重建的：`win.target=portable`、`asarUnpack` 含 `tesseract.js` / `tesseract.js-core`、`extraResources` 将 `@tesseract.js-data` 的 `4.0.0_best_int` 训练数据放到 `resources/ocr/`。
 - 重建的元信息（`appId`、图标等）不保证与原版一致；功能代码未变。
+
+## 持续集成（GitHub Actions）
+
+- `.github/workflows/build.yml`：在 `windows-latest` 上执行 `npm ci`、`npm run dist -- --publish never`，产物以 artifact（`BA-Plana-Report-portable`）上传；推送 `v*` tag 时同时附加到 GitHub Release。
+- `.github/workflows/pages.yml`：执行 `npm run fetch-data` 与 `npm run build-web`，把 `dist-web/` 部署到 GitHub Pages（纯前端本地版）。
+- 未签名（与原版一致），首次运行可能触发 Windows SmartScreen 提示。
+
+## 纯前端 Web 版本（GitHub Pages）
+
+```
+npm run fetch-data   # 下载上游 data 分支（JSON + icons + portraits）到 dist-web/data
+npm run build-web    # 生成 dist-web/（界面 + 浏览器适配层 + 本地 OCR 资源 + Service Worker）
+```
+
+- 构建产物 `dist-web/` 可部署到任意静态站点（支持子路径，如 GitHub Pages 项目页），本地可用任意静态服务器预览。
+- 实现方式：构建期用 esbuild 复用 `out/main/index.js` 的核心业务逻辑（DataStore / AppService 等，截断 Electron 启动部分），把文件 IO 映射到 IndexedDB 虚拟文件系统；`./vfs/*` 图片由 Service Worker 先从 IndexedDB 再回退到构建期打包的 `./data`。不包含账号登录 / 云同步 / 共享统计 / 管理后台等云端功能；OCR 使用本地托管的 tesseract.js 与语言包。
+- 数据与 OCR 资源在构建期取数并打包进站点（`dist-web/` 被 gitignore，不提交）。
 
 ## 许可与声明
 

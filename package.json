@@ -9,6 +9,8 @@
   "main": "./out/main/index.js",
   "scripts": {
     "start": "electron .",
+    "fetch-data": "node scripts/fetch-data.mjs",
+    "build-web": "node scripts/build-web.mjs",
     "dist": "electron-builder --win portable --x64"
   },
   "dependencies": {
@@ -19,7 +21,8 @@
   },
   "devDependencies": {
     "electron": "44.7.2",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
   },
   "build": {
     "appId": "com.nxyui.ba-plana-report",
