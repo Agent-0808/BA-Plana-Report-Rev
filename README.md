@@ -60,6 +60,7 @@ npm run build-web    # 生成 dist-web/（界面 + 浏览器适配层 + 本地 O
 - 构建产物 `dist-web/` 可部署到任意静态站点（支持子路径，如 GitHub Pages 项目页），本地可用任意静态服务器预览。
 - 实现方式：构建期用 esbuild 复用 `out/main/index.js` 的核心业务逻辑（DataStore / AppService 等，截断 Electron 启动部分），把文件 IO 映射到 IndexedDB 虚拟文件系统；`./vfs/*` 图片由 Service Worker 先从 IndexedDB 再回退到构建期打包的 `./data`。不包含账号登录 / 云同步 / 共享统计 / 管理后台等云端功能；OCR 使用本地托管的 tesseract.js 与语言包。
 - 数据与 OCR 资源在构建期取数并打包进站点（`dist-web/` 被 gitignore，不提交）。
+- OCR 语言分组：`chi_sim+chi_tra+eng`（简繁中文/英文）与 `jpn`（日文）两组并发识别，按置信度取较优结果；桌面版与 Web 版一致。
 
 ## 许可与声明
 

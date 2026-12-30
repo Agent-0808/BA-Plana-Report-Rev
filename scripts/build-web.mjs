@@ -172,7 +172,7 @@ function copyOcrAssets() {
   ]) {
     copy(path.join(coreDir, name), `tesseract/${name}`);
   }
-  for (const lang of ["kor", "eng"]) {
+  for (const lang of ["eng", "jpn", "chi_sim", "chi_tra"]) {
     const from = path.join(root, "node_modules", "@tesseract.js-data", lang, "4.0.0_best_int", `${lang}.traineddata.gz`);
     mustExist(from);
     copy(from, `ocr/${lang}.traineddata.gz`);

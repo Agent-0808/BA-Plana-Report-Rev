@@ -156,7 +156,7 @@ const api = {
   }),
   ocrNickname: call((png) => {
     assertBytes(png, 2 * 1024 * 1024, "닉네임 이미지");
-    return ocrNickname(png, { kor: OCR_DIR, korEng: OCR_DIR });
+    return ocrNickname(png, { cjkEng: OCR_DIR, jpn: OCR_DIR });
   }),
   openDataFolder: call(async () => {
     throw new Error("웹 버전에서는 데이터 폴더를 열 수 없어요.");

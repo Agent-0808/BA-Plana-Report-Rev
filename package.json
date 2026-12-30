@@ -20,6 +20,9 @@
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
+    "@tesseract.js-data/chi_sim": "^1.0.0",
+    "@tesseract.js-data/chi_tra": "^1.0.0",
+    "@tesseract.js-data/jpn": "^1.0.0",
     "electron": "44.7.2",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2"
@@ -48,6 +51,18 @@
       {
         "from": "node_modules/@tesseract.js-data/kor/4.0.0_best_int/kor.traineddata.gz",
         "to": "ocr/kor.traineddata.gz"
+      },
+      {
+        "from": "node_modules/@tesseract.js-data/jpn/4.0.0_best_int/jpn.traineddata.gz",
+        "to": "ocr/jpn.traineddata.gz"
+      },
+      {
+        "from": "node_modules/@tesseract.js-data/chi_sim/4.0.0_best_int/chi_sim.traineddata.gz",
+        "to": "ocr/chi_sim.traineddata.gz"
+      },
+      {
+        "from": "node_modules/@tesseract.js-data/chi_tra/4.0.0_best_int/chi_tra.traineddata.gz",
+        "to": "ocr/chi_tra.traineddata.gz"
       }
     ],
     "win": {

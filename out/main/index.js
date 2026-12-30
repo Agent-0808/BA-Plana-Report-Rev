@@ -2936,6 +2936,9 @@ class AppService {
     });
   }
 }
+const OCR_LANGS = ["eng", "jpn", "chi_sim", "chi_tra"];
+// 中文/英文与日文分组识别：混在一个模型里时拉丁模型会把日文片假名认错，按置信度取较好结果
+const OCR_GROUPS = { cjkEng: "chi_sim+chi_tra+eng", jpn: "jpn" };
 const workers = /* @__PURE__ */ new Map();
 function getWorker(lang, langPath) {
   let w = workers.get(lang);
@@ -2960,14 +2963,22 @@ async function read(lang, png, langPath) {
     return null;
   }
 }
+async function readBest(png, langPaths) {
+  const [cjkEng, jpn] = await Promise.all([
+    read(OCR_GROUPS.cjkEng, png, langPaths.cjkEng),
+    read(OCR_GROUPS.jpn, png, langPaths.jpn ?? langPaths.cjkEng)
+  ]);
+  if (!cjkEng) return jpn;
+  if (!jpn) return cjkEng;
+  return jpn.confidence > cjkEng.confidence ? jpn : cjkEng;
+}
 async function ocrLine(png, langPath) {
-  const r = await read("kor", png, langPath);
+  const r = await readBest(png, { cjkEng: langPath, jpn: langPath });
   return r ? r.text.replace(/\s+/g, "") || null : null;
 }
 async function ocrNickname(png, langPaths) {
-  const mixed = await read("kor+eng", png, langPaths.korEng);
-  const kor = await read("kor", png, langPaths.kor);
-  return { mixed, kor };
+  const mixed = await readBest(png, langPaths);
+  return { mixed, kor: null };
 }
 async function disposeOcr() {
   const all = [...workers.values()];
@@ -3221,14 +3232,14 @@ const cloud = createCloudMain(testSite ?? SITE_URL, {
   open: testLoginPath ? testLoginOpen : void 0
 });
 const rendererUrl = !electron.app.isPackaged && process.env.ELECTRON_RENDERER_URL ? process.env.ELECTRON_RENDERER_URL : node_url.pathToFileURL(node_path.join(__dirname, "../renderer/index.html")).toString();
-const ocrLangPaths = electron.app.isPackaged ? { kor: node_path.join(process.resourcesPath, "ocr"), korEng: node_path.join(process.resourcesPath, "ocr") } : (() => {
-  const kor = node_path.join(electron.app.getAppPath(), "node_modules/@tesseract.js-data/kor/4.0.0_best_int");
-  const eng = node_path.join(electron.app.getAppPath(), "node_modules/@tesseract.js-data/eng/4.0.0_best_int");
+const ocrLangPaths = electron.app.isPackaged ? { cjkEng: node_path.join(process.resourcesPath, "ocr"), jpn: node_path.join(process.resourcesPath, "ocr") } : (() => {
   const both = node_path.join(electron.app.getPath("temp"), "ba-plana-report-ocr");
   node_fs.mkdirSync(both, { recursive: true });
-  node_fs.copyFileSync(node_path.join(kor, "kor.traineddata.gz"), node_path.join(both, "kor.traineddata.gz"));
-  node_fs.copyFileSync(node_path.join(eng, "eng.traineddata.gz"), node_path.join(both, "eng.traineddata.gz"));
-  return { kor, korEng: both };
+  for (const lang of OCR_LANGS) {
+    const src = node_path.join(electron.app.getAppPath(), `node_modules/@tesseract.js-data/${lang}/4.0.0_best_int`);
+    node_fs.copyFileSync(node_path.join(src, `${lang}.traineddata.gz`), node_path.join(both, `${lang}.traineddata.gz`));
+  }
+  return { cjkEng: both, jpn: both };
 })();
 let mainWindow = null;
 function isRendererUrl(url) {
@@ -3338,7 +3349,7 @@ function registerIpc(win) {
   });
   handle(CH.ocrLine, (png) => {
     assertBytes(png, 2 * 1024 * 1024, "이름 이미지");
-    return ocrLine(png, ocrLangPaths.kor);
+    return ocrLine(png, ocrLangPaths.cjkEng);
   });
   handle(CH.ocrNickname, (png) => {
     assertBytes(png, 2 * 1024 * 1024, "닉네임 이미지");
