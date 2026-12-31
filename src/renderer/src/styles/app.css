@@ -5026,6 +5026,28 @@ table.data.battle-table td {
   margin: var(--space-md) 0 var(--space-xs);
   font-size: var(--text-sub);
 }
+.ocr-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.ocr-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-lg);
+}
+.ocr-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+.ocr-group-langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-lg);
+}
 @media (max-width: 900px) {
   .setting-row-head,
   .setting-row.static {

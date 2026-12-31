@@ -335,10 +335,10 @@ export function ImportPage({ active }: { active: boolean }) {
           for (let i = 0; i < draft[side].slots.length; i++) {
             const slot = draft[side].slots[i]
             if (!needsStudent(slot) || !output.names) continue
-            const text = await window.api.ocrLine(output.names[side][i]).catch(() => null)
-            if (text) {
+            const texts = await window.api.ocrLine(output.names[side][i]).catch(() => [] as string[])
+            if (texts.length) {
               const pool = i < STRIKER_COUNT ? pools.striker : pools.special
-              const slots = draft[side].slots.map((s, j) => (j === i ? resolveByOcr(s, text, studentsByKey, pool) : s))
+              const slots = draft[side].slots.map((s, j) => (j === i ? resolveByOcr(s, texts, studentsByKey, pool) : s))
               draft = { ...draft, [side]: { ...draft[side], slots } }
             }
           }

@@ -147,7 +147,7 @@ export function OpponentSortDialog({ open, battles, seasonId, onClose }: { open:
         const reads = await readNickname(b.image!)
         if (!alive) return
         setReadProgress(i + 1)
-        const match = matchNickname(reads ? [reads.mixed, reads.kor] : [], seasonOpponents)
+        const match = matchNickname(reads ?? [], seasonOpponents)
         const f = map.get(b.id)
         const like = f ? seasonOpponents.filter((o) => (profiles.get(o.id) ?? []).some((g) => looksSameProfile(f, g))) : []
         out.set(b.id, classifySort(match, like, withImages))

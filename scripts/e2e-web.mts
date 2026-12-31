@@ -325,8 +325,11 @@ try {
   if (forbidden === 403) ok('/ba-data/로 이미지가 아닌 파일은 내주지 않음')
   else fail(`/ba-data/data.json 응답이 ${forbidden}`)
 
-  // OCR: 같은 출처 파일로 tesseract를 띄워 한글 한 줄을 읽는다 (CSP 헤더 아래에서)
+  // OCR: 같은 출처 파일로 tesseract를 띄워 한 줄을 읽는다 (이 테스트는 한글 샘플이라 설정에 한글 그룹을 넣는다)
   const ocr = await page.evaluate(async () => {
+    const api = (window as unknown as { api: BaApi }).api
+    const s = await api.getSettings()
+    await api.saveSettings({ ...s, ocrGroups: ['kor+eng', 'kor'] })
     const c = new OffscreenCanvas(240, 48)
     const g = c.getContext('2d')!
     g.fillStyle = '#fff'
@@ -335,10 +338,10 @@ try {
     g.font = 'bold 30px sans-serif'
     g.fillText('호시노', 12, 36)
     const png = new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer())
-    return (window as unknown as { api: BaApi }).api.ocrLine(png)
+    return api.ocrLine(png)
   })
-  if (ocr && /호|시|노/.test(ocr)) ok(`OCR (읽은 글자: ${ocr})`)
-  else fail(`OCR이 글자를 읽지 못했어요: ${ocr}`)
+  if (ocr.length > 0 && /호|시|노/.test(ocr.join(' '))) ok(`OCR (읽은 글자: ${ocr[0]})`)
+  else fail(`OCR이 글자를 읽지 못했어요: ${JSON.stringify(ocr)}`)
 
   // 스크린샷 가져오기 → 확인 → 저장
   await page.locator('.dropzone input[type=file]').setInputFiles(fixtures.map(fixtureInput))

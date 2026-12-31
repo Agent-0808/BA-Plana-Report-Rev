@@ -15,11 +15,12 @@ const appConfig = resolveAppConfig(process.env)
 const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
 const tesseractVersion = (JSON.parse(readFileSync('node_modules/tesseract.js/package.json', 'utf8')) as { version: string }).version
 const coreVersion = (JSON.parse(readFileSync('node_modules/tesseract.js-core/package.json', 'utf8')) as { version: string }).version
-/** 한국어 학습 데이터 (@tesseract.js-data/kor의 폴더 이름이 데이터 버전) */
-const korDataDir = 'node_modules/@tesseract.js-data/kor/4.0.0_best_int'
-const engDataDir = 'node_modules/@tesseract.js-data/eng/4.0.0_best_int'
-/** 작업 스레드·엔진·학습 데이터 버전이 모두 경로에 들어가므로 _headers에서 오래 캐시해도 안전하다 */
-const tesseractDir = `tesseract/${tesseractVersion}-core${coreVersion}-kor${korDataDir.split('/').pop()}-eng${engDataDir.split('/').pop()}`
+/** tesseract 语言包的数据版本（@tesseract.js-data/<lang> 的目录名） */
+const tesseractDataDir = '4.0.0_best_int'
+/** 打包进站点的 OCR 语言（来自 app.config.ts 的 ocrLangs，排序后写进目录名以便稳定缓存） */
+const ocrLangs = [...new Set(appConfig.ocrLangs)].sort()
+/** 任务线程、引擎与语言包版本都在路径里，因此可以长期缓存 */
+const tesseractDir = `tesseract/${tesseractVersion}-core${coreVersion}-${ocrLangs.map((l) => `${l}${tesseractDataDir}`).join('-')}`
 
 const publicDir = resolve('.web-public')
 /** 사이트 하위 경로 (GitHub Pages 등). VITE_BASE_PATH 또는 app.config.ts의 basePath */
@@ -52,8 +53,11 @@ function webAssets(): Plugin {
         const file = `tesseract-core-${variant}.wasm.js`
         copyIfChanged(join('node_modules/tesseract.js-core', file), join(publicDir, tesseractDir, 'core', file))
       }
-      copyIfChanged(join(korDataDir, 'kor.traineddata.gz'), join(publicDir, tesseractDir, 'lang', 'kor.traineddata.gz'))
-      copyIfChanged(join(engDataDir, 'eng.traineddata.gz'), join(publicDir, tesseractDir, 'lang', 'eng.traineddata.gz'))
+      for (const lang of ocrLangs) {
+        const from = `node_modules/@tesseract.js-data/${lang}/${tesseractDataDir}/${lang}.traineddata.gz`
+        if (!existsSync(from)) throw new Error(`缺少 OCR 语言包: ${from}（请先 npm install 或检查 app.config.ts 的 ocrLangs）`)
+        copyIfChanged(from, join(publicDir, tesseractDir, 'lang', `${lang}.traineddata.gz`))
+      }
     },
   }
 }

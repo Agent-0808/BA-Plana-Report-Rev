@@ -21,6 +21,7 @@ import {
   Globe,
   HardDrive,
   Info,
+  Languages,
   Lock,
   LogIn,
   LogOut,
@@ -53,6 +54,7 @@ import { VaultContent, useVault, vaultSummary } from '../components/VaultSetting
 import { usePhone } from '../lib/phone'
 import { updateDuty, useDuty } from '../lib/duty'
 import { type DutyMode, type DutyPool, dutyFavorites } from '../../../shared/duty'
+import { MAX_OCR_GROUPS, OCR_LANG_LABELS, availableOcrLangs, normalizeOcrGroups, ocrGroupSummary, resolveOcrGroups } from '../../../shared/ocr'
 
 /** 긴 폴더 경로는 끝 두 단계만 ("…\폴더\BA-DATA") */
 const shortPath = (p: string) => {
@@ -1008,6 +1010,95 @@ function ServerRow() {
   )
 }
 
+/** OCR 识别语言组编辑器：每组一张卡片，勾选语言；每组对应一个 tesseract worker，组间并发识别 */
+function OcrGroupsEditor() {
+  const { settings, saveSettings, notify } = useApp()
+  const langs = availableOcrLangs()
+  const savedKey = resolveOcrGroups(settings.ocrGroups).join('|')
+  const [groups, setGroups] = useState<string[]>(() => resolveOcrGroups(settings.ocrGroups))
+
+  useEffect(() => {
+    setGroups(resolveOcrGroups(settings.ocrGroups))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedKey])
+
+  const persist = async (next: string[]) => {
+    const norm = normalizeOcrGroups(next)
+    setGroups(norm)
+    try {
+      await saveSettings({ ...settings, ocrGroups: norm })
+    } catch (e) {
+      notify((e as Error).message, 'error')
+    }
+  }
+
+  const toggleLang = (gi: number, lang: string) => {
+    const tokens = groups[gi].split('+')
+    if (tokens.includes(lang) && tokens.length <= 1) return
+    const nextTokens = tokens.includes(lang) ? tokens.filter((l) => l !== lang) : [...tokens, lang]
+    // 组内语言按固定顺序排列，避免勾选顺序产生重复分组
+    const ordered = langs.filter((l) => nextTokens.includes(l))
+    void persist(groups.map((g, i) => (i === gi ? ordered.join('+') : g)))
+  }
+
+  const addGroup = () => {
+    const used = new Set(groups.flatMap((g) => g.split('+')))
+    const pick = langs.find((l) => !used.has(l)) ?? langs[0]
+    if (!pick) return
+    void persist([...groups, pick])
+  }
+
+  const removeGroup = (gi: number) => {
+    if (groups.length <= 1) return
+    void persist(groups.filter((_, i) => i !== gi))
+  }
+
+  return (
+    <div className="ocr-groups">
+      <p className="caption">每个识别组是一个独立的识别模型，组间同时识别并按置信度合并候选。组数越多首次加载越慢、占用内存越高（最多 {MAX_OCR_GROUPS} 组）。</p>
+      {groups.map((g, gi) => {
+        const tokens = g.split('+')
+        return (
+          <section key={gi} className="card ocr-group" aria-label={`OCR 识别组 ${gi + 1}`}>
+            <div className="ocr-group-head">
+              <strong>识别组 {gi + 1}</strong>
+              <button type="button" className="btn btn-ghost btn-sm" disabled={groups.length <= 1} onClick={() => removeGroup(gi)}>
+                <Trash2 size={14} aria-hidden />
+                删除
+              </button>
+            </div>
+            <div className="ocr-group-langs">
+              {langs.map((lang) => {
+                const on = tokens.includes(lang)
+                const only = on && tokens.length <= 1
+                return (
+                  <label key={lang} className="check" title={only ? '每组至少保留一种语言' : undefined}>
+                    <input type="checkbox" checked={on} disabled={only} onChange={() => toggleLang(gi, lang)} />
+                    {OCR_LANG_LABELS[lang]}
+                  </label>
+                )
+              })}
+            </div>
+          </section>
+        )
+      })}
+      <button type="button" className="btn btn-secondary btn-sm" disabled={groups.length >= MAX_OCR_GROUPS} onClick={addGroup}>
+        添加识别组
+      </button>
+    </div>
+  )
+}
+
+/** OCR 识别语言行（PC 设置） */
+function OcrGroupsRow() {
+  const { settings } = useApp()
+  return (
+    <SettingRow id="ocr-groups" title="OCR 识别语言" value={ocrGroupSummary(settings.ocrGroups)}>
+      <OcrGroupsEditor />
+    </SettingRow>
+  )
+}
+
 function TipsList() {
   return (
       <ul className="tips">
@@ -1090,6 +1181,7 @@ export function SettingsPage() {
 
       <SettingGroup id="recognize" title="인식">
         <ServerRow />
+        <OcrGroupsRow />
         <NicknameOcrRow />
         <TipsRow />
       </SettingGroup>
@@ -1203,12 +1295,13 @@ function PRow({ icon, title, desc, value, warn = false, onClick }: { icon: React
     </button>
   )
 }
-type PSheet = 'theme' | 'duty' | 'server' | 'tips' | 'data' | 'community' | 'account' | 'vault'
+type PSheet = 'theme' | 'duty' | 'server' | 'ocr' | 'tips' | 'data' | 'community' | 'account' | 'vault'
 const SHEET_TITLE: Record<PSheet, string> = {
   vault: '상대 기록 동기화',
   theme: '테마 · 색상 톤',
   duty: '당번',
   server: '인식 대상 서버',
+  ocr: 'OCR 识别语言',
   tips: '캡처 안내',
   data: '저장 공간',
   community: '커뮤니티와 문의',
@@ -1357,6 +1450,7 @@ function SettingsPhone({ web }: { web: boolean }) {
           <PRow icon={<Palette size={18} />} title="테마" value={themeValue(settings.theme, web, true)} onClick={() => setSheet('theme')} />
           <PRow icon={<UserRound size={18} />} title="당번" value={dutyValue} onClick={() => setSheet('duty')} />
           <PRow icon={<Globe size={18} />} title="인식 대상 서버" value={settings.server === 'jp' ? '일본' : '글로벌'} onClick={() => setSheet('server')} />
+          <PRow icon={<Languages size={18} />} title="OCR 识别语言" value={ocrGroupSummary(settings.ocrGroups)} onClick={() => setSheet('ocr')} />
           <label className="pset-row">
             <span className="pset-icon" aria-hidden>
               <Users size={18} />
@@ -1449,6 +1543,7 @@ function SettingsPhone({ web }: { web: boolean }) {
           {sheet === 'theme' && <ThemeEditor web={web} />}
           {sheet === 'duty' && <DutyEditor />}
           {sheet === 'server' && <ServerEditor />}
+          {sheet === 'ocr' && <OcrGroupsEditor />}
           {sheet === 'tips' && <TipsList />}
           {sheet === 'data' && info && <WebStorageContent info={info} />}
           {sheet === 'community' && <CommunityContent />}

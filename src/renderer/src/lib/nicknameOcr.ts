@@ -7,7 +7,8 @@
 import { dataUrl, type OcrRead } from '../../../preload/api'
 import { HEADER_REGIONS, PANEL_REF_W } from '../../../shared/headerMatch'
 
-export type NicknameReads = { mixed: OcrRead | null; kor: OcrRead | null }
+/** 昵称 OCR 候选列表（按置信度降序） */
+export type NicknameReads = OcrRead[]
 
 const cache = new Map<string, Promise<NicknameReads | null>>()
 let queue: Promise<unknown> = Promise.resolve()

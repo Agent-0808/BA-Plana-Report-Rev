@@ -5,6 +5,7 @@ import { AppService } from '../../../core/service'
 import type { Storage } from '../../../core/storage'
 import type { BaApi, LoginOutcome, WebStorageInfo } from '../../../preload/api'
 import { APP_CONFIG } from '../../../shared/config'
+import { resolveOcrGroups } from '../../../shared/ocr'
 import { ocrLine, ocrNickname } from './webOcr'
 import { createCloud, type CloudEnv } from './cloud'
 import { defaultDeviceName } from './vault'
@@ -175,8 +176,9 @@ export function createWebApi(storage: Storage, opts: WebApiOptions = {}): BaApi 
       }
     },
 
-    ocrLine: (png) => ocrLine(png.slice()),
-    ocrNickname: (png) => ocrNickname(png.slice()),
+    // 每次识别前读取当前设置里的 OCR 分组（设置更改后下一次识别立即生效）
+    ocrLine: async (png) => ocrLine(png.slice(), resolveOcrGroups((await service.getSettings()).ocrGroups)),
+    ocrNickname: async (png) => ocrNickname(png.slice(), resolveOcrGroups((await service.getSettings()).ocrGroups)),
     openDataFolder: async () => {
       throw new Error('웹 버전에는 데이터 폴더가 없어요. 설정의 백업을 써 주세요.')
     },

@@ -28,7 +28,10 @@
     "fetch-data:force": "tsx scripts/fetch-data.mts --force-icons"
   },
   "dependencies": {
+    "@tesseract.js-data/chi_sim": "^1.0.0",
+    "@tesseract.js-data/chi_tra": "^1.0.0",
     "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/jpn": "^1.0.0",
     "@tesseract.js-data/kor": "^1.0.0",
     "fflate": "^0.8.3",
     "tesseract.js": "^7.0.0"

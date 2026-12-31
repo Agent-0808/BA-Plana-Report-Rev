@@ -81,25 +81,37 @@ export function toBattleSide(d: DraftSide): BattleSide {
 }
 
 /**
- * OCR로 읽은 이름이 후보 중 하나와 뚜렷하게 맞으면 그 학생으로 확정한다.
- * 후보: 이격 확인이면 같은 학생의 이격들, 점수가 낮으면 그 칸 종류(STRIKER/SPECIAL)의 학생 전체
- * (초상화 상위 후보에 정답이 없을 수도 있으므로 넓게 본다).
+ * 用 OCR 读到的姓名候选匹配学生：取所有候选里的最高分，明显高于第二名时直接确定。
+ * 候选：形态确认时只看同一学生的形态，分数不够时看该槽位类型（STRIKER/SPECIAL）的全部学生。
+ * ocrText 保存得分最高的候选文本（都未匹配时保存第一个候选），供确认界面显示。
  */
-export function resolveByOcr(slot: DraftSlot, text: string, students: Map<string, RosterStudent>, squadPool: string[]): DraftSlot {
+export function resolveByOcr(slot: DraftSlot, texts: string[], students: Map<string, RosterStudent>, squadPool: string[]): DraftSlot {
   const pool = slot.status === 'variant' ? slot.variants : squadPool
+  const ocrText = texts[0] ?? null
   const scored = pool
     .map((key) => {
       const s = students.get(key)
-      // 관리자 별칭 프리셋(aliasesOwn === false)은 검색에만 쓰고 인식에는 쓰지 않는다 (잘못 넣은 프리셋이 모두의 인식을 틀리게 하지 않도록)
-      return { key, score: s ? bestNameScore(text, [s.name, ...(s.aliasesOwn === false ? [] : s.aliases)]) : 0 }
+      if (!s) return { key, score: 0, text: ocrText }
+      // 管理员预设别名只用于搜索、不参与识别（避免错误预设影响所有人的识别结果）
+      const names = [s.name, s.baseName, ...(s.searchNames ?? []), ...(s.aliasesOwn === false ? [] : s.aliases)]
+      let best = 0
+      let bestText = ocrText
+      for (const t of texts) {
+        const score = bestNameScore(t, names)
+        if (score > best || (bestText === null && score > 0)) {
+          best = score
+          bestText = t
+        }
+      }
+      return { key, score: best, text: bestText ?? ocrText }
     })
     .sort((a, b) => b.score - a.score)
   const [best, second] = scored
   // 기준 이미지 충돌 칸은 OCR만으로 정하지 않는다 (사용자에게 보여 준다)
   if (!slot.refConflict && best && best.score >= 0.8 && (!second || best.score - second.score >= 0.15)) {
-    return { ...slot, ocrText: text, studentKey: best.key, resolved: true, resolvedBy: 'ocr' }
+    return { ...slot, ocrText: best.text ?? ocrText, studentKey: best.key, resolved: true, resolvedBy: 'ocr' }
   }
-  return { ...slot, ocrText: text }
+  return { ...slot, ocrText }
 }
 
 /**

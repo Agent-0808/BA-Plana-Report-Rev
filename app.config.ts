@@ -12,6 +12,8 @@ export interface AppConfig {
   dataVoiceLang: string
   /** OCR 언어 그룹 (tesseract 학습 데이터 이름 조합) */
   ocrGroups: string[]
+  /** 打包进站点的 OCR 语言（设置界面只能从这里选择；默认包含简中/繁中/日文/英文/韩文） */
+  ocrLangs: string[]
   /** 시즌이 하나도 없을 때 자동으로 만드는 시즌 이름 */
   defaultSeasonName: string
   /** 예전에 기록을 모아 두던 임시 시즌 이름 */
@@ -27,6 +29,7 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   dataLang: 'zh',
   dataVoiceLang: 'cn',
   ocrGroups: ['chi_sim+chi_tra+eng', 'jpn'],
+  ocrLangs: ['chi_sim', 'chi_tra', 'jpn', 'eng', 'kor'],
   defaultSeasonName: '默认赛季',
   scratchSeasonName: '临时赛季',
   projectUrl: 'https://github.com/Agent-0808/BA-Plana-Report-Rev',
@@ -39,16 +42,21 @@ export function normalizeBasePath(raw: string | undefined | null): string {
   return `/${v.replace(/^\/+|\/+$/g, '')}/`
 }
 
-/** 环境变量(VITE_LOCAL_ONLY, VITE_BASE_PATH, VITE_DATA_LANG, VITE_VOICE_LANG)를 반영한 설정 */
+/** 环境变量(VITE_LOCAL_ONLY, VITE_BASE_PATH, VITE_DATA_LANG, VITE_VOICE_LANG, VITE_OCR_GROUPS, VITE_OCR_LANGS)를 반영한 설정 */
 export function resolveAppConfig(env: Record<string, string | undefined> = {}): AppConfig {
   const base = env.VITE_BASE_PATH !== undefined && env.VITE_BASE_PATH.trim() !== '' ? env.VITE_BASE_PATH : DEFAULT_APP_CONFIG.basePath
   const lang = env.VITE_DATA_LANG?.trim()
   const voiceLang = env.VITE_VOICE_LANG?.trim()
+  const splitList = (raw: string | undefined) => (raw ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+  const groups = splitList(env.VITE_OCR_GROUPS)
+  const ocrLangs = splitList(env.VITE_OCR_LANGS)
   return {
     ...DEFAULT_APP_CONFIG,
     localOnly: env.VITE_LOCAL_ONLY !== '0',
     basePath: normalizeBasePath(base),
     dataLang: lang || DEFAULT_APP_CONFIG.dataLang,
     dataVoiceLang: voiceLang || DEFAULT_APP_CONFIG.dataVoiceLang,
+    ...(groups.length ? { ocrGroups: groups } : {}),
+    ...(ocrLangs.length ? { ocrLangs } : {}),
   }
 }

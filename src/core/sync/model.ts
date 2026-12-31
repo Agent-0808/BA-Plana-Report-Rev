@@ -4,6 +4,7 @@
 
 import { isUtcIso, type BattleRecord, type BattleSide, type PlayedAtSource, type Season, type ServerRegion, type Settings } from '../../shared/types'
 import { THEME_PRESETS, type ThemeMode, type ThemePresetId } from '../../shared/theme'
+import { normalizeOcrGroups } from '../../shared/ocr'
 import { assertSides, isUuid, okFavorites, okKeyTotal, okOwned } from '../validate'
 import { normalizeSquad, type SquadPreset } from '../../shared/squads'
 import { normalizeBondDay, normalizeBondGift, type BondDay, type BondGift } from '../../shared/bondLog'
@@ -200,6 +201,7 @@ export function normalizeSettings(v: unknown): SettingsDto {
     // 정했을 때만 (정하지 않은 사람의 설정 해시가 바뀌지 않게)
     ...(Array.isArray(v.owned) ? { owned: [...(v.owned as string[])].sort() } : {}),
     ...(Array.isArray(v.favorites) ? { favorites: [...(v.favorites as string[])].sort() } : {}),
+    ...(Array.isArray(v.ocrGroups) ? { ocrGroups: normalizeOcrGroups(v.ocrGroups) } : {}),
   }
 }
 

@@ -131,6 +131,8 @@ export interface Settings {
   owned?: string[] | null
   /** 즐겨찾기한 학생(학생 키). 있으면 '열 때마다 바뀜' 당번이 그중에서 선다 (shared/duty.ts) */
   favorites?: string[] | null
+  /** OCR 识别语言组（每项用 + 连接，如 ['chi_sim+chi_tra+eng', 'jpn']）；缺省时用默认分组 */
+  ocrGroups?: string[]
 }
 
 export interface DataPaths {

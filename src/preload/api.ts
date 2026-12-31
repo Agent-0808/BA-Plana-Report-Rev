@@ -275,10 +275,10 @@ export interface BaApi {
   /** 백업 ZIP으로 지금 데이터를 통째로 바꾼다 */
   importBackup(zip: Uint8Array): Promise<ImportResult>
 
-  /** 이름 한 줄 OCR. 실패하면 null */
-  ocrLine(png: Uint8Array): Promise<string | null>
-  /** 상대 닉네임 한 줄 OCR: 한국어+영어 모델과 한국어 모델로 따로 읽은 결과 (기기 안에서만, 저장하지 않는다) */
-  ocrNickname(png: Uint8Array): Promise<{ mixed: OcrRead | null; kor: OcrRead | null }>
+  /** 学生姓名单行 OCR 候选（按置信度降序）；失败时为空数组 */
+  ocrLine(png: Uint8Array): Promise<string[]>
+  /** 对手昵称单行 OCR 候选（按置信度降序，上限 6 条）；失败时为空数组（仅在本机识别，不保存） */
+  ocrNickname(png: Uint8Array): Promise<OcrRead[]>
   /** Electron만: 데이터 폴더 열기 */
   openDataFolder(which: 'primary' | 'mirror'): Promise<void>
   /** 로그인·동기화 */

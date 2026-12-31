@@ -114,16 +114,19 @@ try {
 
   const texts = await page.evaluate(async (list) => {
     const a = (window as unknown as { api: BaApi }).api
-    const out: Array<string | null> = []
+    // 这个冒烟脚本读韩文样本：先临时把设置里的 OCR 分组设为韩文（默认分组不含韩文）
+    const s = await a.getSettings()
+    await a.saveSettings({ ...s, ocrGroups: ['kor+eng', 'kor'] })
+    const out: string[][] = []
     for (const bytes of list) out.push(await a.ocrLine(new Uint8Array(bytes)))
     return out
   }, crops)
-  if (texts.every((t) => t && t.length > 0)) ok(`이름 OCR: ${texts.join(', ')}`)
+  if (texts.every((t) => t.length > 0)) ok(`이름 OCR: ${texts.map((t) => t[0]).join(', ')}`)
   else bad(`이름 OCR이 글자를 읽지 못했어요: ${JSON.stringify(texts)}`)
   // 닉네임은 다른 사람 것이라 글자는 찍지 않고, 읽혔는지와 신뢰도만 본다
   const nick = await page.evaluate(async (bytes) => (window as unknown as { api: BaApi }).api.ocrNickname(new Uint8Array(bytes)), nickname)
-  if (nick.mixed && nick.mixed.text.length > 0 && nick.kor) ok(`닉네임 OCR (한국어+영어 신뢰도 ${Math.round(nick.mixed.confidence)}, 한국어 ${Math.round(nick.kor.confidence)})`)
-  else bad(`닉네임 OCR이 읽지 못했어요 (한국어+영어 ${!!nick.mixed}, 한국어 ${!!nick.kor})`)
+  if (nick.length > 0 && nick[0].text.length > 0) ok(`닉네임 OCR (후보 ${nick.length}개, 최고 신뢰도 ${Math.round(nick[0].confidence)})`)
+  else bad(`닉네임 OCR이 읽지 못했어요 (후보 ${nick.length}개)`)
   await browser.close().catch(() => undefined)
 } catch (e) {
   bad(`실행 점검 중단: ${(e as Error).message}`)

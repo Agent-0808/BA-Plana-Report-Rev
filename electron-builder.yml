@@ -10,7 +10,7 @@ icon: build/icon.png
 asarUnpack:
   - node_modules/tesseract.js/**
   - node_modules/tesseract.js-core/**
-# OCR 학습 데이터(한국어: 학생 이름·닉네임, 영어: 닉네임)를 앱에 함께 넣는다 (실행 중에 내려받지 않음)
+# OCR 语言包随应用一起打包（运行时不下载）；Web 端按 app.config.ts 的 ocrLangs 复制
 extraResources:
   - from: node_modules/@tesseract.js-data/kor/4.0.0_best_int
     to: ocr
@@ -18,6 +18,15 @@ extraResources:
   - from: node_modules/@tesseract.js-data/eng/4.0.0_best_int
     to: ocr
     filter: ['eng.traineddata.gz']
+  - from: node_modules/@tesseract.js-data/chi_sim/4.0.0_best_int
+    to: ocr
+    filter: ['chi_sim.traineddata.gz']
+  - from: node_modules/@tesseract.js-data/chi_tra/4.0.0_best_int
+    to: ocr
+    filter: ['chi_tra.traineddata.gz']
+  - from: node_modules/@tesseract.js-data/jpn/4.0.0_best_int
+    to: ocr
+    filter: ['jpn.traineddata.gz']
 # Electron 퓨즈: 배포 exe를 Node처럼 실행하거나 디버거·NODE_OPTIONS로 코드를 끼워 넣는 길을 막고,
 # app.asar만 읽고 그 무결성을 확인한다. (file:// 특권 퓨즈는 렌더러를 file://로 열기 때문에 그대로 둔다)
 electronFuses:

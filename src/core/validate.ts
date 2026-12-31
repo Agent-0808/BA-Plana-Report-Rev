@@ -5,6 +5,7 @@ import { isUtcIso, type BattleRecord, type BattleSide, type Settings } from '../
 import type { NewBattle, RefSource } from './service'
 import { isDataPath } from './storage'
 import { FAVORITES_MAX, OWNED_MAX } from '../shared/constants'
+import { isValidOcrGroups } from '../shared/ocr'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const STUDENT_KEY = /^\d{1,7}$/
@@ -104,6 +105,7 @@ export function assertSettings(s: unknown): asserts s is Settings {
   if (!okOwned(x.owned)) fail('owned')
   if (!okFavorites(x.favorites)) fail('favorites')
   if (!okKeyTotal(x.owned, x.favorites)) fail('owned+favorites')
+  if (x.ocrGroups !== undefined && !isValidOcrGroups(x.ocrGroups)) fail('ocrGroups')
 }
 
 // ── 백업 파일 내용 검사 ─────────────────────────────────
@@ -199,4 +201,5 @@ export function assertSettingsFile(s: unknown): void {
   if (!okOwned(s.owned)) fail('settings.owned')
   if (!okFavorites(s.favorites)) fail('settings.favorites')
   if (!okKeyTotal(s.owned, s.favorites)) fail('settings.owned+favorites')
+  if (s.ocrGroups !== undefined && !isValidOcrGroups(s.ocrGroups)) fail('settings.ocrGroups')
 }

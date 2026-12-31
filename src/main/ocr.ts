@@ -1,31 +1,31 @@
-// OCR (Electron). 학생 이름은 초상화 점수가 애매한 칸에만 보조로, 상대 닉네임은 상대 정리에서 내가 붙인 상대 이름과 맞춰 볼 때 쓴다.
-// 학습 데이터(한국어·영어)는 앱에 함께 넣어 두고 그 폴더에서 읽는다. 실행 중에 내려받지 않고, 읽은 글자는 어디에도 보내지 않는다.
-// 실패하면 null을 돌려준다 (학생 이름은 초상화 결과만, 닉네임은 직접 고르기로).
+// OCR（Electron）：供学生姓名辅助识别与对手昵称匹配使用；资源随应用打包，不从网络下载。
+// 识别语言组与 Web 共用 shared/ocr.ts；Electron 分支按组依次识别（同时跑多个 worker 只会增加内存占用）。
+// 失败时返回空结果。
 
 import { createWorker, PSM, type Worker } from 'tesseract.js'
 import type { OcrRead } from '../preload/api'
+import { normalizeOcrGroups } from '../shared/ocr'
 
-/** 학생 이름은 한국어, 닉네임은 한국어+영어 한 모델(한글·영문 닉네임 모두)과 한국어만(긴 한글 닉네임 보조) */
-type Lang = 'kor' | 'kor+eng'
-const workers = new Map<Lang, Promise<Worker>>()
+/** 按语言组字符串缓存 worker（langPath 指向包含全部语言包的同一目录） */
+const workers = new Map<string, Promise<Worker>>()
 
-function getWorker(lang: Lang, langPath: string): Promise<Worker> {
-  let w = workers.get(lang)
+function getWorker(group: string, langPath: string): Promise<Worker> {
+  let w = workers.get(group)
   if (!w) {
     w = (async () => {
-      const worker = await createWorker(lang, 1, { langPath, cacheMethod: 'none', gzip: true })
+      const worker = await createWorker(group, 1, { langPath, cacheMethod: 'none', gzip: true })
       await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_LINE })
       return worker
     })()
-    w.catch(() => workers.delete(lang))
-    workers.set(lang, w)
+    w.catch(() => workers.delete(group))
+    workers.set(group, w)
   }
   return w
 }
 
-async function read(lang: Lang, png: Uint8Array, langPath: string): Promise<OcrRead | null> {
+async function readGroup(group: string, png: Uint8Array, langPath: string): Promise<OcrRead | null> {
   try {
-    const w = await getWorker(lang, langPath)
+    const w = await getWorker(group, langPath)
     const { data } = await w.recognize(Buffer.from(png))
     const text = data.text.replace(/\s+/g, ' ').trim()
     return text ? { text, confidence: data.confidence } : null
@@ -34,21 +34,35 @@ async function read(lang: Lang, png: Uint8Array, langPath: string): Promise<OcrR
   }
 }
 
-/** 학생 이름 한 줄 (공백 없이) */
-export async function ocrLine(png: Uint8Array, langPath: string): Promise<string | null> {
-  const r = await read('kor', png, langPath)
-  return r ? r.text.replace(/\s+/g, '') || null : null
+function dedupeReads(reads: OcrRead[]): OcrRead[] {
+  const map = new Map<string, OcrRead>()
+  for (const r of reads) {
+    const prev = map.get(r.text)
+    if (!prev || r.confidence > prev.confidence) map.set(r.text, r)
+  }
+  return [...map.values()].sort((a, b) => b.confidence - a.confidence)
 }
 
-/**
- * 상대 닉네임 한 줄: 한국어+영어 모델과 한국어 모델로 따로 읽어 둘 다 돌려준다 (어느 쪽이 맞는지는 상대 이름과 맞춰 보며 고른다).
- * 내 기록 30장 실측: 한국어+영어가 28장(영문 포함) 정확, 정확할 때 신뢰도 대부분 84~93. 영어만으로는 한글을 못 읽어 쓰지 않는다
- */
-export async function ocrNickname(png: Uint8Array, langPaths: { kor: string; korEng: string }): Promise<{ mixed: OcrRead | null; kor: OcrRead | null }> {
-  // 한 작업 스레드씩 차례로 (동시에 돌리면 메모리만 더 쓴다)
-  const mixed = await read('kor+eng', png, langPaths.korEng)
-  const kor = await read('kor', png, langPaths.kor)
-  return { mixed, kor }
+async function readAll(groups: string[], png: Uint8Array, langPath: string): Promise<OcrRead[]> {
+  const reads: OcrRead[] = []
+  for (const group of normalizeOcrGroups(groups)) {
+    const r = await readGroup(group, png, langPath)
+    if (r) reads.push(r)
+  }
+  return dedupeReads(reads)
+}
+
+/** 学生姓名单行 OCR 候选（去掉所有空白，按置信度降序，同文本去重） */
+export async function ocrLine(png: Uint8Array, groups: string[], langPath: string): Promise<string[]> {
+  const reads = await readAll(groups, png, langPath)
+  const cleaned = reads.map((r) => ({ text: r.text.replace(/\s+/g, ''), confidence: r.confidence })).filter((r) => r.text)
+  return dedupeReads(cleaned).map((r) => r.text)
+}
+
+/** 对手昵称单行 OCR 候选（保留词间单空格，按置信度降序，同文本去重，最多 6 条） */
+export async function ocrNickname(png: Uint8Array, groups: string[], langPath: string): Promise<OcrRead[]> {
+  const reads = await readAll(groups, png, langPath)
+  return reads.slice(0, 6)
 }
 
 export async function disposeOcr(): Promise<void> {

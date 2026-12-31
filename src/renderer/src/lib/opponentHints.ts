@@ -68,7 +68,7 @@ export async function suggestOpponent(panelJpeg: Uint8Array, file: OpponentsFile
   if (!opponents.length) return { kind: 'none' }
   const panel = new Blob([panelJpeg as BlobPart], { type: 'image/jpeg' })
   const [reads, f] = await Promise.all([readNicknameOf(panel), headerFeaturesOf(panel)])
-  const match = matchNickname(reads ? [reads.mixed, reads.kor] : [], opponents)
+  const match = matchNickname(reads ?? [], opponents)
   const profiles = await profilesFor(file, battles, seasonId)
   const withImages = new Set([...profiles].filter(([, v]) => v.length).map(([k]) => k))
   const like = f ? opponents.filter((o) => (profiles.get(o.id) ?? []).some((g) => looksSameProfile(f, g))) : []

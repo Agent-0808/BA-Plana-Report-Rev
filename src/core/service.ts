@@ -18,6 +18,7 @@ import {
   type StudentSkills,
 } from '../shared/skills'
 import { DEFAULT_THEME, normalizeTheme } from '../shared/theme'
+import { defaultOcrGroups, normalizeOcrGroups } from '../shared/ocr'
 import {
   ANONYMOUS_LINK_MESSAGE,
   ANONYMOUS_NAME_MESSAGE,
@@ -116,7 +117,7 @@ export interface OfficialSeasonCache extends OfficialSeasonList {
 }
 const REFS_PER_STUDENT = 8
 
-export const DEFAULT_SETTINGS: Settings = { server: 'global', minGames: 3, theme: DEFAULT_THEME }
+export const DEFAULT_SETTINGS: Settings = { server: 'global', minGames: 3, theme: DEFAULT_THEME, ocrGroups: defaultOcrGroups() }
 
 /** 한쪽 편성에 나온 학생 키 */
 const sideKeys = (side: BattleRecord['left']): string[] => side.slots.map((s) => s.studentKey).filter((k): k is string => !!k)
@@ -1607,13 +1608,13 @@ export class AppService {
   // ── 설정 ─────────────────────────────────────────────
   async getSettings(): Promise<Settings> {
     const stored = await this.store.readJson<Partial<Settings>>(SETTINGS, {})
-    return { ...DEFAULT_SETTINGS, ...stored, theme: normalizeTheme(stored.theme) }
+    return { ...DEFAULT_SETTINGS, ...stored, theme: normalizeTheme(stored.theme), ocrGroups: normalizeOcrGroups(stored.ocrGroups) }
   }
 
   saveSettings(next: Settings): Promise<Settings> {
     return this.exclusive(async () => {
       assertSettings(next)
-      const merged = { ...DEFAULT_SETTINGS, ...next, theme: normalizeTheme(next.theme) }
+      const merged = { ...DEFAULT_SETTINGS, ...next, theme: normalizeTheme(next.theme), ocrGroups: normalizeOcrGroups(next.ocrGroups) }
       await this.store.writeJson(SETTINGS, merged)
       return merged
     })

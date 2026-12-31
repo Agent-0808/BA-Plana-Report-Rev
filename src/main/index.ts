@@ -1,7 +1,9 @@
 import { app, BrowserWindow, ipcMain, nativeTheme, protocol, shell, Menu, type IpcMainInvokeEvent } from 'electron'
-import { copyFileSync, mkdirSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { DEFAULT_APP_CONFIG } from '../../app.config'
+import { resolveOcrGroups } from '../shared/ocr'
 import { migrateLegacyMirror, resolveDataPaths, testDataRoot } from './paths'
 import { DataStore } from './store'
 import { AppService } from '../core/service'
@@ -50,20 +52,17 @@ const rendererUrl = !app.isPackaged && process.env.ELECTRON_RENDERER_URL
   ? process.env.ELECTRON_RENDERER_URL
   : pathToFileURL(join(__dirname, '../renderer/index.html')).toString()
 
-/**
- * OCR 학습 데이터(한국어·영어): 앱에 함께 넣어 실행 중에 내려받지 않는다. 한국어+영어 모델은 두 파일이 한 폴더에 있어야 해서,
- * 배포본은 resources/ocr 하나에 넣고, 개발 중에는 node_modules의 두 파일을 임시 폴더에 모아 쓴다
- */
-const ocrLangPaths = app.isPackaged
-  ? { kor: join(process.resourcesPath, 'ocr'), korEng: join(process.resourcesPath, 'ocr') }
+/** OCR 语言包目录：随应用一起打包，运行时不下载；开发时把配置里各语言模型复制到同一个临时目录 */
+const ocrLangDir = app.isPackaged
+  ? join(process.resourcesPath, 'ocr')
   : (() => {
-      const kor = join(app.getAppPath(), 'node_modules/@tesseract.js-data/kor/4.0.0_best_int')
-      const eng = join(app.getAppPath(), 'node_modules/@tesseract.js-data/eng/4.0.0_best_int')
-      const both = join(app.getPath('temp'), 'ba-plana-report-ocr')
-      mkdirSync(both, { recursive: true })
-      copyFileSync(join(kor, 'kor.traineddata.gz'), join(both, 'kor.traineddata.gz'))
-      copyFileSync(join(eng, 'eng.traineddata.gz'), join(both, 'eng.traineddata.gz'))
-      return { kor, korEng: both }
+      const dir = join(app.getPath('temp'), 'ba-plana-report-ocr')
+      mkdirSync(dir, { recursive: true })
+      for (const lang of DEFAULT_APP_CONFIG.ocrLangs) {
+        const from = join(app.getAppPath(), 'node_modules/@tesseract.js-data', lang, '4.0.0_best_int', `${lang}.traineddata.gz`)
+        if (existsSync(from)) copyFileSync(from, join(dir, `${lang}.traineddata.gz`))
+      }
+      return dir
     })()
 
 
@@ -184,13 +183,15 @@ function registerIpc(win: BrowserWindow): void {
     return service.importBackup(zip)
   })
 
-  handle(CH.ocrLine, (png: Uint8Array) => {
+  handle(CH.ocrLine, async (png: Uint8Array) => {
     assertBytes(png, 2 * 1024 * 1024, '이름 이미지')
-    return ocrLine(png, ocrLangPaths.kor)
+    const groups = resolveOcrGroups((await service.getSettings()).ocrGroups)
+    return ocrLine(png, groups, ocrLangDir)
   })
-  handle(CH.ocrNickname, (png: Uint8Array) => {
+  handle(CH.ocrNickname, async (png: Uint8Array) => {
     assertBytes(png, 2 * 1024 * 1024, '닉네임 이미지')
-    return ocrNickname(png, ocrLangPaths)
+    const groups = resolveOcrGroups((await service.getSettings()).ocrGroups)
+    return ocrNickname(png, groups, ocrLangDir)
   })
   // 계정 동기화 (엔진은 렌더러, 서버 요청·로그인 창·데이터 적용은 여기)
   handle(CH.cloudRequest, (path: string, init: CloudFetchInit) => cloud.request(path, init))
