@@ -19,6 +19,12 @@ const engDataDir = 'node_modules/@tesseract.js-data/eng/4.0.0_best_int'
 const tesseractDir = `tesseract/${tesseractVersion}-core${coreVersion}-kor${korDataDir.split('/').pop()}-eng${engDataDir.split('/').pop()}`
 
 const publicDir = resolve('.web-public')
+/** 사이트 하위 경로 (GitHub Pages 등). 예: VITE_BASE_PATH=/BA-Plana-Report-Rev/ — 비어 있으면 루트 */
+const basePath = (() => {
+  const raw = (process.env.VITE_BASE_PATH ?? '').trim()
+  if (!raw || raw === '/') return '/'
+  return `/${raw.replace(/^\/+|\/+$/g, '')}/`
+})()
 
 /** 크기가 다를 때만 복사 (개발 서버를 켤 때마다 수 MB를 다시 쓰지 않게) */
 function copyIfChanged(from: string, to: string): void {
@@ -66,7 +72,7 @@ function pagesHeaders(): Plugin {
 
 export default defineConfig({
   root: resolve('src/renderer'),
-  base: '/',
+  base: basePath,
   publicDir,
   plugins: [webAssets(), react(), cspPlugin('web'), pagesHeaders()],
   resolve: { alias: { '@platform': resolve('src/renderer/src/platform/web.ts') } },
