@@ -14,4 +14,11 @@ tests/.cache/
 .cache/
 *.log
 .DS_Store
+# 本地工具/临时目录与 Tauri 构建产物
+.agent/
+.local/
+.trae/
+.workbuddy/
+src-tauri/target/
+src-tauri/gen/schemas/
 

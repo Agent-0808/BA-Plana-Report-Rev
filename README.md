@@ -2,7 +2,7 @@
 
 > **비공식 포크 / 非官方分支 안내:** 이 저장소는 [NXYUI/BA-Plana-Report](https://github.com/NXYUI/BA-Plana-Report) 0.8.0 (MIT)을 기반으로 한 비공식 포크입니다. 원 프로젝트의 라이선스와 저작권 표시는 [`LICENSE`](LICENSE)에 그대로 유지되어 있으며, 이 포크는 원 저자와 무관합니다.
 >
-> 本仓库是 [NXYUI/BA-Plana-Report](https://github.com/NXYUI/BA-Plana-Report) 0.8.0（MIT）的非官方 fork，面向无服务端部署（GitHub Pages / 本地模式）二次开发；`LICENSE` 与原版权声明保持不变，与原作者无关。
+> 本仓库是 [NXYUI/BA-Plana-Report](https://github.com/NXYUI/BA-Plana-Report) 0.8.0（MIT）的非官方 fork，面向无服务端部署（GitHub Pages / 本地模式）二次开发；本 fork 版本号为 **0.8.8**，以区别于上游 0.8.0。`LICENSE` 与原版权声明保持不变，与原作者无关。
 
 > **안내:** 기존 공식 웹 서버(`plana.report`) 운영은 종료되었으며, 직접 빌드하거나 자체 서버를 띄워 사용할 수 있도록 최신 버전(0.8.0) 전체 소스 코드를 공개했습니다.
 

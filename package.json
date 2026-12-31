@@ -1,7 +1,7 @@
 {
   "name": "ba-plana-report",
   "productName": "BA Plana Report",
-  "version": "0.8.0",
+  "version": "0.8.8",
   "private": true,
   "description": "블루 아카이브 전술대항전 전투 리포트 스크린샷 분석기",
   "author": "NXYUI",
@@ -13,6 +13,8 @@
     "preview": "electron-vite preview",
     "dev:web": "vite --config vite.web.config.ts",
     "build:web": "vite build --config vite.web.config.ts",
+    "build:web:desktop": "vite build --config vite.web.config.ts",
+    "desktop:build": "tauri build",
     "preview:web": "vite preview --config vite.web.config.ts",
     "deploy:web": "node scripts/check-owner.mjs && npm run build:web && wrangler d1 migrations apply DB --remote && wrangler deploy",
     "test:web": "npm run build:web && tsx scripts/e2e-web.mts",
@@ -38,6 +40,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261001.1",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^22.15.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

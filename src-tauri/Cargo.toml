@@ -1,0 +1,13 @@
+[package]
+name = "plana-report-rev"
+version = "0.8.8"
+description = "BA Plana Report Rev desktop (Tauri)"
+authors = ["Agent-0808"]
+license = "MIT"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
