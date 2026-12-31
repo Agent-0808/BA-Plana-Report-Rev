@@ -3,10 +3,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { platform } from '@platform'
 import { clearPageState } from './pageState'
-import type { BattleRecord, Roster, RosterStudent, Season, ServerRegion, Settings } from '../../../shared/types'
+import type { BattleRecord, Roster, RosterStudent, Season, Settings } from '../../../shared/types'
 import { bumpDataVersion, currentDataVersion, type AliasPresetsCache, type AppInfo, type CloudState, type OfficialSeasonCache } from '../../../preload/api'
 import { effectiveAliases, ownsAliases } from '../../../shared/roster'
-import { currentOfficialSeason } from '../../../core/sync/model'
+import { APP_CONFIG } from '../../../shared/config'
+import { historicalSeasonName, orphanSeasonIds } from '../../../shared/seasonMigration'
 import { candidateSpecs, loadCandidates } from './recognizer'
 import { applyTheme, watchSystemTheme } from './theme'
 import { DEFAULT_THEME } from '../../../shared/theme'
@@ -49,23 +50,11 @@ export interface CandidateState {
   error: string | null
 }
 
-/**
- * 화면의 시즌 탭 하나. official = 서버의 공식 시즌(관리자가 관리), legacy = 예전에 직접 만든 시즌(공식 시즌으로 옮기기 전)
- */
+/** 화면의 시즌 탭 하나 (로컬 시즌: 이름·만든 시각·기록 수만 있다) */
 export interface SeasonView {
   id: string
   name: string
-  kind: 'official' | 'legacy'
-  /** 공식 시즌만. 설정한 서버와 다른 서버의 시즌이면 이름 앞에 서버를 붙여 보여 준다 */
-  region?: ServerRegion
-  /** 기록은 이 시즌을 가리키는데 받아 둔 목록에 아직 없는 시즌 (목록을 다시 받으면 이름이 나온다) */
-  unknown?: boolean
-  /** null이면 미정 */
-  startsOn?: string | null
-  endsOn?: string | null
-  archived?: boolean
-  /** 지금 진행 중으로 보는 시즌 (가져오기 기본 시즌, model.ts currentOfficialSeason) */
-  current?: boolean
+  createdAt?: string
   /** 이 시즌에 저장한 이 기기의 기록 수 */
   count: number
 }
@@ -102,15 +91,11 @@ interface AppState {
   /** 별칭 프리셋을 서버에서 다시 받는다. 실패하면 이유 */
   refreshAliasPresets(fresh?: boolean): Promise<string | null>
   studentsByKey: Map<string, RosterStudent>
-  /** 시즌 탭: 공식 시즌(설정한 서버의 것, 최신순) 다음에 기록이 남아 있는 예전 시즌 */
+  /** 시즌 탭: 로컬 시즌 전부 (최신순) */
   seasons: SeasonView[]
-  /** 예전에 직접 만든 시즌 (data.json) */
-  legacySeasons: Season[]
-  /** 서버의 공식 시즌 목록 (받아 둔 것). 아직 한 번도 못 받았으면 null */
+  /** 로컬 모드에는 공식 시즌 목록이 없다 (숨긴 관리·공유 화면이 참조하므로 자리만 둔다: 항상 null) */
   official: OfficialSeasonCache | null
-  /** 마지막으로 목록을 받다가 실패한 이유 */
   officialError: string | null
-  /** 공식 시즌 목록을 서버에서 다시 받는다. 실패하면 이유. fresh면 HTTP 캐시를 건너뛴다 */
   refreshOfficial(fresh?: boolean): Promise<string | null>
   battles: BattleRecord[]
   activeSeasonId: string | null
@@ -122,6 +107,12 @@ interface AppState {
   cloud: CloudState | null
   toasts: Toast[]
   setActiveSeasonId(id: string): void
+  /** 새 로컬 시즌을 만들고 그 시즌으로 옮긴다. 실패하면 null (이유는 알림) */
+  createSeason(name: string): Promise<Season | null>
+  /** 로컬 시즌 이름 바꾸기. 성공하면 true */
+  renameSeason(id: string, name: string): Promise<boolean>
+  /** 로컬 시즌과 그 기록을 지운다. 성공하면 true */
+  deleteSeason(id: string): Promise<boolean>
   /** 처음 불러오기를 다시 한다 (실패 화면, 백업 복원 뒤) */
   reload(): Promise<void>
   /**
@@ -193,9 +184,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const loadBondLog = useCallback(async () => setBondLog(await window.api.getBondLog().catch(() => emptyBondLog())), [])
   // 어디서 더했든 돌려받은 기록으로 (인연 랭크 업 카드는 lib/victory.ts useBondUpCards)
   useEffect(() => onBondGrant((e) => setBondLog(e.log)), [])
-  const [legacySeasons, setSeasons] = useState<Season[]>([])
-  const [official, setOfficial] = useState<OfficialSeasonCache | null>(null)
-  const [officialError, setOfficialError] = useState<string | null>(null)
+  const [localSeasons, setSeasons] = useState<Season[]>([])
   const [battles, setBattles] = useState<BattleRecord[]>([])
   const [activeSeasonId, setActive] = useState<string | null>(readActive())
   const [candidates, setCandidates] = useState<CandidateState>(NO_CANDIDATES)
@@ -240,13 +229,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setAliasPresets(presets)
     return error
   }, [])
-  const refreshOfficial = useCallback(async (fresh = false) => {
-    const { list, error } = await window.api.refreshOfficialSeasons(fresh)
-    setOfficial(list)
-    setOfficialError(error)
-    return error
-  }, [])
-
   const invalidateData = useCallback(() => {
     epoch.current++
     bumpDataVersion()
@@ -256,16 +238,48 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
   const dataEpoch = useCallback(() => epoch.current, [])
 
+  // 로컬 모드에는 공식 시즌 목록 서버가 없다 (숨긴 화면 호환용 no-op)
+  const refreshOfficial = useCallback(async (_fresh = false): Promise<string | null> => null, [])
+
+  // 로컬 시즌 준비(옛 시즌 ID 마이그레이션 + 기본 시즌 생성). reload가 겹쳐도 하나만 돈다
+  const seasonPrep = useRef<Promise<void> | null>(null)
+  const prepareLocalSeasons = useCallback((seasons: Season[], list: BattleRecord[]) => {
+    if (!seasonPrep.current) {
+      const job = async () => {
+        let changed = false
+        // 1) 기록에만 남은 옛 시즌 ID(예전 공식 시즌 등)는 "역사 시즌 xxxxxxxx"로 옮긴다 (멱등)
+        for (const oldId of orphanSeasonIds(seasons, list)) {
+          const s = await window.api.createSeason(historicalSeasonName(oldId))
+          await window.api.moveSeasonBattles(oldId, s.id)
+          changed = true
+        }
+        // 2) 시즌이 하나도 없으면 기본 시즌을 만든다
+        if (!seasons.length && !changed) {
+          await window.api.createSeason(APP_CONFIG.defaultSeasonName)
+          changed = true
+        }
+        if (changed) {
+          const d = await window.api.getData()
+          setSeasons(d.seasons)
+          setBattles(d.battles)
+        }
+      }
+      seasonPrep.current = job().finally(() => {
+        seasonPrep.current = null
+      })
+    }
+    return seasonPrep.current
+  }, [])
+
   const reload = useCallback(async () => {
     setLoadError(null)
     try {
       await platform.init()
-      const [i, s, r, d, o, p] = await Promise.all([
+      const [i, s, r, d, p] = await Promise.all([
         window.api.getInfo(),
         window.api.getSettings(),
         window.api.getRoster(),
         window.api.getData(),
-        window.api.getOfficialSeasons(),
         window.api.getAliasPresets(),
       ])
       setInfo(i)
@@ -274,34 +288,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setRoster(r)
       setSeasons(d.seasons)
       setBattles(d.battles)
-      setOfficial(o)
       setAliasPresets(p)
       // 상대 기록 파일이 깨졌어도 앱은 연다 (방덱 분석 화면에서 알린다)
       setOpponents(await window.api.getOpponents().catch(() => emptyOpponents()))
       await loadSquads()
       await loadBondLog()
+      // 옛 시즌을 역사 시즌으로 옮기고, 시즌이 없으면 기본 시즌을 만든 뒤에 화면을 띄운다
+      await prepareLocalSeasons(d.seasons, d.battles)
       setReady(true)
-      // 화면은 받아 둔 목록으로 먼저 띄우고, 서버에서 새 목록을 받는다
-      void refreshOfficial()
-      void refreshAliasPresets()
+      // 로컬 모드에는 별칭 프리셋 서버가 없다 (저장된 값만 쓴다)
+      if (!APP_CONFIG.localOnly) void refreshAliasPresets()
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : String(e))
     }
-  }, [refreshOfficial, refreshAliasPresets, loadSquads])
-
-  // 오래 열어 둔 화면으로 돌아오면(10분 넘게) 시즌 목록과 별칭 프리셋을 다시 받는다
-  const officialAt = useRef(Date.now())
-  useEffect(() => {
-    if (!ready) return
-    const onVisible = () => {
-      if (document.visibilityState !== 'visible' || Date.now() - officialAt.current < 10 * 60_000) return
-      officialAt.current = Date.now()
-      void refreshOfficial()
-      void refreshAliasPresets()
-    }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [ready, refreshOfficial, refreshAliasPresets])
+  }, [refreshAliasPresets, loadSquads, prepareLocalSeasons])
 
   // 화면용 명부: 고치지 않은 학생은 관리자 프리셋 별칭을 보여 준다 (저장·동기화에는 원본만 쓴다)
   const roster = useMemo<Roster>(
@@ -413,55 +413,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [ready, notify, refreshRoster, refreshData, syncRoster])
 
-  // 학생 속성(공격·방어 타입 등)이 생기기 전에 받아 둔 명부면, 열 때 한 번 다시 받는다 (실패해도 이번 실행에서는 다시 하지 않는다)
-  const formsChecked = useRef(false)
+  // 명부 점검(열 때 한 번): ① 로컬 모드에서 아직 내장 데이터로 받지 않았으면(비었거나 예전 외부 출처) 다시 받는다
+  // ② 학생 속성(공격·방어 타입 등)이 생기기 전 명부면 다시 받는다. 실패해도 이번 실행에서는 다시 하지 않는다
+  const rosterChecked = useRef(false)
   useEffect(() => {
-    if (!ready || formsChecked.current || rosterSync.running) return
-    if (!rawRoster.students.length || rawRoster.students.some((s) => s.forms)) return
-    formsChecked.current = true
+    if (!ready || rosterChecked.current || rosterSync.running) return
+    if (!rawRoster.students.length) {
+      if (!APP_CONFIG.localOnly) return
+      rosterChecked.current = true
+      void syncRoster()
+      return
+    }
+    const needsLocal = APP_CONFIG.localOnly && rawRoster.source !== 'local'
+    if (!needsLocal && rawRoster.students.some((s) => s.forms)) return
+    rosterChecked.current = true
     void syncRoster()
   }, [ready, rawRoster, rosterSync.running, syncRoster])
 
-  // 오늘의 공식 시즌 (진행 중 표시, 고른 탭이 없을 때 기본)
-  const defaultSeason = official ? currentOfficialSeason(official.seasons, settings.server)?.id : undefined
-
-  // 시즌 탭 순서: 설정한 서버의 공식 시즌(기간 미정 → 최신순) → 다른 서버의 공식 시즌 중 기록이 있는 것 → 목록에 없는 시즌 → 예전 시즌.
-  // 보관한 공식 시즌과 예전 시즌은 이 기기에 기록이 있을 때만 보인다 (기록이 숨어 버리지 않게)
+  // 시즌 탭: 로컬 시즌 전부(최신 만든 순 → 이름순), 기록 수를 붙인다
   const seasons = useMemo<SeasonView[]>(() => {
     const counts = new Map<string, number>()
     for (const b of battles) counts.set(b.seasonId, (counts.get(b.seasonId) ?? 0) + 1)
-    const has = (id: string) => (counts.get(id) ?? 0) > 0
-    const startKey = (d: string | null) => d ?? '9999-99-99'
-    const list = [...(official?.seasons ?? [])].sort((a, b) => startKey(b.startsOn).localeCompare(startKey(a.startsOn)))
-    const officialView = (s: (typeof list)[number]): SeasonView => ({
-      id: s.id,
-      name: s.name,
-      kind: 'official',
-      region: s.region,
-      startsOn: s.startsOn,
-      endsOn: s.endsOn,
-      archived: s.archived,
-      current: s.id === defaultSeason,
-      count: counts.get(s.id) ?? 0,
-    })
-    const mine = list.filter((s) => s.region === settings.server && (!s.archived || has(s.id))).map(officialView)
-    const others = list.filter((s) => s.region !== settings.server && has(s.id)).map(officialView)
-    const known = new Set([...list.map((s) => s.id), ...legacySeasons.map((s) => s.id)])
-    const unknown: SeasonView[] = [...counts.keys()]
-      .filter((id) => !known.has(id))
-      .map((id) => ({ id, name: '목록에 없는 시즌', kind: 'official', unknown: true, count: counts.get(id) ?? 0 }))
-    const legacy: SeasonView[] = legacySeasons
-      .filter((s) => has(s.id))
-      .map((s) => ({ id: s.id, name: s.name, kind: 'legacy', count: counts.get(s.id) ?? 0 }))
-    return [...mine, ...others, ...unknown, ...legacy]
-  }, [official, legacySeasons, battles, settings.server, defaultSeason])
+    return [...localSeasons]
+      .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '') || a.name.localeCompare(b.name, 'zh-Hans-CN'))
+      .map((s) => ({ id: s.id, name: s.name, createdAt: s.createdAt, count: counts.get(s.id) ?? 0 }))
+  }, [localSeasons, battles])
 
-  // 고른 탭이 없어졌으면: 오늘의 공식 시즌 → 첫 탭
-  const resolvedActive = seasons.some((s) => s.id === activeSeasonId)
-    ? activeSeasonId
-    : seasons.some((s) => s.id === defaultSeason)
-      ? (defaultSeason as string)
-      : (seasons[0]?.id ?? null)
+  // 고른 탭이 없어졌으면(지웠으면) 첫 시즌
+  const resolvedActive = seasons.some((s) => s.id === activeSeasonId) ? activeSeasonId : (seasons[0]?.id ?? null)
   const setActiveSeasonId = useCallback((id: string) => {
     setActive(id)
     try {
@@ -470,6 +449,50 @@ export function AppProvider({ children }: { children: ReactNode }) {
       /* 저장 못 해도 동작에는 지장 없음 */
     }
   }, [])
+
+  const createSeason = useCallback(
+    async (name: string): Promise<Season | null> => {
+      try {
+        const s = await window.api.createSeason(name)
+        await refreshData()
+        setActiveSeasonId(s.id)
+        notify(`시즌 "${s.name}"을(를) 만들었어요.`, 'success')
+        return s
+      } catch (e) {
+        notify((e as Error).message, 'error')
+        return null
+      }
+    },
+    [refreshData, setActiveSeasonId, notify],
+  )
+  const renameSeason = useCallback(
+    async (id: string, name: string): Promise<boolean> => {
+      try {
+        await window.api.renameSeason(id, name)
+        await refreshData()
+        notify('시즌 이름을 바꿨어요.', 'success')
+        return true
+      } catch (e) {
+        notify((e as Error).message, 'error')
+        return false
+      }
+    },
+    [refreshData, notify],
+  )
+  const deleteSeason = useCallback(
+    async (id: string): Promise<boolean> => {
+      try {
+        await window.api.deleteSeason(id)
+        await Promise.all([refreshData(), refreshRoster()])
+        notify('시즌을 삭제했어요.', 'success')
+        return true
+      } catch (e) {
+        notify((e as Error).message, 'error')
+        return false
+      }
+    },
+    [refreshData, refreshRoster, notify],
+  )
 
   const saveSettings = useCallback(async (next: Settings) => setSettings(await window.api.saveSettings(next)), [])
   const applyStudentKeys = useCallback(
@@ -496,9 +519,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       refreshAliasPresets,
       studentsByKey,
       seasons,
-      legacySeasons,
-      official,
-      officialError,
+      official: null,
+      officialError: null,
       refreshOfficial,
       battles,
       activeSeasonId: resolvedActive,
@@ -509,6 +531,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cloud,
       toasts,
       setActiveSeasonId,
+      createSeason,
+      renameSeason,
+      deleteSeason,
       reload,
       invalidateData,
       dataEpoch,
@@ -537,9 +562,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSquads,
     refreshAliasPresets,
     seasons,
-    legacySeasons,
-    official,
-    officialError,
     refreshOfficial,
     battles,
     resolvedActive,
@@ -548,6 +570,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     cloud,
     toasts,
     setActiveSeasonId,
+    createSeason,
+    renameSeason,
+    deleteSeason,
     reload,
     invalidateData,
     dataEpoch,

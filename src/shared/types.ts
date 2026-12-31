@@ -60,9 +60,14 @@ export interface RosterStudent {
   refs: string[]
   /** 형태별 속성 (ids와 같은 순서). 예전 명부나 속성이 없는 데이터에서 받았으면 없다 */
   forms?: StudentForm[]
+  /**
+   * 빌드 데이터의 여러 언어 이름(cn/zh/tw/jp/en/kr). 검색·OCR 이름 맞추기에만 쓰고 사용자가 고칠 수 없다.
+   * 예전 명부에는 없을 수 있다 (없으면 []).
+   */
+  searchNames?: string[]
 }
 
-export type StudentDataSource = 'mirror' | 'schaledb'
+export type StudentDataSource = 'mirror' | 'schaledb' | 'local'
 
 export interface Roster {
   syncedAt: string | null

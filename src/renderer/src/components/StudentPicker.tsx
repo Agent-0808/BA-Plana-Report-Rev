@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowRight, Check, Search, TriangleAlert } from 'lucide-react'
 import type { RosterStudent, Squad } from '../../../shared/types'
-import { normalizeName } from '../../../shared/fuzzy'
+import { matchesStudentQuery } from '../../../shared/studentSearch'
 import { useApp } from '../lib/store'
 import type { Rect } from '../../../engine/image'
 import { Dialog, PanelCrop, StudentIcon } from './ui'
@@ -25,9 +25,7 @@ export interface PickerRequest {
 }
 
 function matches(s: RosterStudent, q: string): boolean {
-  if (!q) return true
-  const n = normalizeName(q)
-  return [s.name, s.baseName, ...s.aliases].some((x) => normalizeName(x).includes(n))
+  return matchesStudentQuery(s, q)
 }
 
 export function StudentPicker({

@@ -11,6 +11,7 @@ import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, Columns2, File
 import type { BattleRecord } from '../../../shared/types'
 import { SIDE_LABEL, SIDE_RATE_HINT, mainSlot, parseCompositionKey, sidesOf, studentDetail, studentStats, winRate, type SideFilter, type StudentStats, type WinLoss } from '../../../shared/stats'
 import { normalizeName } from '../../../shared/fuzzy'
+import { APP_CONFIG } from '../../../shared/config'
 import { STRIKER_COUNT } from '../../../shared/constants'
 import { useApp } from '../lib/store'
 import { exportMyStudents, exportSharedStudents } from '../lib/exportTables'
@@ -70,7 +71,9 @@ const SIDE_FILE: Record<SideFilter, string> = { both: '', mine: '-내편', their
 
 
 export function StudentsPage() {
-  const [view, setView] = usePageState<View>('stu:view', 'mine')
+  const [storedView, setView] = usePageState<View>('stu:view', 'mine')
+  // 로컬 모드에는 공유 통계가 없다: 'shared' 보기로 남아 있어도 내 기록으로 보여 준다
+  const view: View = APP_CONFIG.localOnly ? 'mine' : storedView
   const phone = usePhone()
   const toggle = (
     <Segmented
@@ -78,7 +81,7 @@ export function StudentsPage() {
       value={view}
       options={[
         { value: 'mine', label: '내 기록', icon: <Users size={14} aria-hidden /> },
-        { value: 'shared', label: '공유 통계', icon: <Globe size={14} aria-hidden /> },
+        ...(APP_CONFIG.localOnly ? [] : [{ value: 'shared' as const, label: '공유 통계', icon: <Globe size={14} aria-hidden /> }]),
       ]}
       onChange={setView}
     />
@@ -1114,7 +1117,7 @@ const TIERS: Array<{ title: string; desc: string; min: number }> = [
 /** 공유 통계로 본 학생 지표 (지금 고른 공식 시즌) */
 function SharedStudents({ toggle }: { toggle: ReactNode }) {
   const { activeSeason, studentsByKey, cloud } = useApp()
-  const seasonId = activeSeason?.kind === 'official' && !activeSeason.unknown ? activeSeason.id : null
+  const seasonId = activeSeason?.id ?? null
   const { data, error, loading, reload } = useSharedStats(seasonId)
   const [layout, setLayout] = useViewMode('students-shared', SHARED_LAYOUTS)
   // 화면을 오가도 기억한다 (고른 학생·쪽은 시즌마다, lib/pageState.ts)

@@ -14,8 +14,14 @@ export const BOND_DATA_SOURCES: Array<{ url: string; kind: 'mirror' } | { url: s
   { url: SCHALEDB_STUDENTS_URL, voice: SCHALEDB_VOICE_URL, terms: SCHALEDB_LOCALIZATION_URL, kind: 'schaledb' },
 ]
 
-/** 전신 일러스트 (투명 배경). 당번·학생 뽑기가 받아 둔다 */
-export const portraitUrls = (id: number) => [...MIRROR_BASES.map((b) => `${b}/portraits/${id}.webp`), `https://schaledb.com/images/student/portrait/${id}.webp`]
+/** 유대 데이터를 받을 순서. dataBase(끝에 / 포함)가 있으면 그곳의 bond.json 하나만 쓴다 */
+export function bondSources(dataBase?: string | null): Array<{ url: string; kind: 'mirror' } | { url: string; voice: string; terms: string; kind: 'schaledb' } | { url: string; kind: 'local' }> {
+  return dataBase ? [{ url: `${dataBase}bond.json`, kind: 'local' }] : BOND_DATA_SOURCES
+}
+
+/** 전신 일러스트 (투명 배경). 당번·학생 뽑기가 받아 둔다. 로컬 데이터가 있으면 그곳에서만 받는다 */
+export const portraitUrls = (id: number, dataBase?: string | null) =>
+  dataBase ? [`${dataBase}portraits/${id}.webp`] : [...MIRROR_BASES.map((b) => `${b}/portraits/${id}.webp`), `https://schaledb.com/images/student/portrait/${id}.webp`]
 export const portraitPath = (id: number) => `portraits/${id}.webp`
 
 /** 대사 종류: 로비(들어올 때·누를 때·학생 생일·기념일), 모집, 전투 승리, 편성, 인연 랭크 업 */
@@ -75,7 +81,7 @@ export interface StudentBond {
 export interface BondCache {
   schema: 1
   fetchedAt: string
-  source: 'mirror' | 'schaledb'
+  source: 'mirror' | 'schaledb' | 'local'
   /** SchaleDB Id → 프로필·대사 */
   students: Record<string, StudentBond>
 }
@@ -222,7 +228,7 @@ export function buildBondFromMirror(v: unknown): Record<string, StudentBond> {
 /** 받아 둔 student-bond.json이 쓸 만한가 (읽을 때마다 다시 검사한다) */
 export function normalizeBondCache(v: unknown): BondCache | null {
   if (!isObj(v) || v.schema !== 1 || typeof v.fetchedAt !== 'string' || Number.isNaN(Date.parse(v.fetchedAt))) return null
-  if (v.source !== 'mirror' && v.source !== 'schaledb') return null
+  if (v.source !== 'mirror' && v.source !== 'schaledb' && v.source !== 'local') return null
   if (!isObj(v.students)) return null
   const students: Record<string, StudentBond> = {}
   for (const [id, s] of Object.entries(v.students).slice(0, MAX_STUDENTS)) {

@@ -181,7 +181,7 @@ export function SharedStatsPhone({
       {loading ? <Spinner /> : <RefreshCw size={18} aria-hidden />}
     </button>
   )
-  const stateBadge = data?.frozen ? <span className="badge">고정</span> : activeSeason?.current ? <span className="badge badge-win">진행 중</span> : null
+  const stateBadge = data?.frozen ? <span className="badge">고정</span> : null
 
   const viewSwitch = (
     <Segmented

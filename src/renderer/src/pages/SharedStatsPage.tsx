@@ -31,7 +31,7 @@ export function SharedStatsPage() {
   const [query, setQuery] = usePageState('shared:query', '')
   const [sortKey, setSortKey] = usePageState<SortKey>('shared:sort', 'games')
   const [dir, setDir] = usePageState<SortDir>('shared:dir', 'desc')
-  const seasonId = activeSeason?.kind === 'official' && !activeSeason.unknown ? activeSeason.id : null
+  const seasonId = activeSeason?.id ?? null
   const { data, error, loading, reload } = useSharedStats(seasonId)
 
   // 두 역할을 함께 거르고 정렬한다 (넓은 창은 나란히, 좁은 창은 고른 쪽만)

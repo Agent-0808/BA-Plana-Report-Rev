@@ -125,18 +125,32 @@ describe('공식 시즌', () => {
     await expect(service.saveBattle(battle(crypto.randomUUID(), 'b'), null)).rejects.toThrow(/시즌을 찾지 못했어요/)
   })
 
-  it('예전 시즌의 기록을 공식 시즌으로 옮긴다 (전투 ID 그대로, 예전 시즌은 남는다)', async () => {
+  it('예전 시즌의 기록을 다른 로컬 시즌으로 옮긴다 (전투 ID 그대로, 예전 시즌은 남는다)', async () => {
     const { service } = serviceWithList()
     await service.refreshOfficialSeasons()
     const legacy = await service.createSeason('시즌 1')
+    const target = await service.createSeason('시즌 2')
     const { record } = await service.saveBattle(battle(legacy.id, 'm1'), null)
     await service.saveBattle(battle(legacy.id, 'm2', 9), null)
-    expect(await service.moveSeasonBattles(legacy.id, OFFICIAL_ID)).toBe(2)
+    expect(await service.moveSeasonBattles(legacy.id, target.id)).toBe(2)
     const d = await service.getData()
-    expect(d.battles.every((b) => b.seasonId === OFFICIAL_ID)).toBe(true)
+    expect(d.battles.every((b) => b.seasonId === target.id)).toBe(true)
     expect(d.battles.map((b) => b.id)).toContain(record!.id)
-    expect(d.seasons.map((s) => s.id)).toEqual([legacy.id])
-    await expect(service.moveSeasonBattles(legacy.id, crypto.randomUUID())).rejects.toThrow(/공식 시즌을 찾지 못했어요/)
+    expect(d.seasons.map((s) => s.id)).toEqual([legacy.id, target.id])
+    await expect(service.moveSeasonBattles(legacy.id, crypto.randomUUID())).rejects.toThrow(/옮겨 받을 시즌을 찾지 못했어요/)
+  })
+
+  it('로컬 시즌 목록에 없는 옛 시즌의 기록도 로컬 시즌으로 옮길 수 있다', async () => {
+    const { service } = serviceWithList()
+    await service.refreshOfficialSeasons()
+    const target = await service.createSeason('시즌 2')
+    const orphanId = '2026-spring-0001'
+    await service.applySyncPatch([
+      { kind: 'battle', id: crypto.randomUUID(), op: 'upsert', expect: null, data: { seasonId: orphanId, createdAt: '2026-10-15T00:00:00Z', fileHash: battle(orphanId, 'orphan').fileHash, panelHash: '', left: side('attack', 'win', 3), right: side('defense', 'lose', 3) } },
+    ])
+    expect(await service.moveSeasonBattles(orphanId, target.id)).toBe(1)
+    const d = await service.getData()
+    expect(d.battles[0].seasonId).toBe(target.id)
   })
 
   it('공식 시즌을 받지 못하면 임시 시즌을 하나만 만든다', async () => {
@@ -217,17 +231,17 @@ describe('공식 시즌과 동기화', () => {
     }
   }
 
-  it('한 기기가 기록을 공식 시즌으로 옮기는 동안 다른 기기가 예전 시즌을 지워도 옮긴 기록은 남는다', async () => {
+  it('한 기기가 기록을 다른 시즌으로 옮기는 동안 다른 기기가 예전 시즌을 지워도 옮긴 기록은 남는다', async () => {
     const repo = new MemoryRepo()
-    repo.official.add(OFFICIAL_ID)
     const a = await device(repo)
     const legacy = await a.service.createSeason('시즌 1')
+    const target = await a.service.createSeason('시즌 2')
     await a.service.saveBattle(battle(legacy.id, 'k1'), null)
     await a.sync()
     const b = await device(repo)
     await b.sync()
-    // A: 공식 시즌으로 옮김 / B: (아직 모른 채) 예전 시즌 삭제
-    await a.service.moveSeasonBattles(legacy.id, OFFICIAL_ID)
+    // A: 다른 시즌으로 옮김 / B: (아직 모른 채) 예전 시즌 삭제
+    await a.service.moveSeasonBattles(legacy.id, target.id)
     await a.sync()
     await b.service.deleteSeason(legacy.id)
     await b.sync()
@@ -235,22 +249,22 @@ describe('공식 시즌과 동기화', () => {
     for (const d of [a, b]) {
       const bs = (await d.service.getData()).battles
       expect(bs).toHaveLength(1)
-      expect(bs[0].seasonId).toBe(OFFICIAL_ID)
+      expect(bs[0].seasonId).toBe(target.id)
     }
     expect(repo.live('u1', 'battle')).toHaveLength(1)
   })
 
-  it('옮겨 간 공식 시즌을 아직 모르는 기기가 예전 시즌을 지워도 옮긴 기록은 남는다', async () => {
+  it('옮겨 간 시즌을 아직 모르는 기기가 예전 시즌을 지워도 옮긴 기록은 남는다', async () => {
     const repo = new MemoryRepo()
-    repo.official.add(OFFICIAL_ID)
     const a = await device(repo)
     const legacy = await a.service.createSeason('시즌 1')
     await a.service.saveBattle(battle(legacy.id, 'n1'), null)
     await a.sync()
-    // B는 목록이 오래돼 OFFICIAL_ID를 모른다
-    const b = await device(repo, { version: 2, seasons: LIST.seasons.slice(1) })
+    const b = await device(repo)
     await b.sync()
-    await a.service.moveSeasonBattles(legacy.id, OFFICIAL_ID)
+    // A가 아직 동기화하지 않은 새 로컬 시즌으로 옮긴다. B는 그 시즌을 모른다
+    const target = await a.service.createSeason('시즌 2')
+    await a.service.moveSeasonBattles(legacy.id, target.id)
     await a.sync()
     await b.service.deleteSeason(legacy.id)
     await b.sync()
@@ -258,23 +272,23 @@ describe('공식 시즌과 동기화', () => {
     for (const d of [a, b]) {
       const bs = (await d.service.getData()).battles
       expect(bs).toHaveLength(1)
-      expect(bs[0].seasonId).toBe(OFFICIAL_ID)
+      expect(bs[0].seasonId).toBe(target.id)
     }
     expect(repo.live('u1', 'battle')).toHaveLength(1)
   })
 
   it('오프라인에서 옮기는 동안 다른 기기가 예전 시즌을 먼저 지워도 옮긴 기록은 남는다', async () => {
     const repo = new MemoryRepo()
-    repo.official.add(OFFICIAL_ID)
     const a = await device(repo)
     const legacy = await a.service.createSeason('시즌 1')
+    const target = await a.service.createSeason('시즌 2')
     await a.service.saveBattle(battle(legacy.id, 'o1'), null)
     await a.service.saveBattle(battle(legacy.id, 'o2', 7), null)
     await a.sync()
     const b = await device(repo)
     await b.sync()
     // A: 아직 올리지 않은 채 옮김 / B: 예전 시즌 삭제를 먼저 올림
-    await a.service.moveSeasonBattles(legacy.id, OFFICIAL_ID)
+    await a.service.moveSeasonBattles(legacy.id, target.id)
     await b.service.deleteSeason(legacy.id)
     await b.sync()
     await a.sync()
@@ -282,23 +296,23 @@ describe('공식 시즌과 동기화', () => {
     for (const d of [a, b]) {
       const data = await d.service.getData()
       expect(data.battles).toHaveLength(2)
-      expect(data.battles.every((x) => x.seasonId === OFFICIAL_ID)).toBe(true)
-      expect(data.seasons).toHaveLength(0)
+      expect(data.battles.every((x) => x.seasonId === target.id)).toBe(true)
+      expect(data.seasons.map((s) => s.id)).toEqual([target.id])
     }
     expect(repo.live('u1', 'battle')).toHaveLength(2)
-    expect(repo.live('u1', 'season')).toHaveLength(0)
+    expect(repo.live('u1', 'season')).toHaveLength(1)
   })
 
   it('다른 기기가 전투 하나만 지웠다면(시즌은 그대로) 옮겨도 되살리지 않는다', async () => {
     const repo = new MemoryRepo()
-    repo.official.add(OFFICIAL_ID)
     const a = await device(repo)
     const legacy = await a.service.createSeason('시즌 1')
+    const target = await a.service.createSeason('시즌 2')
     const { record } = await a.service.saveBattle(battle(legacy.id, 'p1'), null)
     await a.sync()
     const b = await device(repo)
     await b.sync()
-    await a.service.moveSeasonBattles(legacy.id, OFFICIAL_ID)
+    await a.service.moveSeasonBattles(legacy.id, target.id)
     await b.service.deleteBattle(record!.id)
     await b.sync()
     await a.sync()

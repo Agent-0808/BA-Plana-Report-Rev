@@ -1,11 +1,18 @@
-// BA Plana Report 웹 서비스 워커: /ba-data/<경로> 요청을 IndexedDB(앱 데이터)에서 꺼내 이미지로 내준다.
-// 그 밖의 요청은 건드리지 않는다 (오프라인 캐시 없음).
+// BA Plana Report 웹 서비스 워커:
+// 1) /ba-data/<경로> 요청을 IndexedDB(앱 데이터)에서 꺼내 이미지로 내준다.
+// 2) 빌드 데이터(같은 출처의 data/*.json·data/icons·data/portraits)와 OCR 파일(tesseract/)을 Cache Storage에 캐시해 오프라인에서도 뜨게 한다.
+//    - data/*.json(students/skills/bond/meta)은 network-first (온라인이면 새 파일, 실패하면 캐시)
+//    - data/icons·data/portraits·tesseract 는 cache-first (한 번 받으면 오래 쓴다)
+//    - 미리 받아 두지 않는다 (수십 MB를 addAll 하지 않는다)
+// 그 밖의 요청은 건드리지 않는다 (앱 껍데기·자바스크립트는 브라우저 HTTP 캐시에 맡긴다).
 // DB 이름·버전·저장소 이름과 허용 경로는 src/renderer/src/platform/idb.ts, src/core/storage.ts와 같아야 한다.
 // (tests/web-storage.test.ts가 확인한다)
 
 const DB_NAME = 'ba-plana-report'
 const DB_VERSION = 1
 const FILES = 'files'
+/** 정적 데이터·OCR 파일 캐시 이름 (버전을 올리면 activate에서 옛 캐시를 지운다) */
+const CACHE_NAME = 'ba-data-v1'
 
 /** 이미지로 내보내도 되는 경로 (src/core/storage.ts의 IMAGE_PATHS와 같음) */
 const IMAGE_PATHS = [
@@ -20,6 +27,32 @@ const TYPES = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg' }
 
 const scopePath = new URL(self.registration.scope).pathname
 const dataPrefix = `${scopePath}ba-data/`
+const staticDataPrefix = `${scopePath}data/`
+const tesseractPrefix = `${scopePath}tesseract/`
+/** 주소가 바뀔 수 있는 JSON은 network-first (실패하면 캐시) */
+const NETWORK_FIRST = new Set([`${staticDataPrefix}students.json`, `${staticDataPrefix}skills.json`, `${staticDataPrefix}bond.json`, `${staticDataPrefix}meta.json`])
+
+async function networkFirst(request) {
+  const cache = await caches.open(CACHE_NAME)
+  try {
+    const res = await fetch(request)
+    if (res.ok) await cache.put(request, res.clone())
+    return res
+  } catch (e) {
+    const hit = await cache.match(request)
+    if (hit) return hit
+    throw e
+  }
+}
+
+async function cacheFirst(request) {
+  const cache = await caches.open(CACHE_NAME)
+  const hit = await cache.match(request)
+  if (hit) return hit
+  const res = await fetch(request)
+  if (res.ok) await cache.put(request, res.clone())
+  return res
+}
 
 let dbPromise = null
 function openDb() {
@@ -85,7 +118,14 @@ self.addEventListener('install', () => {
 })
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim())
+  event.waitUntil(
+    (async () => {
+      // 옛 버전 정적 캐시만 지운다 (다른 앱의 캐시는 건드리지 않는다)
+      const keys = await caches.keys()
+      await Promise.all(keys.filter((k) => k.startsWith('ba-data-') && k !== CACHE_NAME).map((k) => caches.delete(k)))
+      await self.clients.claim()
+    })(),
+  )
 })
 
 self.addEventListener('message', (event) => {
@@ -94,13 +134,24 @@ self.addEventListener('message', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url)
-  if (url.origin !== self.location.origin || event.request.method !== 'GET' || !url.pathname.startsWith(dataPrefix)) return
-  let rel
-  try {
-    rel = decodeURIComponent(url.pathname.slice(dataPrefix.length))
-  } catch {
-    event.respondWith(notFound())
+  if (url.origin !== self.location.origin || event.request.method !== 'GET') return
+  if (url.pathname.startsWith(dataPrefix)) {
+    let rel
+    try {
+      rel = decodeURIComponent(url.pathname.slice(dataPrefix.length))
+    } catch {
+      event.respondWith(notFound())
+      return
+    }
+    event.respondWith(serve(rel))
     return
   }
-  event.respondWith(serve(rel))
+  if (!url.pathname.startsWith(scopePath)) return
+  if (NETWORK_FIRST.has(url.pathname)) {
+    event.respondWith(networkFirst(event.request))
+    return
+  }
+  if (url.pathname.startsWith(`${staticDataPrefix}icons/`) || url.pathname.startsWith(`${staticDataPrefix}portraits/`) || url.pathname.startsWith(tesseractPrefix)) {
+    event.respondWith(cacheFirst(event.request))
+  }
 })

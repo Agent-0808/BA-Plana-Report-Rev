@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react'
 import { BookUser, ChevronDown, ChevronUp, Crosshair, RefreshCw, RotateCcw, Search, Trash2, X, Zap } from 'lucide-react'
 import type { RosterStudent } from '../../../shared/types'
-import { normalizeName } from '../../../shared/fuzzy'
+import { matchesStudentQuery } from '../../../shared/studentSearch'
 import { dataUrl } from '../../../preload/api'
 import { useApp } from '../lib/store'
 import { shortDateTime } from '../lib/format'
@@ -106,12 +106,11 @@ export function RosterPage() {
   }
 
   const rows = useMemo(() => {
-    const q = normalizeName(query.trim())
     return roster.students.filter(
       (s) =>
         (squad === 'all' || s.squad === squad) &&
         (ownedFilter === 'all' || (ownedFilter === 'owned') === (used.has(s.key) || !!owned?.has(s.key))) &&
-        (!q || [s.name, ...s.aliases].some((n) => normalizeName(n).includes(q))),
+        matchesStudentQuery(s, query),
     )
   }, [roster, query, squad, ownedFilter, owned, used])
   // 고른 학생이 없거나 걸러졌으면 맨 위 학생

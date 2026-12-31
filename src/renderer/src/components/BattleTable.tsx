@@ -9,7 +9,7 @@ import { STRIKER_COUNT } from '../../../shared/constants'
 import { dataUrl } from '../../../preload/api'
 import { TABLE_PAGE, usePagination } from '../lib/pagination'
 import { useApp } from '../lib/store'
-import { fromLocalInput, regionLabel, seasonPeriod, shortDateTime, toLocalInput } from '../lib/format'
+import { fromLocalInput, shortDateTime, toLocalInput } from '../lib/format'
 import { battleTime } from '../../../shared/stats'
 import { EXCLUDED, resolveLinks, targetOf } from '../../../shared/opponents'
 import { type Draft, type DraftSide, toBattleSide } from '../lib/draft'
@@ -77,7 +77,7 @@ export function OpponentCell({ battle }: { battle: BattleRecord }) {
  * 돌려준 dialogs를 그 화면 어딘가에 그린다
  */
 export function useBattleActions() {
-  const { seasons, settings, refreshData, refreshRoster, notify, opponents, setOpponents } = useApp()
+  const { seasons, refreshData, refreshRoster, notify, opponents, setOpponents } = useApp()
   const [viewing, setViewing] = useState<BattleRecord | null>(null)
   const [editing, setEditing] = useState<{ record: BattleRecord; draft: Draft; seasonId: string; playedAt: string; opponentId: string | null } | null>(null)
   const [editSaving, setEditSaving] = useState(false)
@@ -178,15 +178,11 @@ export function useBattleActions() {
                 // 상대는 시즌마다 따로라, 시즌을 바꾸면 고른 상대를 비운다
                 onChange={(e) => setEditing({ ...editing, seasonId: e.target.value, opponentId: editing.opponentId === EXCLUDED ? EXCLUDED : null })}
               >
-                {seasons
-                  .filter((s) => !s.unknown || s.id === editing.record.seasonId)
-                  .map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.kind === 'legacy' ? '이전 기록 · ' : s.region && s.region !== settings.server ? `${regionLabel[s.region]} · ` : ''}
-                      {s.name}
-                      {s.startsOn && s.endsOn ? ` (${seasonPeriod(s.startsOn, s.endsOn)})` : ''}
-                    </option>
-                  ))}
+                {seasons.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="field narrow-field">

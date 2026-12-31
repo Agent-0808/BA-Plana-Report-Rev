@@ -4,6 +4,7 @@
 import { AppService } from '../../../core/service'
 import type { Storage } from '../../../core/storage'
 import type { BaApi, LoginOutcome, WebStorageInfo } from '../../../preload/api'
+import { APP_CONFIG } from '../../../shared/config'
 import { ocrLine, ocrNickname } from './webOcr'
 import { createCloud, type CloudEnv } from './cloud'
 import { defaultDeviceName } from './vault'
@@ -45,10 +46,24 @@ const webCloudEnv: CloudEnv = {
   deviceName: defaultDeviceName(),
 }
 
-export function createWebApi(storage: Storage): BaApi {
-  // 공식 시즌 목록은 같은 사이트의 서버에서 받는다 (서버가 없는 정적 미리보기에서는 받아 둔 목록만)
-  const service = new AppService(storage, { seasonsUrl: new URL('/api/seasons', location.origin).href })
-  const { cloud, hooks } = createCloud(service, webCloudEnv)
+/** 빌드 데이터(data/) 주소. 하위 경로에서도 같은 출처의 BASE 아래를 가리킨다 */
+export function defaultDataBase(): string {
+  return new URL(`${import.meta.env.BASE_URL}data/`, location.origin).href
+}
+
+export interface WebApiOptions {
+  /** 로컬 전용 모드 (기본: APP_CONFIG.localOnly). 켜면 서버 요청·클라우드 초기화를 하지 않는다 */
+  localOnly?: boolean
+  /** 빌드 데이터 주소 (기본: 같은 출처의 BASE/data/) */
+  dataBaseUrl?: string
+}
+
+export function createWebApi(storage: Storage, opts: WebApiOptions = {}): BaApi {
+  const localOnly = opts.localOnly ?? APP_CONFIG.localOnly
+  const dataBaseUrl = opts.dataBaseUrl ?? defaultDataBase()
+  // 로컬 모드: 시즌 목록 서버가 없다(seasonsUrl=''). 데이터는 같은 출처의 빌드 데이터에서만 받는다
+  const service = new AppService(storage, { seasonsUrl: localOnly ? '' : new URL('/api/seasons', location.origin).href, dataBaseUrl })
+  const { cloud, hooks } = createCloud(service, { ...webCloudEnv, disabled: localOnly })
   /** 기록을 바꾸는 호출 뒤에: 로그인 중이면 몇 초 뒤 서버와 동기화 */
   const changed = <T>(v: T): T => {
     hooks.noteLocalChange()
@@ -97,7 +112,10 @@ export function createWebApi(storage: Storage): BaApi {
     refreshOfficialSeasons: async (fresh) => copy(await service.refreshOfficialSeasons(fresh === true)),
     ensureScratchSeason: async () => changed(copy(await service.ensureScratchSeason())),
     moveSeasonBattles: async (from, to) => changed(await service.moveSeasonBattles(from, to)),
-    getSharedStats: async (seasonId, fresh) => copy(await service.fetchSharedStats(seasonId, fresh === true)),
+    getSharedStats: async (seasonId, fresh) => {
+      if (localOnly) throw new Error('本地模式未启用共享统计')
+      return copy(await service.fetchSharedStats(seasonId, fresh === true))
+    },
     getStudentSkills: async (ids) => copy(await service.getStudentSkills(ids)),
     ensureSkillIcons: async (names) => copy(await service.ensureSkillIcons(names)),
     getStudentBond: async (ids) => copy(await service.getStudentBond(ids)),

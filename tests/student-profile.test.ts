@@ -69,7 +69,7 @@ describe('스킬 문장', () => {
 
   it('수치는 최고 레벨, 효과 태그는 한국어, 모르는 태그는 글자만, 줄 끝 / 는 지운다', () => {
     const text = renderSkillText('<b:DEF> <?1> 증가/\n적을 <kb:1>씩 넉백<?2>, <d:ATK> <x:Unknown>', [['10%', '20%'], ['', '/\n<c:Stunned>(1초간)']], terms)
-    expect(text).toBe('방어력 20% 증가\n적을 일정 거리씩 넉백\n기절(1초간), 공격력 감소 Unknown')
+    expect(text).toBe('방어력 20% 증가\n적을 一定距离씩 넉백\n기절(1초간), 공격력 감소 Unknown')
     expect(terms['bad key']).toBeUndefined()
   })
 

@@ -10,7 +10,6 @@ import { compositionKey } from '../../../shared/stats'
 import { useApp } from '../lib/store'
 import { useOwned } from '../lib/owned'
 import { useImportPending } from '../lib/importStatus'
-import { seasonPeriod } from '../lib/format'
 import { seasonPillLabel } from './SeasonTabs'
 import { Dialog } from './ui'
 import { DutyFace } from './DutyPhone'
@@ -46,7 +45,7 @@ export function PhoneBar({
   onMenu: () => void
   onSeason: () => void
 }) {
-  const { seasons, activeSeasonId, settings } = useApp()
+  const { seasons, activeSeasonId } = useApp()
   const active = seasons.find((s) => s.id === activeSeasonId) ?? null
   return (
     <header className="phone-bar">
@@ -55,9 +54,9 @@ export function PhoneBar({
         <ChevronDown size={18} aria-hidden className={menuOpen ? 'chev open' : 'chev'} />
       </button>
       {seasonal && active && (
-        <button type="button" className={`season-pill ${active.kind === 'legacy' ? '' : 'official'}`} aria-label={`시즌 ${active.name}, ${active.count}판. 바꾸기`} onClick={onSeason}>
-          {active.current ? <span className="season-live" aria-hidden /> : <CalendarDays size={14} aria-hidden />}
-          <span className="season-pill-name">{seasonPillLabel(active, settings.server)}</span>
+        <button type="button" className="season-pill" aria-label={`시즌 ${active.name}, ${active.count}판. 바꾸기`} onClick={onSeason}>
+          <CalendarDays size={14} aria-hidden />
+          <span className="season-pill-name">{seasonPillLabel(active)}</span>
           <span className="num season-pill-count">{active.count}</span>
           <ChevronDown size={14} aria-hidden />
         </button>
@@ -86,7 +85,7 @@ export function PhoneMenu({
   /** 동기화 상태 한 줄 (웹에서 로그인 기능이 켜져 있을 때) */
   syncText: ReactNode
 }) {
-  const { seasons, activeSeasonId, setActiveSeasonId, settings, roster, seasonBattles } = useApp()
+  const { seasons, activeSeasonId, setActiveSeasonId, roster, seasonBattles } = useApp()
   const { owned } = useOwned()
   const pending = useImportPending()
   // 줄 끝 숫자: 이 시즌의 조합 수·학생 수 (가기 전에 상태를 본다)
@@ -134,12 +133,8 @@ export function PhoneMenu({
                   aria-pressed={s.id === activeSeasonId}
                   onClick={() => setActiveSeasonId(s.id)}
                 >
-                  <span className="phone-season-name">
-                    {s.current && <span className="season-live" aria-hidden />}
-                    {seasonPillLabel(s, settings.server)}
-                  </span>
+                  <span className="phone-season-name">{seasonPillLabel(s)}</span>
                   <span className="caption num">
-                    {s.kind !== 'legacy' && !s.unknown && (s.startsOn || s.endsOn) ? `${seasonPeriod(s.startsOn, s.endsOn)} · ` : ''}
                     {s.count}판{s.id === activeSeasonId ? ' · 지금' : ''}
                   </span>
                 </button>

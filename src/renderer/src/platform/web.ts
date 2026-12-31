@@ -4,8 +4,9 @@
 // - 인식 Worker는 같은 출처 파일로 띄워 서비스 워커가 그 요청도 맡게 한다
 
 import { setDataUrlBase } from '../../../preload/api'
+import { APP_CONFIG } from '../../../shared/config'
 import { IdbStorage } from './idb'
-import { createWebApi } from './webApi'
+import { createWebApi, defaultDataBase } from './webApi'
 import type { Platform } from './types'
 
 const BASE = import.meta.env.BASE_URL
@@ -94,7 +95,7 @@ async function start(): Promise<void> {
   await serviceWorkerReady()
   const storage = await IdbStorage.open()
   setDataUrlBase(new URL(`${BASE}ba-data/`, location.origin).href)
-  window.api = createWebApi(storage)
+  window.api = createWebApi(storage, { localOnly: APP_CONFIG.localOnly, dataBaseUrl: defaultDataBase() })
 }
 
 export const platform: Platform = {

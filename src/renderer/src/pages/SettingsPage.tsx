@@ -575,7 +575,7 @@ function CloudSection({ web }: { web: boolean }) {
           : null
   // 앱은 기본 브라우저로 사이트의 안내를 연다 (허용한 외부 주소)
   const privacy = (
-    <a href={web ? '/privacy.html' : PRIVACY_URL} target="_blank" rel="noopener noreferrer">
+    <a href={web ? `${import.meta.env.BASE_URL}privacy.html` : PRIVACY_URL} target="_blank" rel="noopener noreferrer">
       개인정보 안내
     </a>
   )
@@ -1116,7 +1116,7 @@ function PhoneAccountContent({ c }: { c: ReturnType<typeof useCloudActions> }) {
   const state = c.state!
   const signedIn = !!state.user && state.status !== 'signed-out'
   const privacy = (
-    <a href="/privacy.html" target="_blank" rel="noopener noreferrer">
+    <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noopener noreferrer">
       개인정보 안내
     </a>
   )

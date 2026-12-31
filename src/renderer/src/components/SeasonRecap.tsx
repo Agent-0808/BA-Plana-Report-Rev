@@ -1,32 +1,25 @@
 // 시즌 결산 창 (사용자가 고른 시안: mockups/시즌 결산·모모톡 (10-29)/결산 B 샬레 활동 보고서, D 들어가는 길).
 // 샬레 활동 보고서 모양의 그림(lib/recapCard.ts) 하나를 미리 보기와 "이미지로 저장"에 함께 쓰고, "복사"는 같은 내용을 글로.
-// 내 편(왼쪽) 기록만 담는다: 상대 닉네임·편성은 넣지 않는다. 진행 중인 시즌은 "지금까지".
-// 공식 시즌이 끝난 뒤 처음 열면 한 번, 그 시즌 가장 많이 함께한 학생이 알린다 (useSeasonEndNotice → components/RecapNotice.tsx).
+// 내 편(왼쪽) 기록만 담는다: 상대 닉네임·편성은 넣지 않는다. 로컬 시즌은 기간이 없으므로 처음·마지막 판 날짜를 보고 기간으로 쓴다.
+// 로컬 모드에서는 시즌 종료 알림이 없다 (수동으로 "결산" 버튼으로 연다).
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Copy, ImageDown, ShieldCheck, Trophy } from 'lucide-react'
-import { useApp, type SeasonView } from '../lib/store'
-import { closeRecap, markRecapSeen, recapSeen, showRecapNotice, useRecapOpen } from '../lib/recap'
+import { useApp } from '../lib/store'
+import { closeRecap, useRecapOpen } from '../lib/recap'
 import { RECAP_H, RECAP_W, drawRecap, loadRecapImages, recapPng, type RecapDraw } from '../lib/recapCard'
 import { useDuty, useStudentBond } from '../lib/duty'
 import { downloadBytes, fileStamp, regionLabel, seasonPeriod } from '../lib/format'
 import { useBondTallies } from './BondProfile'
 import { VICTORY_KINDS, pickLine } from '../../../shared/bond'
 import { bondRank } from '../../../shared/bondRank'
-import { josa, localDay, seasonRecap, winRate, type SeasonRecap } from '../../../shared/recap'
+import { localDay, seasonRecap, winRate, type SeasonRecap } from '../../../shared/recap'
 import { battleTime, parseCompositionKey } from '../../../shared/stats'
-import { gameDate } from '../../../core/sync/model'
-import type { BattleRecord, RosterStudent } from '../../../shared/types'
+import type { BattleRecord } from '../../../shared/types'
 import { Dialog, Spinner } from './ui'
 
-/** 알림은 끝난 지 이만큼 안의 시즌만 (오래전에 끝난 시즌을 새 판에서 갑자기 알리지 않게) */
-const NOTICE_DAYS = 30
-
-const dots = (d: string) => d.replaceAll('-', '.')
-
-/** 보고 기간: 공식 시즌은 시즌 기간(진행 중이면 "지금까지"), 이전 기록은 처음·마지막 판 날짜 */
-function periodOf(season: SeasonView, battles: BattleRecord[]): string {
-  if (season.kind === 'official' && season.startsOn) return season.current ? `${dots(season.startsOn)} – 지금까지` : seasonPeriod(season.startsOn, season.endsOn)
+/** 보고 기간: 로컬 시즌은 기간이 없으므로 처음·마지막 판 날짜 */
+function periodOf(battles: BattleRecord[]): string {
   const days = battles.map((b) => localDay(battleTime(b))).sort()
   return days.length ? seasonPeriod(days[0], days[days.length - 1]) : '–'
 }
@@ -56,8 +49,8 @@ export function SeasonRecapDialog() {
   const mine = useMemo(() => (seasonId ? battles.filter((b) => b.seasonId === seasonId) : []), [battles, seasonId])
   const recap = useMemo(() => seasonRecap(mine), [mine])
   const name = (k: string) => studentsByKey.get(k)?.name ?? '학생'
-  const server = regionLabel[season?.region ?? settings.server]
-  const period = season ? periodOf(season, mine) : ''
+  const server = regionLabel[settings.server]
+  const period = season ? periodOf(mine) : ''
 
   // 당번 의견: 이긴 판이 있으면 승리 대사, 없으면 평소 대사 (창을 열 때마다 하나)
   const showDuty = !!dutyStudent && duty?.mode !== 'off'
@@ -178,56 +171,4 @@ export function SeasonRecapDialog() {
       )}
     </Dialog>
   )
-}
-
-/**
- * 공식 시즌이 끝난 뒤 처음 열 때 한 번: 그 시즌 가장 많이 함께한 학생의 알림 (끝난 지 30일 안, 내 서버, 내 기록이 있는 시즌).
- * 알린 시즌과 그보다 앞서 끝난 시즌은 기억해서 다시 띄우지 않는다
- */
-export function useSeasonEndNotice() {
-  const { ready, seasons, battles, studentsByKey, settings } = useApp()
-  /** 살펴본 서버 (서버를 바꾸면 그 서버의 시즌을 다시 본다) */
-  const done = useRef<string | null>(null)
-  const server = useRef(settings.server)
-  server.current = settings.server
-  useEffect(() => {
-    if (!ready || done.current === settings.server || !battles.length || !studentsByKey.size) return
-    const today = gameDate()
-    const ended = seasons.filter((s) => s.kind === 'official' && !s.unknown && !!s.endsOn && s.endsOn < today && (s.region ?? settings.server) === settings.server && s.count > 0)
-    if (!ended.length) return
-    done.current = settings.server
-    const seen = recapSeen()
-    const fresh = ended.filter((s) => !seen.has(s.id)).sort((a, b) => b.endsOn!.localeCompare(a.endsOn!))
-    const latest = fresh[0]
-    const r = latest ? seasonRecap(battles.filter((b) => b.seasonId === latest.id)) : null
-    const top = r?.top[0]
-    const s: RosterStudent | undefined = top ? studentsByKey.get(top.key) : undefined
-    // 알릴 시즌이 없으면(오래전에 끝남 등) 지금 본 것으로 남긴다. 알릴 때는 띄운 뒤에 (준비하다 앱을 닫으면 다음에 다시)
-    if (!latest || !r || !top || !s || (Date.parse(today) - Date.parse(latest.endsOn!)) / 86_400_000 > NOTICE_DAYS) {
-      markRecapSeen(ended.map((x) => x.id))
-      return
-    }
-    const forServer = settings.server
-    void (async () => {
-      // 당번을 "보이지 않게" 했으면 학생 그림 없이 아이콘으로
-      const dutyOn = await window.api
-        .getDuty()
-        .then((d) => d.mode !== 'off')
-        .catch(() => false)
-      const portrait = dutyOn && (await window.api.ensurePortraits([s.ids[0]]).catch(() => [] as number[])).includes(s.ids[0])
-      // 준비하는 사이 서버를 바꿨으면 앞 서버의 알림은 띄우지 않는다 (바꾼 서버는 다시 살펴본다)
-      if (server.current !== forServer) return
-      markRecapSeen(ended.map((x) => x.id))
-      showRecapNotice({
-        seasonId: latest.id,
-        season: latest.name,
-        name: s.name,
-        id: s.ids[0],
-        portrait,
-        icon: s.icons[0],
-        text: `이번 시즌 가장 많이 함께한 학생은 ${josa(s.name, '이에요', '예요')}.`,
-        sub: `${r.games}판 · 승률 ${winRate(r)} · ${josa(s.name, '과', '와')} ${top.games}판`,
-      })
-    })()
-  }, [ready, seasons, battles, studentsByKey, settings.server])
 }

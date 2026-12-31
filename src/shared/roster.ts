@@ -21,9 +21,16 @@ export const MAX_STUDENTS = 3000
 export const schaleIconUrl = (id: number) => `https://schaledb.com/images/student/icon/${id}.webp`
 /** 공개 리포 data 브랜치: GitHub 원본 → jsDelivr CDN */
 export const MIRROR_BASES = ['https://raw.githubusercontent.com/NXYUI/BA-Plana-Report/data', 'https://cdn.jsdelivr.net/gh/NXYUI/BA-Plana-Report@data']
-/** 학생 아이콘을 받는 순서: data 브랜치 → SchaleDB */
-export const studentIconUrls = (id: number) => [...MIRROR_BASES.map((b) => `${b}/icons/student/${id}.webp`), schaleIconUrl(id)]
+/** 학생 목록을 받을 순서. dataBase(빌드 데이터 주소, 끝에 / 포함)가 있으면 그곳의 students.json 하나만 쓴다 */
+export const studentSources = (dataBase?: string | null): Array<{ url: string; kind: StudentDataSource }> =>
+  dataBase ? [{ url: `${dataBase}students.json`, kind: 'local' }] : STUDENT_DATA_SOURCES
+/** 학생 아이콘을 받을 순서: 로컬 데이터 → data 브랜치 → SchaleDB */
+export const studentIconUrls = (id: number, dataBase?: string | null) =>
+  dataBase ? [`${dataBase}icons/student/${id}.webp`] : [...MIRROR_BASES.map((b) => `${b}/icons/student/${id}.webp`), schaleIconUrl(id)]
 export const iconPath = (id: number) => `icons/${id}.webp`
+
+/** 빌드 데이터에 함께 들어 있는 다른 언어 이름의 순서 */
+const NAME_LANGS = ['cn', 'zh', 'tw', 'jp', 'en', 'kr'] as const
 
 /** 사용자가 이 학생의 별칭을 고쳤는가 (예전 데이터는 별칭이 있으면 고친 것) */
 export const ownsAliases = (s: Pick<RosterStudent, 'aliases' | 'aliasesOwn'>): boolean => s.aliasesOwn ?? s.aliases.length > 0
@@ -35,6 +42,8 @@ export const effectiveAliases = (s: Pick<RosterStudent, 'key' | 'aliases' | 'ali
 interface SchaleStudent {
   Id: number
   Name: string
+  /** 빌드 데이터의 다국어 이름 (예: { cn: '星野（武装）', en: 'Hoshino (Armed)' }). 없으면 검색 이름 없음 */
+  Names?: Record<string, string>
   SquadType: string
   IsReleased: boolean[]
   DefaultOrder?: number
@@ -83,13 +92,29 @@ export function toForm(s: SchaleStudent): StudentForm | null {
   return known.some((v) => v !== null) ? form : null
 }
 
-/** "에이미(수영복)" → ["에이미", "수영복"], "시로코*테러" → ["시로코", "테러"] */
+/**
+ * "에이미(수영복)" → ["에이미", "수영복"], "시로코*테러" → ["시로코", "테러"]
+ * 전각 괄호(중문)와 전각 별표도 같은 뜻으로 본다: "星野（武装）" → ["星野", "武装"]
+ */
 export function splitVariant(name: string): { baseName: string; variant: string | null } {
-  const paren = /^(.+?)\((.+)\)$/.exec(name)
+  const paren = /^(.+?)[(（](.+)[)）]$/.exec(name)
   if (paren) return { baseName: paren[1].trim(), variant: paren[2].trim() }
-  const star = name.indexOf('*')
+  const star = name.search(/[*＊]/)
   if (star > 0) return { baseName: name.slice(0, star).trim(), variant: name.slice(star + 1).trim() }
   return { baseName: name, variant: null }
+}
+
+/** 같은 이름으로 묶인 항목들의 다국어 이름 → 검색용 이름 목록 (비어 있지 않은 것만, 길이 제한) */
+function searchNamesOf(group: SchaleStudent[]): string[] {
+  const out: string[] = []
+  for (const lang of NAME_LANGS) {
+    for (const s of group) {
+      const raw = s.Names?.[lang]
+      const n = typeof raw === 'string' ? raw.trim() : ''
+      if (n && n.length <= 64 && !out.includes(n)) out.push(n)
+    }
+  }
+  return out
 }
 
 /**
@@ -137,6 +162,7 @@ export function buildRoster(raw: unknown, previous: RosterStudent[] = []): Roste
       order: Math.min(...group.map((s) => s.DefaultOrder ?? s.Id)),
       icons: ids.map(iconPath),
       refs: prev?.refs ?? [],
+      searchNames: searchNamesOf(group),
       // 속성이 있는 데이터에서 받았을 때만 (없으면 예전 명부 값을 이어 쓴다)
       ...(forms.every((f): f is StudentForm => f !== null)
         ? { forms }

@@ -1,13 +1,15 @@
 // 화면 CSP. index.html의 <meta http-equiv="Content-Security-Policy">를 빌드 대상·모드에 맞게 바꿔 넣는다.
 // - 개발: Vite HMR(WebSocket)과 React Refresh(인라인 스크립트)를 허용
 // - Electron 배포: badata:// 이미지만 추가로 허용, 외부 접속 없음 (원격 데이터는 메인 프로세스가 받는다)
-// - 웹 배포: 학생 데이터·아이콘을 받는 세 곳과 OCR WASM 실행만 추가로 허용 (Pages _headers에도 같은 값을 둔다)
+// - 웹 배포: 학생 데이터·아이콘은 빌드에 함께 넣은 같은 출처(data/)에서만 받는다. 외부 접속 없음 (로컬 모드)
+//   OCR WASM 실행('wasm-unsafe-eval')만 추가로 허용한다
 
 import type { Plugin } from 'vite'
 
 export type CspTarget = 'electron' | 'web'
 
-export const WEB_CONNECT_SOURCES = ['https://raw.githubusercontent.com', 'https://cdn.jsdelivr.net', 'https://schaledb.com']
+/** 로컬 모드: 외부 데이터 주소를 허용하지 않는다 (예전 미러·SchaleDB 직접 접속 없음) */
+export const WEB_CONNECT_SOURCES: readonly string[] = []
 
 export function cspFor(target: CspTarget, dev: boolean): string {
   const devScript = dev ? " 'unsafe-inline'" : ''
@@ -34,7 +36,7 @@ export function cspFor(target: CspTarget, dev: boolean): string {
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
     // 작업 스레드(인식, OCR)는 모두 같은 출처 파일로 띄우므로 blob: 작업 스레드·연결은 열지 않는다. 미리보기 <img>만 blob:을 쓴다
-    `connect-src 'self' ${WEB_CONNECT_SOURCES.join(' ')}${devConnect}`,
+    `connect-src ${["'self'", ...WEB_CONNECT_SOURCES].join(' ')}${devConnect}`,
     "worker-src 'self'",
     "frame-src 'none'",
     "manifest-src 'self'",

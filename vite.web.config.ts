@@ -8,6 +8,9 @@ import { dirname, join, resolve } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { cspPlugin, webHeaders, webSecurityHeaders } from './csp.config'
+import { resolveAppConfig } from './app.config'
+
+const appConfig = resolveAppConfig(process.env)
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
 const tesseractVersion = (JSON.parse(readFileSync('node_modules/tesseract.js/package.json', 'utf8')) as { version: string }).version
@@ -19,12 +22,8 @@ const engDataDir = 'node_modules/@tesseract.js-data/eng/4.0.0_best_int'
 const tesseractDir = `tesseract/${tesseractVersion}-core${coreVersion}-kor${korDataDir.split('/').pop()}-eng${engDataDir.split('/').pop()}`
 
 const publicDir = resolve('.web-public')
-/** 사이트 하위 경로 (GitHub Pages 등). 예: VITE_BASE_PATH=/BA-Plana-Report-Rev/ — 비어 있으면 루트 */
-const basePath = (() => {
-  const raw = (process.env.VITE_BASE_PATH ?? '').trim()
-  if (!raw || raw === '/') return '/'
-  return `/${raw.replace(/^\/+|\/+$/g, '')}/`
-})()
+/** 사이트 하위 경로 (GitHub Pages 등). VITE_BASE_PATH 또는 app.config.ts의 basePath */
+const basePath = appConfig.basePath
 
 /** 크기가 다를 때만 복사 (개발 서버를 켤 때마다 수 MB를 다시 쓰지 않게) */
 function copyIfChanged(from: string, to: string): void {
@@ -79,6 +78,7 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __TESSERACT_DIR__: JSON.stringify(tesseractDir),
+    __APP_CONFIG__: JSON.stringify(appConfig),
   },
   worker: { format: 'es' },
   build: {

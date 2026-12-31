@@ -5,7 +5,7 @@
 
 import { SyncAborted, freshMeta, runSync, type SyncMeta, type SyncMetaStore, type SyncTransport } from '../../../core/sync/engine'
 import { SYNC_CLIENT_VERSION, normalizeContributors, normalizeShareLimitPerson, normalizeShareLimits, normalizeShareRecords, normalizeStaff, normalizeStatsBudget, type OfficialSeason, type PullResponse, type PushChange, type PushResult } from '../../../core/sync/model'
-import type { CloudApi, CloudService, CloudState, CloudUser, LoginOutcome } from '../../../preload/api'
+import type { CloudApi, CloudService, CloudState, CloudUser, LoginOutcome, VaultApi, VaultView } from '../../../preload/api'
 import { createVault } from './vault'
 
 const META_STORE = 'meta'
@@ -57,6 +57,8 @@ export interface CloudEnv {
    * "지운 기록"을 계산하지 않도록 기본·금고 동기화를 병합으로 되돌린다. 웹은 없음
    */
   datasetTag?(): Promise<string | null>
+  /** 로컬 전용 모드: 저장소·금고·타이머·요청을 하나도 만들지 않고 항상 off 인 껍데기만 돌려준다 */
+  disabled?: boolean
 }
 
 /** 동기화 상태(기기 기록의 주인, shadow 등)는 앱 데이터와 다른 IndexedDB에 둔다 (백업 ZIP에 들어가지 않게) */
@@ -132,7 +134,75 @@ export interface CloudHooks {
   finishRestore(): void
 }
 
+/** 로컬 모드에서 서버 기능을 부르면 돌려주는 오류 문구 (화면에는 노출되지 않음) */
+const LOCAL_ONLY_MESSAGE = '本地模式未启用云功能'
+
+const VAULT_OFF: VaultView = { status: 'unavailable', lockReason: null, isMain: false, noMain: false, rekeyPending: false, parked: 0, error: null, limited: 0 }
+
+/** 로컬 모드용 금고 껍데기: 상태는 늘 unavailable, 모든 동작은 거절 */
+function disabledVault(): VaultApi {
+  const fail = () => Promise.reject(new Error(LOCAL_ONLY_MESSAGE))
+  return {
+    getView: () => VAULT_OFF,
+    onChange: () => () => undefined,
+    setup: fail,
+    unlock: fail,
+    changePassword: fail,
+    newRecoveryCode: fail,
+    rekey: fail,
+    resumeRekey: fail,
+    claimMain: fail,
+    turnOff: fail,
+    devices: fail,
+    renameDevice: fail,
+    removeDevice: fail,
+  }
+}
+
+/** 로컬 전용 모드의 cloud: 어떤 요청·저장소·타이머도 만들지 않는다 (상태는 항상 off) */
+export function disabledCloud(): { cloud: CloudApi; hooks: CloudHooks } {
+  const state: CloudState = { status: 'off', user: null, lastSyncedAt: null, notice: null, limited: 0, isAdmin: false, alwaysShares: false, statsSeasons: [], signingIn: false }
+  const fail = () => Promise.reject(new Error(LOCAL_ONLY_MESSAGE))
+  const cloud: CloudApi = {
+    vault: disabledVault(),
+    getState: () => state,
+    onChange: () => () => undefined,
+    onDataChanged: () => () => undefined,
+    login() {},
+    cancelLogin() {},
+    logout: fail,
+    syncNow: fail,
+    pullFromServer: fail,
+    exportServerData: fail,
+    deleteAccount: fail,
+    useThisAccount: fail,
+    setStatsShare: fail,
+    adminSaveAliasPreset: fail,
+    adminSaveSeason: fail,
+    adminArchiveSeason: fail,
+    adminStatsBudget: fail,
+    adminShareLimits: fail,
+    adminSaveShareLimit: fail,
+    adminContributors: fail,
+    adminStaff: fail,
+    adminAddStaff: fail,
+    adminSaveStaff: fail,
+    adminRemoveStaff: fail,
+    adminShareRecords: fail,
+    adminSaveModeration: fail,
+    adminPickRecords: fail,
+  }
+  const hooks: CloudHooks = {
+    noteLocalChange: () => undefined,
+    prepareRestore: () => Promise.resolve(),
+    restored: () => Promise.resolve(),
+    finishRestore: () => undefined,
+  }
+  return { cloud, hooks }
+}
+
 export function createCloud(service: CloudService, env: CloudEnv): { cloud: CloudApi; hooks: CloudHooks } {
+  if (env.disabled) return disabledCloud()
   const metaStore = openMetaStore(env.metaDb)
   const api = (path: string, init?: RequestInit) => request(env, path, init)
   let csrf = ''

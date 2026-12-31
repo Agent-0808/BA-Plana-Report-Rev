@@ -8,8 +8,9 @@ export const SCHALEDB_LOCALIZATION_URL = 'https://schaledb.com/data/kr/localizat
 /** 스킬 아이콘 이름 (SchaleDB Icon, 예: COMMON_SKILLICON_FAN). 파일 경로에 들어가므로 글자를 좁게 받는다 */
 export const SKILL_ICON_NAME = /^[A-Za-z0-9_]{1,80}$/
 export const isSkillIconName = (v: unknown): v is string => typeof v === 'string' && SKILL_ICON_NAME.test(v)
-/** 아이콘 이미지 (흰 그림, 배경 투명). 프로필을 열 때 그 학생 것만 data 브랜치 → SchaleDB 순서로 받아 둔다 */
-export const skillIconUrls = (name: string) => [...MIRROR_BASES.map((b) => `${b}/icons/skill/${name}.webp`), `https://schaledb.com/images/skill/${name}.webp`]
+/** 스킬 아이콘 이미지 (흰 그림, 배경 투명). 로컬 데이터가 있으면 그곳에서만, 없으면 data 브랜치 → SchaleDB 순서로 받는다 */
+export const skillIconUrls = (name: string, dataBase?: string | null) =>
+  dataBase ? [`${dataBase}icons/skill/${name}.webp`] : [...MIRROR_BASES.map((b) => `${b}/icons/skill/${name}.webp`), `https://schaledb.com/images/skill/${name}.webp`]
 export const skillIconPath = (name: string) => `skill-icons/${name}.webp`
 
 /** 미러(skills.json)는 { schema, terms, students: [{ Id, Skills }] }. 원본은 학생 목록 + 용어 사전 두 파일 */
@@ -18,6 +19,11 @@ export const SKILL_DATA_SOURCES: Array<{ url: string; terms?: string; kind: 'mir
   { url: 'https://cdn.jsdelivr.net/gh/NXYUI/BA-Plana-Report@data/skills.json', kind: 'mirror' },
   { url: SCHALEDB_STUDENTS_URL, terms: SCHALEDB_LOCALIZATION_URL, kind: 'schaledb' },
 ]
+
+/** 스킬 데이터를 받을 순서. dataBase(끝에 / 포함)가 있으면 그곳의 skills.json 하나만 쓴다 */
+export function skillSources(dataBase?: string | null): Array<{ url: string; terms?: string; kind: SkillsCache['source'] }> {
+  return dataBase ? [{ url: `${dataBase}skills.json`, kind: 'local' }] : SKILL_DATA_SOURCES
+}
 
 export interface SkillInfo {
   name: string
@@ -43,7 +49,8 @@ export interface StudentSkills {
 export interface SkillsCache {
   schema: 2
   fetchedAt: string
-  source: 'mirror' | 'schaledb'
+  /** 어느 출처에서 받았는가 (local = 빌드 데이터) */
+  source: 'mirror' | 'schaledb' | 'local'
   /** SchaleDB Id → 스킬 */
   students: Record<string, StudentSkills>
 }
@@ -71,7 +78,7 @@ export function renderSkillText(desc: string, params: unknown, terms: Record<str
   const filled = desc.replace(/<\?(\d{1,2})>/g, (_, n: string) => values[Number(n) - 1] ?? '')
   return filled
     .replace(/<([a-z]{1,3}):([A-Za-z0-9_]{1,64})>/g, (_, tag: string, name: string) => {
-      if (tag === 'kb') return '일정 거리'
+      if (tag === 'kb') return '一定距离'
       const prefix = TAG_PREFIX[tag[0]]
       return (prefix && terms[`${prefix}${name}`]) || name
     })
@@ -155,7 +162,7 @@ const isSkill = (v: unknown): boolean =>
 
 /** 저장해 둔 스킬 파일이 맞는 형식인가 (깨졌으면 다시 받는다) */
 export function isSkillsCache(v: unknown): v is SkillsCache {
-  if (!isObj(v) || v.schema !== 2 || typeof v.fetchedAt !== 'string' || (v.source !== 'mirror' && v.source !== 'schaledb') || !isObj(v.students)) return false
+  if (!isObj(v) || v.schema !== 2 || typeof v.fetchedAt !== 'string' || (v.source !== 'mirror' && v.source !== 'schaledb' && v.source !== 'local') || !isObj(v.students)) return false
   return Object.entries(v.students).every(
     ([id, s]) => /^\d{1,7}$/.test(id) && isObj(s) && isSkill(s.ex) && isSkill(s.normal) && isSkill(s.passive) && isSkill(s.sub),
   )

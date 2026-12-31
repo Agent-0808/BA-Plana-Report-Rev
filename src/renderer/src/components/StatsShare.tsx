@@ -4,12 +4,11 @@
 import { useState } from 'react'
 import { Share2 } from 'lucide-react'
 import { useApp, type SeasonView } from '../lib/store'
-import { isStatsFrozen } from '../../../core/sync/model'
 import { ConfirmDialog, Spinner } from './ui'
 
-/** 공유 통계에 보탤 수 있는 상태인가 (로그인했고, 계정 확인이 끝났고, 공식 시즌) */
+/** 공유 통계에 보탤 수 있는 상태인가 (로그인했고, 계정 확인이 끝났고, 시즌이 있음) — 로컬 모드에서는 cloud.user가 없어 항상 false */
 export function canShare(cloudUser: boolean, status: string | undefined, season: SeasonView | null): season is SeasonView {
-  return cloudUser && status !== 'account-mismatch' && !!season && season.kind === 'official' && !season.unknown
+  return cloudUser && status !== 'account-mismatch' && !!season
 }
 
 function useStatsShare() {
@@ -41,8 +40,8 @@ export function StatsShareSwitch({ season, compact = false }: { season: SeasonVi
   const { shared, always, busy, set } = useStatsShare()
   const [asking, setAsking] = useState(false)
   const on = shared.has(season.id)
-  // 끝난 시즌은 통계가 고정돼 새로 켤 수 없다 (켜 둔 것은 끌 수 있다)
-  const frozen = isStatsFrozen({ archived: season.archived === true, endsOn: season.endsOn ?? null })
+  // 로컬 시즌에는 공식 시즌 기간(종료일)이 없으므로 동결 판정을 하지 않는다 (로컬 모드에서는 이 화면 자체가 숨겨진다)
+  const frozen = false
   // 운영자(사이트 주인)는 늘 공유한다: 켜져 있으면 끌 수 없고, 아직이면 다음 집계 전에 서버가 켠다
   if (always && !frozen) {
     return (

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   BookUser,
   CalendarCog,
@@ -31,16 +31,23 @@ import { CompositionsPage } from './pages/CompositionsPage'
 import { StudentsPage } from './pages/StudentsPage'
 import { RosterPage } from './pages/RosterPage'
 import { SettingsPage } from './pages/SettingsPage'
-import { AdminPage } from './pages/AdminPage'
-import { SharedStatsPage } from './pages/SharedStatsPage'
 import { DefensePage } from './pages/DefensePage'
 import { GachaPage } from './pages/GachaPage'
-import { SeasonRecapDialog, useSeasonEndNotice } from './components/SeasonRecap'
+import { SeasonRecapDialog } from './components/SeasonRecap'
+import { APP_CONFIG } from '../../shared/config'
 import { useBondUpCards } from './lib/victory'
 import { GiftDialog } from './components/GiftDialog'
 
 type PageId = 'import' | 'compositions' | 'students' | 'defense' | 'shared' | 'roster' | 'gacha' | 'settings' | 'admin'
-const PAGE_IDS: PageId[] = ['import', 'compositions', 'students', 'defense', 'shared', 'roster', 'gacha', 'settings', 'admin']
+/** 로컬 모드에서는 서버가 있어야 하는 화면(공유 통계·관리)을 숨긴다 (소스는 유지, M4에서 정리) */
+const SERVER_PAGES: readonly PageId[] = ['shared', 'admin']
+const PAGE_IDS: PageId[] = (['import', 'compositions', 'students', 'defense', 'shared', 'roster', 'gacha', 'settings', 'admin'] as PageId[]).filter(
+  (id) => !APP_CONFIG.localOnly || !SERVER_PAGES.includes(id),
+)
+
+// 서버 화면은 따로 받아 온다 (로컬 모드에서는 아예 불러오지 않고, 첫 번들에도 넣지 않는다)
+const SharedStatsPage = APP_CONFIG.localOnly ? null : lazy(() => import('./pages/SharedStatsPage').then((m) => ({ default: m.SharedStatsPage })))
+const AdminPage = APP_CONFIG.localOnly ? null : lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })))
 
 /**
  * 화면 이동 기록 (사용자 요청, 2026-10-20): 화면을 바꾸면 주소에 "#/화면" 하나만 남겨 웹의 뒤로·앞으로(데스크톱은 마우스 뒤로 버튼)가 된다.
@@ -58,19 +65,21 @@ type NavItem = { id: PageId; label: string; icon: typeof ImagePlus; seasonal: bo
 /** 권한 목록에서 관리자로 정한 계정(과 설정의 주인)에만 보인다 */
 const ADMIN_NAV: NavItem = { id: 'admin', label: '관리', icon: CalendarCog, seasonal: false }
 
-const NAV: NavItem[] = [
-  { id: 'import', label: '가져오기', icon: ImagePlus, seasonal: true },
-  { id: 'compositions', label: '조합 통계', icon: Layers, seasonal: true },
-  { id: 'students', label: '학생 리포트', icon: Users, seasonal: true },
-  // 상대별 방덱·카운터·내 방덱을 뚫은 덱 (내 기록만, 기기 안에서 계산)
-  { id: 'defense', label: '대전 분석', icon: ShieldHalf, seasonal: true },
-  // 여러 사람이 공유한 기록의 집계 (로그인 없이 누구나)
-  { id: 'shared', label: '공유 통계', icon: Globe, seasonal: true },
-  { id: 'roster', label: '학생 명부', icon: BookUser, seasonal: false },
-  // 학생 한 명을 뽑아 모집 대사와 함께 (당번으로 세울 수 있다)
-  { id: 'gacha', label: '학생 뽑기', icon: Sparkles, seasonal: false },
-  { id: 'settings', label: '설정', icon: Settings, seasonal: false },
-]
+const NAV: NavItem[] = (
+  [
+    { id: 'import', label: '가져오기', icon: ImagePlus, seasonal: true },
+    { id: 'compositions', label: '조합 통계', icon: Layers, seasonal: true },
+    { id: 'students', label: '학생 리포트', icon: Users, seasonal: true },
+    // 상대별 방덱·카운터·내 방덱을 뚫은 덱 (내 기록만, 기기 안에서 계산)
+    { id: 'defense', label: '대전 분석', icon: ShieldHalf, seasonal: true },
+    // 여러 사람이 공유한 기록의 집계 (로그인 없이 누구나)
+    { id: 'shared', label: '공유 통계', icon: Globe, seasonal: true },
+    { id: 'roster', label: '학생 명부', icon: BookUser, seasonal: false },
+    // 학생 한 명을 뽑아 모집 대사와 함께 (당번으로 세울 수 있다)
+    { id: 'gacha', label: '학생 뽑기', icon: Sparkles, seasonal: false },
+    { id: 'settings', label: '설정', icon: Settings, seasonal: false },
+  ] as NavItem[]
+).filter((n) => PAGE_IDS.includes(n.id))
 
 export function App() {
   const { ready, loadError, reload, roster, cloud } = useApp()
@@ -93,7 +102,6 @@ export function App() {
     else window.history.pushState({ page: p, i: indexRef.current }, '', hashOf(p))
     setPageState(p)
   }, [])
-  useSeasonEndNotice()
   useBondUpCards()
   // 처음 연 화면을 기록의 시작으로
   useEffect(() => {
@@ -124,7 +132,7 @@ export function App() {
   }, [])
   // 다른 화면이 화면 전환을 부탁할 때 (기여자 보기 → 관리)
   useEffect(() => onNavigate((p) => (PAGE_IDS as string[]).includes(p) && setPage(p as PageId)), [setPage])
-  const nav = cloud?.isAdmin ? [...NAV.slice(0, -1), ADMIN_NAV, NAV[NAV.length - 1]] : NAV
+  const nav = !APP_CONFIG.localOnly && cloud?.isAdmin ? [...NAV.slice(0, -1), ADMIN_NAV, NAV[NAV.length - 1]] : NAV
   // 휴대폰(웹 900px 이하): 왼쪽 메뉴·시즌 줄 대신 위쪽 막대 + 화면 메뉴 + 시즌 시트 + 가져오기 버튼
   const phone = usePhone()
   usePhoneAttribute(phone)
@@ -132,10 +140,9 @@ export function App() {
   const [seasonOpen, setSeasonOpen] = useState(false)
   // 관리자 화면에 있다가 로그아웃하면 첫 화면으로
   const current = nav.find((n) => n.id === page) ?? nav[0]
-  // 로그인할 수 없는 판(cloud 없음)에서 주소가 관리 화면이면 첫 화면으로 맞춘다. 로그인 확인 전에는 관리자인지 몰라 그대로 두고,
-  // 관리자가 아니면 첫 화면을 보여 준다(위의 current)
+  // 숨긴 화면(로컬 모드의 공유 통계·관리, cloud가 없는 판의 관리) 주소로 오면 첫 화면으로 맞춘다
   useEffect(() => {
-    if (page === 'admin' && !window.api.cloud) {
+    if (!PAGE_IDS.includes(page)) {
       window.history.replaceState({ page: 'import', i: indexRef.current }, '', hashOf('import'))
       setPageState('import')
     }
@@ -263,11 +270,19 @@ export function App() {
           {current.id === 'compositions' && <CompositionsPage />}
           {current.id === 'students' && <StudentsPage />}
           {current.id === 'defense' && <DefensePage />}
-          {current.id === 'shared' && <SharedStatsPage />}
+          {current.id === 'shared' && SharedStatsPage && (
+            <Suspense fallback={<div className="page"><Spinner label="불러오는 중" /></div>}>
+              <SharedStatsPage />
+            </Suspense>
+          )}
           {current.id === 'roster' && <RosterPage />}
           {current.id === 'gacha' && <GachaPage />}
           {current.id === 'settings' && <SettingsPage />}
-          {current.id === 'admin' && <AdminPage />}
+          {current.id === 'admin' && AdminPage && (
+            <Suspense fallback={<div className="page"><Spinner label="불러오는 중" /></div>}>
+              <AdminPage />
+            </Suspense>
+          )}
         </div>
       </main>
       {phone && (

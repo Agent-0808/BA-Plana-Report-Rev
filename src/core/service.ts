@@ -3,16 +3,16 @@
 // 복사본을 고쳐 저장한 뒤에야 메모리 상태를 바꾼다(쓰기 실패 시 메모리와 저장소가 어긋나지 않게).
 
 import type { BattleRecord, Role, Roster, RosterStudent, Season, Settings } from '../shared/types'
-import { MIN_STUDENTS, STUDENT_DATA_SOURCES, buildRoster, hasProfileAttributes, iconPath, ownsAliases, studentIconUrls } from '../shared/roster'
+import { MIN_STUDENTS, buildRoster, hasProfileAttributes, iconPath, ownsAliases, studentIconUrls, studentSources } from '../shared/roster'
 import { contentKey } from '../shared/stats'
 import {
-  SKILL_DATA_SOURCES,
   buildSkills,
   hasSkillIcons,
   isSkillIconName,
   isSkillsCache,
   skillIconPath,
   skillIconUrls,
+  skillSources,
   toTerms,
   type SkillsCache,
   type StudentSkills,
@@ -38,7 +38,7 @@ import { type Storage, isBackupPath, isDataShape } from './storage'
 import { SQUAD_LIMITS, type SquadsFile, emptySquads, normalizeSquad, normalizeSquads } from '../shared/squads'
 import { OWNED_MAX, SCRATCH_SEASON_NAME } from '../shared/constants'
 import { fetchBytesFirst, fetchJson, isWebp } from './net'
-import { BOND_DATA_SOURCES, type BondCache, type StudentBond, buildBondFromMirror, buildBondFromSchale, normalizeBondCache, portraitPath, portraitUrls } from '../shared/bond'
+import { type BondCache, type StudentBond, bondSources, buildBondFromMirror, buildBondFromSchale, normalizeBondCache, portraitPath, portraitUrls } from '../shared/bond'
 import { type BondGrant, type BondLog, applyGrant, bondExtras, emptyBondLog, giftState, mergeBondDay, normalizeBondDay, normalizeBondGift, normalizeBondLog, winsOf } from '../shared/bondLog'
 import { bondRankOf, bondTallies } from '../shared/bondRank'
 import { type DutyFile, type DutyPatch, normalizeDuty } from '../shared/duty'
@@ -194,6 +194,11 @@ export interface ServiceOptions {
   iconBudgetMs?: number
   /** 공식 시즌 목록 주소 (웹: 같은 사이트의 /api/seasons, 데스크톱: 배포 사이트). 없으면 받지 않는다 */
   seasonsUrl?: string
+  /**
+   * 빌드 데이터 주소 (끝에 / 포함. 예: https://site/data/). 있으면 학생·스킬·유대·아이콘·일러스트를 모두 그곳에서만 받고
+   * 외부 주소로 넘어가지 않는다. 없으면 예전처럼 미러·SchaleDB 순서로 받는다 (Electron·시험 기본값)
+   */
+  dataBaseUrl?: string
 }
 
 /** 기준 이미지 파일 이름에 출처(전투·칸)를 담아, 기록을 고치거나 지우면 함께 철회한다 */
@@ -245,8 +250,16 @@ export class AppService {
       iconMaxBytes: 512 * 1024,
       iconBudgetMs: 180_000,
       seasonsUrl: '',
+      dataBaseUrl: '',
       ...options,
     }
+  }
+
+  /** 빌드 데이터 주소 (끝에 /). 없으면 null → 외부 미러·SchaleDB 사용 */
+  private dataBase(): string | null {
+    const b = this.opts.dataBaseUrl
+    if (!b) return null
+    return b.endsWith('/') ? b : `${b}/`
   }
 
   private exclusive<T>(job: () => Promise<T>): Promise<T> {
@@ -372,8 +385,10 @@ export class AppService {
     })
     const syncedAt = (await this.getRoster()).syncedAt
     const age = cached ? Date.now() - Date.parse(cached.fetchedAt) : Infinity
+    // 로컬 데이터는 외부 요청이 아니므로 "한 시간 지나면 다시 받기"를 하지 않는다
+    const missing = (c: SkillsCache) => ids.some((id) => !c.students[String(id)])
     const stale =
-      !cached || (syncedAt !== null && cached.fetchedAt < syncedAt) || (ids.some((id) => !cached.students[String(id)]) && age > 3_600_000)
+      !cached || (syncedAt !== null && cached.fetchedAt < syncedAt) || (this.dataBase() === null && missing(cached) && age > 3_600_000)
     if (!stale) return { skills: pick(cached), error: null }
     try {
       this.skillsFetch ??= this.fetchSkills().finally(() => {
@@ -388,10 +403,10 @@ export class AppService {
   /** 미러(작은 파일) → SchaleDB(학생 목록 + 용어 사전) 순서로 받아 저장한다 */
   private async fetchSkills(): Promise<SkillsCache> {
     const errors: string[] = []
-    for (const src of SKILL_DATA_SOURCES) {
+    for (const src of skillSources(this.dataBase())) {
       try {
         let students: Record<string, StudentSkills>
-        if (src.kind === 'mirror') {
+        if (src.kind !== 'schaledb') {
           const v = (await fetchJson(src.url, { timeoutMs: this.opts.listTimeoutMs, maxBytes: 8 * 1024 * 1024 })) as { schema?: unknown; terms?: unknown; students?: unknown }
           if (v?.schema !== 1) throw new Error('형식이 달라요')
           students = buildSkills(v.students, toTerms(v.terms))
@@ -425,7 +440,7 @@ export class AppService {
         if (await this.store.fileExists(skillIconPath(name))) return name
         let job = this.skillIconFetches.get(name)
         if (!job) {
-          job = fetchBytesFirst(skillIconUrls(name), { timeoutMs: this.opts.iconTimeoutMs, maxBytes: this.opts.iconMaxBytes }, { skip, accept: isWebp })
+          job = fetchBytesFirst(skillIconUrls(name, this.dataBase()), { timeoutMs: this.opts.iconTimeoutMs, maxBytes: this.opts.iconMaxBytes }, { skip, accept: isWebp })
             .then(async (bytes) => {
               await this.store.writeFile(skillIconPath(name), bytes)
               return true
@@ -450,8 +465,9 @@ export class AppService {
     const cached = await this.exclusive(async () => normalizeBondCache(await this.store.readJson<unknown>(BOND, null)))
     const syncedAt = (await this.getRoster()).syncedAt
     const age = cached ? Date.now() - Date.parse(cached.fetchedAt) : Infinity
+    const missing = (c: BondCache) => ids.some((id) => !c.students[String(id)])
     const stale =
-      !cached || (syncedAt !== null && cached.fetchedAt < syncedAt) || (ids.some((id) => !cached.students[String(id)]) && age > 3_600_000)
+      !cached || (syncedAt !== null && cached.fetchedAt < syncedAt) || (this.dataBase() === null && missing(cached) && age > 3_600_000)
     if (!stale) return { bonds: pick(cached), error: null }
     try {
       this.bondFetch ??= this.fetchBond().finally(() => {
@@ -487,10 +503,10 @@ export class AppService {
   /** 미러(bond.json) → SchaleDB(학생 목록 + 대사 + 용어 사전) 순서로 받아 저장한다 */
   private async fetchBond(): Promise<BondCache> {
     const errors: string[] = []
-    for (const src of BOND_DATA_SOURCES) {
+    for (const src of bondSources(this.dataBase())) {
       try {
         let students: Record<string, StudentBond>
-        if (src.kind === 'mirror') {
+        if (src.kind !== 'schaledb') {
           students = buildBondFromMirror(await fetchJson(src.url, { timeoutMs: this.opts.listTimeoutMs, maxBytes: 8 * 1024 * 1024 }))
         } else {
           const limits = { timeoutMs: this.opts.listTimeoutMs, maxBytes: 32 * 1024 * 1024 }
@@ -521,7 +537,7 @@ export class AppService {
       if (await this.store.fileExists(portraitPath(id))) return true
       let job = this.portraitFetches.get(id)
       if (!job) {
-        job = fetchBytesFirst(portraitUrls(id), { timeoutMs: this.opts.iconTimeoutMs, maxBytes: PORTRAIT_MAX_BYTES }, { skip, accept: isWebp })
+        job = fetchBytesFirst(portraitUrls(id, this.dataBase()), { timeoutMs: this.opts.iconTimeoutMs, maxBytes: PORTRAIT_MAX_BYTES }, { skip, accept: isWebp })
           .then(async (bytes) => {
             await this.store.writeFile(portraitPath(id), bytes)
             return true
@@ -585,14 +601,16 @@ export class AppService {
   }
 
   /**
-   * 예전 시즌의 기록을 모두 공식 시즌으로 옮긴다 (전투 ID·이미지·기준 이미지는 그대로). 옮긴 수를 돌려준다.
-   * 예전 시즌 자체는 지우지 않는다: 다른 기기가 아직 옛 상태일 때 시즌 삭제가 옮긴 기록을 지우지 않게
+   * 한 시즌의 기록을 모두 다른 로컬 시즌으로 옮긴다 (전투 ID·이미지·기준 이미지는 그대로). 옮긴 수를 돌려준다.
+   * from은 로컬 시즌이거나 기록에만 남은 옛 시즌 ID(예전 공식 시즌)여도 된다: 그런 기록을 "역사 시즌"으로 옮길 때 쓴다.
+   * 옮겨 받는 to는 반드시 로컬 시즌이어야 한다.
    */
   moveSeasonBattles(fromSeasonId: string, toSeasonId: string): Promise<number> {
     return this.exclusive(async () => {
       const d = await this.draft()
-      if (!d.seasons.some((s) => s.id === fromSeasonId)) throw new Error('옮길 시즌을 찾지 못했어요.')
-      if (!(await this.officialIds()).has(toSeasonId)) throw new Error('공식 시즌을 찾지 못했어요. 시즌 목록을 새로 받아 주세요.')
+      const hasFrom = d.seasons.some((s) => s.id === fromSeasonId) || d.battles.some((b) => b.seasonId === fromSeasonId)
+      if (!hasFrom) throw new Error('옮길 시즌을 찾지 못했어요.')
+      if (!d.seasons.some((s) => s.id === toSeasonId)) throw new Error('옮겨 받을 시즌을 찾지 못했어요.')
       let moved = 0
       for (const b of d.battles) {
         if (b.seasonId !== fromSeasonId) continue
@@ -604,7 +622,7 @@ export class AppService {
     })
   }
 
-  /** 전투를 넣을 수 있는 시즌인지: 예전 시즌이거나 공식 시즌 */
+  /** 전투를 넣을 수 있는 시즌인지: 로컬 시즌이거나 받아 둔 공식 시즌 (로컬 모드에서는 공식 시즌이 없다) */
   private async seasonExists(d: DataFile, id: string): Promise<boolean> {
     return d.seasons.some((s) => s.id === id) || (await this.officialIds()).has(id)
   }
@@ -641,7 +659,7 @@ export class AppService {
     })
   }
 
-  /** 예전 시즌과 그 시즌의 기록을 함께 지운다 (공식 시즌은 관리자만 다룬다) */
+  /** 로컬 시즌과 그 시즌의 기록을 함께 지운다 (로컬 모드에서 시즌을 지우는 유일한 입구) */
   deleteSeason(id: string): Promise<void> {
     return this.exclusive(async () => {
       const d = await this.draft()
@@ -1179,7 +1197,8 @@ export class AppService {
       let source: Roster['source']
       // 프로필 속성이 없는 옛 형식(갱신 전 미러나 오래된 CDN 캐시)은 다음 곳을 먼저 시도하고, 모두 안 될 때만 쓴다
       let outdated: { students: RosterStudent[]; source: Roster['source'] } | null = null
-      for (const src of STUDENT_DATA_SOURCES) {
+      const dataBase = this.dataBase()
+      for (const src of studentSources(dataBase)) {
         try {
           const raw = await fetchJson(src.url, { timeoutMs: this.opts.listTimeoutMs, maxBytes: this.opts.listMaxBytes })
           const built = buildRoster(raw, prev.students)
@@ -1212,7 +1231,7 @@ export class AppService {
         for (let id = missing.shift(); id !== undefined; id = missing.shift()) {
           try {
             if (Date.now() > deadline) throw new Error('시간 초과')
-            const bytes = await fetchBytesFirst(studentIconUrls(id), { timeoutMs: this.opts.iconTimeoutMs, maxBytes: this.opts.iconMaxBytes }, { skip, accept: isWebp })
+            const bytes = await fetchBytesFirst(studentIconUrls(id, dataBase), { timeoutMs: this.opts.iconTimeoutMs, maxBytes: this.opts.iconMaxBytes }, { skip, accept: isWebp })
             await this.store.writeFile(iconPath(id), bytes)
           } catch {
             failures.push(id)

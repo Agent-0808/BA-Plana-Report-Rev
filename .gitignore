@@ -1,4 +1,4 @@
-﻿node_modules/
+node_modules/
 out/
 dist/
 dist-web/
@@ -11,6 +11,7 @@ dist-web/
 release/
 BA-DATA/
 tests/.cache/
+.cache/
 *.log
 .DS_Store
 

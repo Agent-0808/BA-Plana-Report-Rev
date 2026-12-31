@@ -1,51 +1,138 @@
-// 시즌 탭: 전술대항전 시즌마다 기록과 통계를 나눈다.
-// 공식 시즌은 관리자가 서버에서 정하므로 여기서는 고르기만 한다. 예전에 직접 만든 시즌(이전 기록)은 공식 시즌으로 옮기거나 지운다.
+// 시즌 탭: 시즌마다 기록과 통계를 나눈다. 시즌은 이 기기에만 있는 로컬 데이터다 (만들기·이름 바꾸기·지우기·기록 옮기기).
 // 휴대폰은 시즌 줄 대신 위쪽 막대의 시즌 알약 → SeasonSheet (같은 동작)
 
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowRightLeft, Check, ChevronRight, RefreshCw, Trash2, Trophy } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { ArrowRightLeft, Check, ChevronRight, Pencil, Plus, Trash2, Trophy } from 'lucide-react'
 import { useApp, type SeasonView } from '../lib/store'
-import { regionLabel, seasonPeriod } from '../lib/format'
-import { gameDate, seasonCovers } from '../../../core/sync/model'
-import { battleTime } from '../../../shared/stats'
 import { ConfirmDialog, Dialog, Spinner } from './ui'
 import { openRecap } from '../lib/recap'
 
-const tabLabel = (s: SeasonView, server: string) => (s.region && s.region !== server ? `${regionLabel[s.region]} · ${s.name}` : s.name)
+/** 시즌 이름 입력 대화상자 상태 */
+type NameDialogState = { mode: 'create' | 'rename'; initial: string } | null
 
-/** 시즌 목록 새로고침, 이전 기록 지우기 (PC 시즌 줄과 휴대폰 시즌 시트가 같이 쓴다) */
-function useSeasonActions() {
-  const { refreshOfficial, refreshData, refreshRoster, notify } = useApp()
-  const [refreshing, setRefreshing] = useState(false)
-  const refresh = async () => {
-    setRefreshing(true)
+/** 시즌 관리 대화상자들 (PC 시즌 줄과 휴대폰 시즌 시트가 같이 쓴다) */
+function SeasonDialogs({
+  active,
+  nameDlg,
+  onCloseName,
+  moving,
+  onCloseMove,
+  confirmDelete,
+  onCloseDelete,
+}: {
+  active: SeasonView | null
+  nameDlg: NameDialogState
+  onCloseName: () => void
+  moving: boolean
+  onCloseMove: () => void
+  confirmDelete: boolean
+  onCloseDelete: () => void
+}) {
+  const { seasons, createSeason, renameSeason, deleteSeason } = useApp()
+  const [name, setName] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (nameDlg) setName(nameDlg.initial)
+  }, [nameDlg])
+  const trimmed = name.trim()
+  const valid = trimmed.length > 0 && trimmed.length <= 40
+  const submitName = async () => {
+    if (!valid || busy || !nameDlg) return
+    setBusy(true)
     try {
-      const error = await refreshOfficial(true)
-      if (error) notify(error, 'error')
+      const ok = nameDlg.mode === 'create' ? (await createSeason(trimmed)) !== null : active ? await renameSeason(active.id, trimmed) : false
+      if (ok) onCloseName()
     } finally {
-      setRefreshing(false)
+      setBusy(false)
     }
   }
-  const remove = async (id: string) => {
+  const confirmRemove = async () => {
+    if (!active || seasons.length <= 1) return
+    setBusy(true)
     try {
-      await window.api.deleteSeason(id)
-      await Promise.all([refreshData(), refreshRoster()])
-      notify('이전 기록을 삭제했어요.', 'success')
-    } catch (e) {
-      notify((e as Error).message, 'error')
+      await deleteSeason(active.id)
+      onCloseDelete()
+    } finally {
+      setBusy(false)
     }
   }
-  return { refresh, refreshing, remove }
+  return (
+    <>
+      <Dialog
+        open={nameDlg !== null}
+        title={nameDlg?.mode === 'rename' ? '시즌 이름 바꾸기' : '새 시즌 만들기'}
+        onClose={onCloseName}
+        busy={busy}
+        footer={
+          <>
+            <button type="button" className="btn btn-secondary" onClick={onCloseName} disabled={busy}>
+              취소
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => void submitName()} disabled={busy || !valid}>
+              {busy ? <Spinner /> : nameDlg?.mode === 'rename' ? '바꾸기' : '만들기'}
+            </button>
+          </>
+        }
+      >
+        <div className="dialog-stack">
+          <div className="field">
+            <label htmlFor="season-name-input">시즌 이름</label>
+            <input
+              id="season-name-input"
+              className="input"
+              value={name}
+              maxLength={40}
+              autoFocus
+              disabled={busy}
+              placeholder="예: 第 3 赛季"
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  void submitName()
+                }
+              }}
+            />
+            <p className="caption">40자까지 쓸 수 있어요.</p>
+          </div>
+        </div>
+      </Dialog>
+      {active && <MoveDialog open={moving} from={active} onClose={onCloseMove} />}
+      <ConfirmDialog
+        open={confirmDelete && !!active && seasons.length > 1}
+        title="시즌 삭제"
+        danger
+        confirmLabel="삭제"
+        message={
+          active ? (
+            <>
+              <p>
+                <strong>{active.name}</strong>의 기록 <strong className="num">{active.count}</strong>건을 함께 삭제할까요? 되돌릴 수 없어요.
+              </p>
+              {active.count > 0 && seasons.length > 1 && <p className="caption">기록을 남기려면 삭제 대신 옮기기로 다른 시즌에 옮겨 주세요.</p>}
+            </>
+          ) : null
+        }
+        onConfirm={() => void confirmRemove()}
+        onClose={onCloseDelete}
+      />
+    </>
+  )
+}
+
+/** 시즌 관리 버튼 한 벌 (PC 시즌 줄의 동작 단추, 휴대폰 시트가 같이 쓴다) */
+function useSeasonActionState() {
+  const [nameDlg, setNameDlg] = useState<NameDialogState>(null)
+  const [moving, setMoving] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  return { nameDlg, setNameDlg, moving, setMoving, confirmDelete, setConfirmDelete }
 }
 
 export function SeasonTabs() {
-  const { seasons, official, officialError, activeSeasonId, setActiveSeasonId, settings } = useApp()
-  const { refresh, refreshing, remove } = useSeasonActions()
-  const [moving, setMoving] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
+  const { seasons, activeSeasonId, setActiveSeasonId } = useApp()
+  const s = useSeasonActionState()
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
-  const active = seasons.find((s) => s.id === activeSeasonId) ?? null
-  const firstLegacy = seasons.findIndex((s) => s.kind === 'legacy')
+  const active = seasons.find((x) => x.id === activeSeasonId) ?? null
 
   // 탭 목록 키보드 이동 (좌우 화살표)
   const onTabKey = (e: KeyboardEvent, index: number) => {
@@ -60,133 +147,106 @@ export function SeasonTabs() {
     <div className="season-bar">
       {seasons.length ? (
         <div className="season-tabs" role="tablist" aria-label="시즌">
-          {seasons.map((s, i) => (
-            <div key={s.id} className="season-tab-wrap">
-              {i === firstLegacy && (
-                <span className="season-sep" aria-hidden>
-                  이전 기록
-                </span>
-              )}
+          {seasons.map((x, i) => (
+            <div key={x.id} className="season-tab-wrap">
               <button
                 ref={(el) => {
                   tabRefs.current[i] = el
                 }}
                 type="button"
                 role="tab"
-                aria-selected={s.id === activeSeasonId}
-                tabIndex={s.id === activeSeasonId ? 0 : -1}
-                className={`season-tab ${s.id === activeSeasonId ? 'active' : ''} ${s.kind === 'legacy' ? 'legacy' : ''} ${s.archived || s.unknown ? 'dim' : ''}`}
-                onClick={() => setActiveSeasonId(s.id)}
+                aria-selected={x.id === activeSeasonId}
+                tabIndex={x.id === activeSeasonId ? 0 : -1}
+                className={`season-tab ${x.id === activeSeasonId ? 'active' : ''}`}
+                onClick={() => setActiveSeasonId(x.id)}
                 onKeyDown={(e) => onTabKey(e, i)}
-                title={s.kind === 'legacy' ? '예전에 직접 만든 시즌이에요' : s.unknown ? undefined : seasonPeriod(s.startsOn, s.endsOn)}
               >
-                {s.current && <span className="season-live" aria-hidden />}
-                {tabLabel(s, settings.server)}
-                {s.current && <span className="visually-hidden">(진행 중)</span>}
-                {s.kind === 'legacy' && <span className="visually-hidden">(이전 기록)</span>}
-                <span className="num season-count">{s.count}</span>
+                {x.name}
+                <span className="num season-count">{x.count}</span>
               </button>
             </div>
           ))}
         </div>
       ) : (
         <p className="season-empty caption" role="status">
-          {!official
-            ? '공식 시즌 목록을 아직 받지 못했어요. 인터넷에 연결한 뒤 새로고침해 주세요. 그동안 저장한 기록은 "임시 기록"에 모아 두고 나중에 옮길 수 있어요.'
-            : '아직 등록된 시즌이 없어요. 저장한 기록은 "임시 기록"에 모아 두고, 시즌이 생기면 옮길 수 있어요.'}
+          시즌이 아직 없어요. 새 시즌을 만들어 주세요.
         </p>
       )}
       <div className="season-actions">
-        {active?.kind === 'official' && !active.unknown && (
-          <span className="caption season-period">
-            <span className="num">{seasonPeriod(active.startsOn, active.endsOn)}</span>
-            {active.current ? ' · 진행 중' : active.archived ? ' · 보관됨' : ''}
-          </span>
-        )}
-        {active?.unknown && <span className="caption season-period">시즌 목록을 새로고침하면 이름이 보여요</span>}
-        {active?.kind === 'legacy' && (
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={() => s.setNameDlg({ mode: 'create', initial: `赛季 ${seasons.length + 1}` })}
+          title="새 시즌 만들기"
+        >
+          <Plus size={14} aria-hidden />
+          <span className="label-long">새 시즌</span>
+        </button>
+        {active && (
           <>
             <button
               type="button"
-              className="btn btn-secondary btn-sm btn-collapse"
-              aria-label="공식 시즌으로 옮기기"
-              onClick={() => setMoving(true)}
-              disabled={!official?.seasons.some((s) => !s.archived)}
-              title={official?.seasons.some((s) => !s.archived) ? undefined : '옮길 공식 시즌이 아직 없어요. 시즌이 생기면 옮길 수 있어요.'}
+              className="btn btn-ghost btn-icon btn-sm"
+              aria-label={`${active.name} 이름 바꾸기`}
+              title="시즌 이름 바꾸기"
+              onClick={() => s.setNameDlg({ mode: 'rename', initial: active.name })}
             >
-              <ArrowRightLeft size={14} aria-hidden />
-              <span className="label-long">공식 시즌으로 옮기기</span>
+              <Pencil size={15} aria-hidden />
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon btn-sm"
+              aria-label={`${active.name} 기록을 다른 시즌으로 옮기기`}
+              title={seasons.length > 1 ? '기록을 다른 시즌으로 옮기기' : '옮길 다른 시즌이 없어요'}
+              onClick={() => s.setMoving(true)}
+              disabled={seasons.length <= 1 || active.count === 0}
+            >
+              <ArrowRightLeft size={15} aria-hidden />
             </button>
             <button
               type="button"
               className="btn btn-ghost btn-icon btn-sm danger-text"
               aria-label={`${active.name} 삭제`}
-              title="이 이전 기록 삭제"
-              onClick={() => setConfirmDelete(true)}
+              title={seasons.length > 1 ? '시즌 삭제' : '마지막 시즌은 삭제할 수 없어요. 새 시즌을 먼저 만들어 주세요.'}
+              onClick={() => s.setConfirmDelete(true)}
+              disabled={seasons.length <= 1}
             >
               <Trash2 size={16} aria-hidden />
             </button>
           </>
         )}
         {active && active.count > 0 && (
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => openRecap(active.id)} title={active.current ? '이 시즌의 지금까지 결산' : '이 시즌의 결산'}>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => openRecap(active.id)} title="이 시즌의 결산">
             <Trophy size={14} aria-hidden />
             결산
           </button>
         )}
-        <button
-          type="button"
-          className="btn btn-ghost btn-icon btn-sm"
-          aria-label="시즌 목록 새로고침"
-          title={officialError ?? '시즌 목록 새로고침'}
-          onClick={() => void refresh()}
-          disabled={refreshing}
-        >
-          {refreshing ? <Spinner /> : <RefreshCw size={16} aria-hidden />}
-        </button>
       </div>
-      {active?.kind === 'legacy' && (
-        <>
-          <MoveDialog open={moving} from={active} onClose={() => setMoving(false)} />
-          <ConfirmDialog
-            open={confirmDelete}
-            title="이전 기록 삭제"
-            danger
-            confirmLabel="삭제"
-            message={
-              <p>
-                <strong>{active.name}</strong>의 기록 <strong className="num">{active.count}</strong>건을 삭제할까요? 되돌릴 수 없어요.
-                <br />
-                기록을 남기려면 삭제 대신 공식 시즌으로 옮겨 주세요.
-              </p>
-            }
-            onConfirm={() => void remove(active.id)}
-            onClose={() => setConfirmDelete(false)}
-          />
-        </>
-      )}
+      <SeasonDialogs
+        active={active}
+        nameDlg={s.nameDlg}
+        onCloseName={() => s.setNameDlg(null)}
+        moving={s.moving}
+        onCloseMove={() => s.setMoving(false)}
+        confirmDelete={s.confirmDelete}
+        onCloseDelete={() => s.setConfirmDelete(false)}
+      />
     </div>
   )
 }
 
-/** 공식 시즌 바로 고르기 (휴대폰 공유 통계의 빈 화면): 고르면 앱의 지금 시즌이 바뀐다 */
+/** 시즌 바로 고르기 (휴대폰 공유 통계의 빈 화면): 고르면 앱의 지금 시즌이 바뀐다 */
 export function OfficialSeasonPicker() {
-  const { seasons, settings, setActiveSeasonId } = useApp()
-  const list = seasons.filter((s) => s.kind === 'official' && !s.unknown)
-  if (!list.length) return null
+  const { seasons, setActiveSeasonId } = useApp()
+  if (!seasons.length) return null
   return (
-    <ul className="card season-choices" aria-label="공식 시즌">
-      {list.map((s) => (
+    <ul className="card season-choices" aria-label="시즌">
+      {seasons.map((s) => (
         <li key={s.id}>
           <button type="button" className="season-choice" onClick={() => setActiveSeasonId(s.id)}>
-            <span className="season-choice-name">
-              {s.current && <span className="season-live" aria-hidden />}
-              {tabLabel(s, settings.server)}
-              {s.current && <span className="badge badge-win">진행 중</span>}
-              {s.archived && <span className="badge">보관됨</span>}
-            </span>
+            <span className="season-choice-name">{s.name}</span>
             <span className="caption">
-              {seasonPeriod(s.startsOn, s.endsOn)} · 내 기록 <span className="num">{s.count}</span>판
+              내 기록 <span className="num">{s.count}</span>판
             </span>
             <ChevronRight size={18} aria-hidden className="season-choice-check" />
           </button>
@@ -196,67 +256,61 @@ export function OfficialSeasonPicker() {
   )
 }
 
-/** 휴대폰 위쪽 막대의 시즌 알약 글자 (서버가 다르면 앞에 서버) */
-export const seasonPillLabel = tabLabel
+/** 휴대폰 위쪽 막대의 시즌 알약 글자 (로컬 시즌은 이름 그대로) */
+export const seasonPillLabel = (s: SeasonView): string => s.name
 
-/**
- * 휴대폰: 시즌 알약을 누르면 나오는 시트. 공식 시즌 / 이전 기록으로 나눠 고르고(고르면 닫힌다), 이전 기록은 옮기기·지우기,
- * 맨 아래 시즌 목록 새로고침 (PC 시즌 줄과 같은 동작)
- */
+/** 휴대폰: 시즌 알약을 누르면 나오는 시트. 로컬 시즌 목록을 고르고(고르면 닫힌다), 시즌 만들기·이름·옮기기·지우기 */
 export function SeasonSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { seasons, official, officialError, activeSeasonId, setActiveSeasonId, settings } = useApp()
-  const { refresh, refreshing, remove } = useSeasonActions()
-  const [moving, setMoving] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
-  const active = seasons.find((s) => s.id === activeSeasonId) ?? null
-  const groups = [
-    { title: '공식 시즌', list: seasons.filter((s) => s.kind !== 'legacy') },
-    { title: '이전 기록', list: seasons.filter((s) => s.kind === 'legacy') },
-  ].filter((g) => g.list.length)
+  const { seasons, activeSeasonId, setActiveSeasonId } = useApp()
+  const s = useSeasonActionState()
+  const active = seasons.find((x) => x.id === activeSeasonId) ?? null
   return (
     <>
       <Dialog open={open} title="시즌" onClose={onClose}>
         <div className="season-sheet">
           <p className="caption">기록을 저장하고 통계를 볼 시즌이에요.</p>
-          {groups.map((g) => (
-            <section key={g.title} className="season-sheet-group" aria-label={g.title}>
-              <h3 className="season-sheet-label">{g.title}</h3>
+          {seasons.length > 0 && (
+            <section className="season-sheet-group" aria-label="시즌">
               <ul className="season-choices">
-                {g.list.map((s) => (
-                  <li key={s.id}>
+                {seasons.map((x) => (
+                  <li key={x.id}>
                     <button
                       type="button"
-                      className={`season-choice ${s.id === activeSeasonId ? 'active' : ''}`}
-                      aria-pressed={s.id === activeSeasonId}
+                      className={`season-choice ${x.id === activeSeasonId ? 'active' : ''}`}
+                      aria-pressed={x.id === activeSeasonId}
                       onClick={() => {
-                        setActiveSeasonId(s.id)
+                        setActiveSeasonId(x.id)
                         onClose()
                       }}
                     >
-                      <span className="season-choice-name">
-                        {s.current && <span className="season-live" aria-hidden />}
-                        {tabLabel(s, settings.server)}
-                        {s.current && <span className="badge badge-win">진행 중</span>}
-                        {s.archived && <span className="badge">보관됨</span>}
-                      </span>
+                      <span className="season-choice-name">{x.name}</span>
                       <span className="caption">
-                        {s.kind === 'legacy' ? '예전에 직접 만든 기록' : s.unknown ? '시즌 목록을 새로고침하면 이름이 보여요' : seasonPeriod(s.startsOn, s.endsOn)}
-                        {' · '}
-                        <span className="num">{s.count}</span>판
+                        <span className="num">{x.count}</span>판
                       </span>
-                      {s.id === activeSeasonId && <Check size={18} aria-hidden className="season-choice-check" />}
+                      {x.id === activeSeasonId && <Check size={18} aria-hidden className="season-choice-check" />}
                     </button>
                   </li>
                 ))}
               </ul>
             </section>
-          ))}
+          )}
           {!seasons.length && (
             <p className="caption" role="status">
-              {!official ? '공식 시즌 목록을 아직 받지 못했어요. 인터넷에 연결한 뒤 새로고침해 주세요.' : '아직 등록된 시즌이 없어요. 저장한 기록은 "임시 기록"에 모아 둬요.'}
+              시즌이 아직 없어요. 새 시즌을 만들어 주세요.
             </p>
           )}
           <div className="season-sheet-actions">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
+                onClose()
+                s.setNameDlg({ mode: 'create', initial: `赛季 ${seasons.length + 1}` })
+              }}
+            >
+              <Plus size={16} aria-hidden />
+              새 시즌 만들기
+            </button>
             {active && active.count > 0 && (
               <button
                 type="button"
@@ -267,76 +321,63 @@ export function SeasonSheet({ open, onClose }: { open: boolean; onClose: () => v
                 }}
               >
                 <Trophy size={16} aria-hidden />
-                {active.name} 결산{active.current ? ' (지금까지)' : ''}
+                {active.name} 결산
               </button>
             )}
-            {active?.kind === 'legacy' && (
+            {active && (
               <>
-                <button type="button" className="btn btn-secondary" onClick={() => setMoving(true)} disabled={!official?.seasons.some((s) => !s.archived)}>
-                  <ArrowRightLeft size={16} aria-hidden />
-                  {active.name} {active.count}판을 공식 시즌으로 옮기기
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    onClose()
+                    s.setNameDlg({ mode: 'rename', initial: active.name })
+                  }}
+                >
+                  <Pencil size={16} aria-hidden />
+                  {active.name} 이름 바꾸기
                 </button>
-                <button type="button" className="btn btn-ghost danger-text" onClick={() => setConfirmDelete(true)}>
+                <button type="button" className="btn btn-secondary" onClick={() => { onClose(); s.setMoving(true) }} disabled={seasons.length <= 1 || active.count === 0}>
+                  <ArrowRightLeft size={16} aria-hidden />
+                  {active.name} 기록을 다른 시즌으로 옮기기
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost danger-text"
+                  onClick={() => {
+                    onClose()
+                    s.setConfirmDelete(true)
+                  }}
+                  disabled={seasons.length <= 1}
+                >
                   <Trash2 size={16} aria-hidden />
                   {active.name} 삭제
                 </button>
               </>
             )}
-            <button type="button" className="btn btn-ghost" onClick={() => void refresh()} disabled={refreshing}>
-              {refreshing ? <Spinner /> : <RefreshCw size={16} aria-hidden />}
-              시즌 목록 새로고침
-            </button>
-            {officialError && <p className="caption">{officialError}</p>}
           </div>
         </div>
       </Dialog>
-      {active?.kind === 'legacy' && (
-        <>
-          <MoveDialog open={moving} from={active} onClose={() => setMoving(false)} />
-          <ConfirmDialog
-            open={confirmDelete}
-            title="이전 기록 삭제"
-            danger
-            confirmLabel="삭제"
-            message={
-              <p>
-                <strong>{active.name}</strong>의 기록 <strong className="num">{active.count}</strong>건을 삭제할까요? 되돌릴 수 없어요.
-                <br />
-                기록을 남기려면 삭제 대신 공식 시즌으로 옮겨 주세요.
-              </p>
-            }
-            onConfirm={() => void remove(active.id)}
-            onClose={() => setConfirmDelete(false)}
-          />
-        </>
-      )}
+      <SeasonDialogs
+        active={active}
+        nameDlg={s.nameDlg}
+        onCloseName={() => s.setNameDlg(null)}
+        moving={s.moving}
+        onCloseMove={() => s.setMoving(false)}
+        confirmDelete={s.confirmDelete}
+        onCloseDelete={() => s.setConfirmDelete(false)}
+      />
     </>
   )
 }
 
-/** 이전 기록의 전투를 모두 공식 시즌 하나로 옮긴다. 기본 선택은 기록을 저장한 날짜가 가장 많이 겹치는 시즌 */
+/** 한 시즌의 기록을 모두 다른 로컬 시즌 하나로 옮긴다 */
 function MoveDialog({ open, from, onClose }: { open: boolean; from: SeasonView; onClose: () => void }) {
-  const { official, battles, settings, refreshData, setActiveSeasonId, notify } = useApp()
-  const targets = useMemo(() => {
-    const list = (official?.seasons ?? []).filter((s) => !s.archived)
-    // 설정한 서버의 시즌을 먼저, 최신순
-    const start = (d: string | null) => d ?? '9999-99-99'
-    return [...list].sort((a, b) => (a.region === b.region ? start(b.startsOn).localeCompare(start(a.startsOn)) : a.region === settings.server ? -1 : 1))
-  }, [official, settings.server])
-  const guess = useMemo(() => {
-    const days = battles.filter((b) => b.seasonId === from.id).map((b) => gameDate(Date.parse(battleTime(b))))
-    let best: { id: string; n: number } | null = null
-    for (const s of targets) {
-      // 기간 미정 시즌은 날짜로 짐작하지 않는다
-      if (s.region !== settings.server || (!s.startsOn && !s.endsOn)) continue
-      const n = days.filter((d) => seasonCovers(s, d)).length
-      if (n && (!best || n > best.n)) best = { id: s.id, n }
-    }
-    return best?.id ?? targets[0]?.id ?? ''
-  }, [battles, from.id, targets, settings.server])
+  const { seasons, refreshData, setActiveSeasonId, notify } = useApp()
+  const targets = useMemo(() => seasons.filter((s) => s.id !== from.id), [seasons, from.id])
   const [picked, setPicked] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const target = picked ?? guess
+  const target = picked && targets.some((s) => s.id === picked) ? picked : (targets[0]?.id ?? '')
 
   const close = () => {
     setPicked(null)
@@ -362,7 +403,7 @@ function MoveDialog({ open, from, onClose }: { open: boolean; from: SeasonView; 
   return (
     <Dialog
       open={open}
-      title="공식 시즌으로 옮기기"
+      title="기록을 다른 시즌으로 옮기기"
       onClose={close}
       busy={busy}
       footer={
@@ -386,8 +427,7 @@ function MoveDialog({ open, from, onClose }: { open: boolean; from: SeasonView; 
           <select id="move-target" className="select" value={target} onChange={(e) => setPicked(e.target.value)} disabled={busy}>
             {targets.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.region !== settings.server ? `${regionLabel[s.region]} · ` : ''}
-                {s.name} ({seasonPeriod(s.startsOn, s.endsOn)})
+                {s.name} ({s.count}판)
               </option>
             ))}
           </select>

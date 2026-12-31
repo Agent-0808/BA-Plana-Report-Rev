@@ -12,6 +12,16 @@ export interface StudentMatch {
   alias?: string
 }
 
+/** 목록 거르기용: 이름·기본 이름·다국어 검색 이름·별칭 중 하나에 검색어가 들어 있는가 */
+export function matchesStudentQuery(
+  s: Pick<RosterStudent, 'name' | 'baseName' | 'searchNames' | 'aliases'>,
+  query: string,
+): boolean {
+  const q = normalizeName(query.trim())
+  if (!q) return true
+  return [s.name, s.baseName, ...(s.searchNames ?? []), ...s.aliases].some((n) => normalizeName(n).includes(q))
+}
+
 export interface StudentSearchOptions {
   /** 이 구분(STRIKER·SPECIAL)만 */
   squad?: Squad
@@ -44,7 +54,8 @@ export function searchStudents(students: readonly RosterStudent[], query: string
       else if (n.startsWith(q)) consider(1, { student: s, via: 'name' })
       else if (n.includes(q)) consider(4, { student: s, via: 'name' })
     }
-    for (const a of s.aliases) {
+    // 별칭과 빌드 데이터의 여러 언어 이름(searchNames: cn/zh/tw/jp/en/kr)은 같은 순위로 본다
+    for (const a of [...new Set([...(s.searchNames ?? []), ...s.aliases])]) {
       const n = normalizeName(a)
       if (!n) continue
       if (n === q) consider(2, { student: s, via: 'alias', alias: a })
@@ -53,6 +64,6 @@ export function searchStudents(students: readonly RosterStudent[], query: string
     }
     if (best) scored.push(best)
   }
-  scored.sort((a, b) => a.rank - b.rank || a.student.name.length - b.student.name.length || a.student.name.localeCompare(b.student.name, 'ko'))
+  scored.sort((a, b) => a.rank - b.rank || a.student.name.length - b.student.name.length || a.student.name.localeCompare(b.student.name, 'zh-Hans-CN'))
   return scored.slice(0, opts.limit ?? 8).map(({ rank: _rank, ...m }) => m)
 }

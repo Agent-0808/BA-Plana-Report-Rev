@@ -23,7 +23,9 @@
     "test": "vitest run",
     "dist": "electron-vite build && electron-builder --win portable && node scripts/checksums.mjs",
     "checksums": "node scripts/checksums.mjs",
-    "test:prepare": "tsx scripts/fetch-test-icons.mts"
+    "test:prepare": "tsx scripts/fetch-test-icons.mts",
+    "fetch-data": "tsx scripts/fetch-data.mts",
+    "fetch-data:force": "tsx scripts/fetch-data.mts --force-icons"
   },
   "dependencies": {
     "@tesseract.js-data/eng": "^1.0.0",

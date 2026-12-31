@@ -26,6 +26,17 @@ jobs:
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .cache/schale
+            .web-public/data
+          key: schale-data-${{ hashFiles('scripts/fetch-data.mts', 'app.config.ts') }}-${{ github.run_number }}
+          restore-keys: |
+            schale-data-${{ hashFiles('scripts/fetch-data.mts', 'app.config.ts') }}-
+      - run: npm run fetch-data
+      - run: npm run typecheck
+      - run: npm test
       - run: npm run build:web
         env:
           VITE_BASE_PATH: /BA-Plana-Report-Rev/
