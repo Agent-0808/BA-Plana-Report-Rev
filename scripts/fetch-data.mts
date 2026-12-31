@@ -1,7 +1,7 @@
 // 构建期数据抓取：从 SchaleDB 抓取学生数据（主语言 + 多语言名）、技能、羁绊与图片，
 // 生成纯静态文件到 .web-public/data/（随 build:web 一起打包，运行时不请求任何第三方地址）。
 //
-// 用法：npm run fetch-data [-- --lang cn --name-langs cn,zh,tw,jp,en,kr --no-portraits --force-icons --offline]
+// 用法：npm run fetch-data [-- --lang zh --voice-lang cn --name-langs cn,zh,tw,jp,en,kr --no-portraits --force-icons --offline]
 // - 原始 JSON 缓存在 .cache/schale/；--offline 时只用缓存（不发网络请求）。
 // - 图片已存在且为合法 WebP 时跳过；失败率 > 5% 时退出码非 0（已成功的产物保留，缓存供下次补齐）。
 // - 校验失败（HTTP 非 2xx、学生数过少、格式变化）直接退出，不用残缺数据覆盖旧产物。
@@ -27,17 +27,20 @@ const ICON_NAME = /^[A-Za-z0-9_]{1,80}$/ // 与 src/shared/skills.ts SKILL_ICON_
 
 export interface FetchOptions {
   lang: string
+  /** 缘分台词（voice 文本）所用语言 */
+  voiceLang: string
   nameLangs: string[]
   portraits: boolean
   forceIcons: boolean
   offline: boolean
 }
 
-export function parseArgs(argv: string[], defaultLang: string): FetchOptions {
-  const opts: FetchOptions = { lang: defaultLang, nameLangs: [...ALL_LANGS], portraits: true, forceIcons: false, offline: false }
+export function parseArgs(argv: string[], defaultLang: string, defaultVoiceLang = 'cn'): FetchOptions {
+  const opts: FetchOptions = { lang: defaultLang, voiceLang: defaultVoiceLang, nameLangs: [...ALL_LANGS], portraits: true, forceIcons: false, offline: false }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--lang') opts.lang = argv[++i] ?? defaultLang
+    else if (a === '--voice-lang') opts.voiceLang = argv[++i] ?? defaultVoiceLang
     else if (a === '--name-langs') opts.nameLangs = (argv[++i] ?? '').split(',').map((s) => s.trim()).filter(Boolean)
     else if (a === '--no-portraits') opts.portraits = false
     else if (a === '--force-icons') opts.forceIcons = true
@@ -45,6 +48,7 @@ export function parseArgs(argv: string[], defaultLang: string): FetchOptions {
     else if (a.startsWith('--')) throw new Error(`未知参数: ${a}`)
   }
   if (!ALL_LANGS.includes(opts.lang as (typeof ALL_LANGS)[number])) throw new Error(`不支持的语言: ${opts.lang}（可选 ${ALL_LANGS.join('/')}）`)
+  if (!ALL_LANGS.includes(opts.voiceLang as (typeof ALL_LANGS)[number])) throw new Error(`不支持的语言: ${opts.voiceLang}（可选 ${ALL_LANGS.join('/')}）`)
   for (const l of opts.nameLangs) if (!ALL_LANGS.includes(l as (typeof ALL_LANGS)[number])) throw new Error(`不支持的语言: ${l}`)
   return opts
 }
@@ -350,12 +354,12 @@ const countDir = (dir: string) => (existsSync(join(OUT_DIR, dir)) ? readdirSync(
 export async function run(opts: FetchOptions): Promise<{ students: number; skills: number; bond: number; iconFailures: number; iconJobs: number }> {
   const log = (msg: string) => console.log(`[fetch-data] ${msg}`)
   const langs = [...new Set([...opts.nameLangs, opts.lang])]
-  log(`主语言 ${opts.lang}，并入搜索名的语言 ${opts.nameLangs.join(',')}，离线=${opts.offline}，立绘=${opts.portraits}`)
+  log(`主语言 ${opts.lang}，台词语言 ${opts.voiceLang}，并入搜索名的语言 ${opts.nameLangs.join(',')}，离线=${opts.offline}，立绘=${opts.portraits}`)
 
   // 1. 抓取 JSON（在线时并行；缓存写 .cache/schale/）
   const rawByLang: Record<string, unknown> = {}
   const locMainPromise = loadJson<unknown>(`${opts.lang}/localization.min.json`, `${SCHALE_DATA}/${opts.lang}/localization.min.json`, opts.offline)
-  const voiceMainPromise = loadJson<unknown>(`voice.${opts.lang}.min.json`, `${SCHALE_DATA}/${opts.lang}/voice.min.json`, opts.offline)
+  const voiceMainPromise = loadJson<unknown>(`voice.${opts.voiceLang}.min.json`, `${SCHALE_DATA}/${opts.voiceLang}/voice.min.json`, opts.offline)
   await Promise.all(
     langs.map(async (lang) => {
       rawByLang[lang] = await loadJson<unknown>(`${lang}/students.min.json`, `${SCHALE_DATA}/${lang}/students.min.json`, opts.offline)
@@ -396,6 +400,7 @@ export async function run(opts: FetchOptions): Promise<{ students: number; skill
     schema: 2,
     source: 'schaledb',
     displayLang: opts.lang,
+    voiceLang: opts.voiceLang,
     languages: opts.nameLangs,
     count: built.students.length,
     sha256: { students: sha256(studentsBody), skills: sha256(skillsBody), bond: sha256(bondBody) },
@@ -407,7 +412,7 @@ export async function run(opts: FetchOptions): Promise<{ students: number; skill
   writeAtomic(join(OUT_DIR, 'meta.json'), JSON.stringify(meta, null, 2) + '\n')
   writeAtomic(
     join(OUT_DIR, 'README.md'),
-    `# 学生数据（构建期生成）\n\n本目录由 \`scripts/fetch-data.mts\` 在构建期从 [SchaleDB](https://schaledb.com) 抓取生成，请勿手工修改，也不纳入版本库。\n\n- \`students.json\`：主显示语言（${opts.lang}）学生列表 + 多语言 \`Names\`（${opts.nameLangs.join('/')}）\n- \`skills.json\`：技能与效果名词表（主语言）\n- \`bond.json\`：档案与台词（主语言，纯文本）\n- \`icons/\`、\`portraits/\`：学生/技能图标与全身立绘（WebP）\n- \`meta.json\`：来源、数量与各 JSON 的 SHA-256\n`,
+    `# 学生数据（构建期生成）\n\n本目录由 \`scripts/fetch-data.mts\` 在构建期从 [SchaleDB](https://schaledb.com) 抓取生成，请勿手工修改，也不纳入版本库。\n\n- \`students.json\`：主显示语言（${opts.lang}）学生列表 + 多语言 \`Names\`（${opts.nameLangs.join('/')}）\n- \`skills.json\`：技能与效果名词表（主语言）\n- \`bond.json\`：档案（主语言 ${opts.lang}）与台词（${opts.voiceLang} 语音文本，纯文本）\n- \`icons/\`、\`portraits/\`：学生/技能图标与全身立绘（WebP）\n- \`meta.json\`：来源、数量与各 JSON 的 SHA-256\n`,
   )
 
   log(`完成：学生 ${built.students.length} 人，技能 ${built.skills.students.length} 人，台词 ${meta.bond.withLines}/${built.bond.students.length} 人，本次下载图片 ${fetched} 张（共 ${jobs.length}，失败 ${failures.length}）`)
@@ -417,7 +422,7 @@ export async function run(opts: FetchOptions): Promise<{ students: number; skill
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 if (isMain) {
   const cfg = resolveAppConfig(process.env)
-  const opts = parseArgs(process.argv.slice(2), cfg.dataLang)
+  const opts = parseArgs(process.argv.slice(2), cfg.dataLang, cfg.dataVoiceLang)
   run(opts)
     .then((r) => {
       if (r.iconFailures > r.iconJobs * 0.05) {

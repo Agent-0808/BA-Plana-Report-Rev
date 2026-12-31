@@ -68,9 +68,10 @@ const voiceMain = Object.fromEntries(
 
 describe('fetch-data 引数解析', () => {
   it('既定値と各フラグを解釈する', () => {
-    expect(parseArgs([], 'cn')).toEqual({ lang: 'cn', nameLangs: ['cn', 'zh', 'tw', 'jp', 'en', 'kr'], portraits: true, forceIcons: false, offline: false })
-    expect(parseArgs(['--lang', 'jp', '--name-langs', 'cn,en', '--no-portraits', '--force-icons', '--offline'], 'cn')).toEqual({
-      lang: 'jp',
+    expect(parseArgs([], 'cn')).toEqual({ lang: 'cn', voiceLang: 'cn', nameLangs: ['cn', 'zh', 'tw', 'jp', 'en', 'kr'], portraits: true, forceIcons: false, offline: false })
+    expect(parseArgs(['--lang', 'zh', '--voice-lang', 'cn', '--name-langs', 'cn,en', '--no-portraits', '--force-icons', '--offline'], 'cn')).toEqual({
+      lang: 'zh',
+      voiceLang: 'cn',
       nameLangs: ['cn', 'en'],
       portraits: false,
       forceIcons: true,
@@ -80,6 +81,7 @@ describe('fetch-data 引数解析', () => {
 
   it('知らない言語・知らない引数は拒否する', () => {
     expect(() => parseArgs(['--lang', 'fr'], 'cn')).toThrow(/不支持的语言/)
+    expect(() => parseArgs(['--voice-lang', 'fr'], 'cn')).toThrow(/不支持的语言/)
     expect(() => parseArgs(['--name-langs', 'cn,fr'], 'cn')).toThrow(/不支持的语言/)
     expect(() => parseArgs(['--bogus'], 'cn')).toThrow(/未知参数/)
   })

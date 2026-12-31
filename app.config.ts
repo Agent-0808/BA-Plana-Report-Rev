@@ -6,8 +6,10 @@ export interface AppConfig {
   localOnly: boolean
   /** 사이트 하위 경로. 예: '/' 또는 '/BA-Plana-Report-Rev/' (VITE_BASE_PATH 로 덮어쓴다) */
   basePath: string
-  /** 학생 데이터 주 표시 언어 (SchaleDB 언어 코드) */
+  /** 学生数据主显示语言（SchaleDB 语言代码；'zh' = 民译简体中文，'cn' = 国服简中） */
   dataLang: string
+  /** 缘分台词的语音文本语言（SchaleDB 的 zh 台词几乎未翻译，默认用 cn 的中文文本） */
+  dataVoiceLang: string
   /** OCR 언어 그룹 (tesseract 학습 데이터 이름 조합) */
   ocrGroups: string[]
   /** 시즌이 하나도 없을 때 자동으로 만드는 시즌 이름 */
@@ -22,7 +24,8 @@ export interface AppConfig {
 export const DEFAULT_APP_CONFIG: AppConfig = {
   localOnly: true,
   basePath: '/',
-  dataLang: 'cn',
+  dataLang: 'zh',
+  dataVoiceLang: 'cn',
   ocrGroups: ['chi_sim+chi_tra+eng', 'jpn'],
   defaultSeasonName: '默认赛季',
   scratchSeasonName: '临时赛季',
@@ -36,14 +39,16 @@ export function normalizeBasePath(raw: string | undefined | null): string {
   return `/${v.replace(/^\/+|\/+$/g, '')}/`
 }
 
-/** 환경 변수(VITE_LOCAL_ONLY, VITE_BASE_PATH, VITE_DATA_LANG)를 반영한 설정 */
+/** 环境变量(VITE_LOCAL_ONLY, VITE_BASE_PATH, VITE_DATA_LANG, VITE_VOICE_LANG)를 반영한 설정 */
 export function resolveAppConfig(env: Record<string, string | undefined> = {}): AppConfig {
   const base = env.VITE_BASE_PATH !== undefined && env.VITE_BASE_PATH.trim() !== '' ? env.VITE_BASE_PATH : DEFAULT_APP_CONFIG.basePath
   const lang = env.VITE_DATA_LANG?.trim()
+  const voiceLang = env.VITE_VOICE_LANG?.trim()
   return {
     ...DEFAULT_APP_CONFIG,
     localOnly: env.VITE_LOCAL_ONLY !== '0',
     basePath: normalizeBasePath(base),
     dataLang: lang || DEFAULT_APP_CONFIG.dataLang,
+    dataVoiceLang: voiceLang || DEFAULT_APP_CONFIG.dataVoiceLang,
   }
 }
