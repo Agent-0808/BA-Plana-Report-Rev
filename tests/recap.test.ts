@@ -92,18 +92,18 @@ describe('모모톡', () => {
     ]
     const m = momoSummary(saved, name)
     expect(m.lines).toEqual([
-      '선생님, 방금 가져온 5판을 정리했어요.',
-      '4승 1패예요. 공격 3판은 모두 이겼어요.',
-      '히나가 2,987,340으로 가장 많이 때렸어요.',
-      '진 판은 방어 1판이에요. 기록에서 다시 볼 수 있어요.',
+      '老师，刚刚导入的 5 场战斗已经整理好了。',
+      '4 胜 1 负。进攻 3 场全部获胜。',
+      '히나 打出了最高伤害 2,987,340。',
+      '失败的场次为：防守 1 场，可以在记录中重新查看。',
     ])
     expect(m.losses).toBe(1)
   })
   it('모두 이기거나 모두 졌을 때, 인연 랭크가 오른 학생', () => {
     const wins = momoSummary([battle('attack', true, ['7'], 1), battle('defense', true, ['7'], 1)], name, { key: '7', from: 4, to: 5 })
-    expect(wins.lines).toEqual(['선생님, 방금 가져온 2판을 정리했어요.', '2판 모두 이겼어요!', '아루(새해)와의 인연 랭크가 4에서 5로 올랐어요.'])
+    expect(wins.lines).toEqual(['老师，刚刚导入的 2 场战斗已经整理好了。', '2 场全部获胜！', '아루(새해) 的羁绊等级从 4 提升到了 5。'])
     const lost = momoSummary([battle('attack', false, ['1'], 1), battle('attack', false, ['1'], 1)], name)
-    expect(lost.lines[1]).toBe('2판 모두 졌어요. 다음엔 이길 수 있을 거예요.')
-    expect(lost.lines.some((l) => l.startsWith('진 판은'))).toBe(false)
+    expect(lost.lines[1]).toBe('2 场全部落败，下一场一定能赢回来。')
+    expect(lost.lines.some((l) => l.startsWith('失败的场次'))).toBe(false)
   })
 })

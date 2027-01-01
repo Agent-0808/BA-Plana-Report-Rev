@@ -26,7 +26,7 @@ describe('가져오기 상대 제안 화면', () => {
     expect(opponentHintView({ kind: 'confirmed', opponent: a, read: '김철수선생' }, [b], 'a')).toEqual({
       kind: 'hint',
       auto: null,
-      reason: '읽은 닉네임과 같은 상대가 없어요',
+      reason: '没有与识别昵称相同的对手',
       picks: [],
       read: { name: '김철수선생', taken: false, confirm: false },
     })
@@ -37,7 +37,7 @@ describe('가져오기 상대 제안 화면', () => {
     expect(v).toEqual({
       kind: 'hint',
       auto: null,
-      reason: '이름은 같지만 프로필이 달라요',
+      reason: '名字相同，但档案不一致',
       picks: [{ id: 'a', name: '김철수선생' }],
       read: { name: '김철수 선생', taken: true, confirm: false },
     })
@@ -58,7 +58,7 @@ describe('가져오기 상대 제안 화면', () => {
     expect(opponentHintView({ kind: 'new', name: '새상대' }, season, null)).toEqual({
       kind: 'hint',
       auto: null,
-      reason: '읽은 닉네임과 같은 상대가 없어요',
+      reason: '没有与识别昵称相同的对手',
       picks: [],
       read: { name: '새상대', taken: false, confirm: false },
     })
@@ -66,7 +66,7 @@ describe('가져오기 상대 제안 화면', () => {
     expect(opponentHintView({ kind: 'new', name: '새상대' }, [...season, c], null)).toEqual({
       kind: 'hint',
       auto: null,
-      reason: '읽은 닉네임과 이름이 같은 상대가 있어요',
+      reason: '有与识别昵称同名的对手',
       picks: [{ id: 'c', name: '새상대' }],
       read: { name: '새상대', taken: true, confirm: false },
     })

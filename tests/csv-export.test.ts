@@ -69,8 +69,8 @@ describe('표 열', () => {
     expect(st[1][0].length).toBe(st[0].length)
     // 운영자 기록만으로 보여 주는 줄은 기록한 사람 칸에 '운영자'
     const own = sharedCompositionsTable([{ role: 'attack', team: '1>2>3>4|5+6', games: 2, wins: 2, rate: 1, people: 1, ownerOnly: true }], students, null)
-    expect(own[1][0][own[0].indexOf('기록한 사람')]).toBe('운영자')
+    expect(own[1][0][own[0].indexOf('记录者')]).toBe('运营者')
     const ownSt = sharedStudentsTable([{ role: 'attack', key: '1', games: 2, wins: 2, rate: 1, people: 1, usage: 1, slots: [2, 0, 0, 0, 0, 0], ownerOnly: true }], students, null)
-    expect(ownSt[1][0][ownSt[0].indexOf('기록한 사람')]).toBe('운영자')
+    expect(ownSt[1][0][ownSt[0].indexOf('记录者')]).toBe('运营者')
   })
 })

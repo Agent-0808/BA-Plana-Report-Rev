@@ -243,11 +243,11 @@ describe('기준 이미지 철회', () => {
     const { root, service, seasonId } = await withRoster()
     const { record } = await service.saveBattle(battle(seasonId, 'f1'), null)
     // 왼쪽 0번 칸은 학생 1이다
-    await expect(service.addStudentRef('9', new Uint8Array([1]), { battleId: record!.id, side: 'left', slot: 0 })).rejects.toThrow(/이 학생이 아니에요/)
+    await expect(service.addStudentRef('9', new Uint8Array([1]), { battleId: record!.id, side: 'left', slot: 0 })).rejects.toThrow(/并不是这名学生/)
     await expect(
       service.addStudentRef('1', new Uint8Array([1]), { battleId: '00000000-0000-4000-8000-000000000000', side: 'left', slot: 0 }),
-    ).rejects.toThrow(/이 학생이 아니에요/)
-    await expect(service.addStudentRef('1', new Uint8Array([1]), { battleId: record!.id, side: 'left', slot: 7 })).rejects.toThrow(/잘못된 입력/)
+    ).rejects.toThrow(/并不是这名学生/)
+    await expect(service.addStudentRef('1', new Uint8Array([1]), { battleId: record!.id, side: 'left', slot: 7 })).rejects.toThrow(/输入无效/)
     expect(existsSync(join(root, 'BA-DATA', 'refs', '9'))).toBe(false)
     expect((await service.getRoster()).students.every((s) => s.refs.length === 0)).toBe(true)
   })
@@ -259,7 +259,7 @@ describe('기준 이미지 철회', () => {
     for (const rel of ['data.json', 'roster.json', '../outside.png', (await service.getRoster()).students[0].refs[0].replace('refs/1/', 'refs/9/')]) {
       await expect(service.removeStudentRef('1', rel), rel).rejects.toThrow()
     }
-    await expect(service.removeStudentRef('../1', 'data.json')).rejects.toThrow(/잘못된 입력/)
+    await expect(service.removeStudentRef('../1', 'data.json')).rejects.toThrow(/输入无效/)
     expect(existsSync(join(root, 'BA-DATA', 'data.json'))).toBe(true)
     expect((await service.getRoster()).students[0].refs).toHaveLength(1)
   })

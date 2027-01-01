@@ -113,22 +113,22 @@ export interface MomoSummary {
  */
 export function momoSummary(saved: BattleRecord[], name: (key: string) => string, bondUp: { key: string; from: number; to: number } | null = null): MomoSummary {
   const r = seasonRecap(saved)
-  const lines = [`선생님, 방금 가져온 ${saved.length}판을 정리했어요.`]
+  const lines = [`老师，刚刚导入的 ${saved.length} 场战斗已经整理好了。`]
   const roles = [
-    ['공격', r.attack],
-    ['방어', r.defense],
+    ['进攻', r.attack],
+    ['防守', r.defense],
   ] as const
-  if (!r.losses) lines.push(`${saved.length}판 모두 이겼어요!`)
-  else if (!r.wins) lines.push(`${saved.length}판 모두 졌어요. 다음엔 이길 수 있을 거예요.`)
+  if (!r.losses) lines.push(`${saved.length} 场全部获胜！`)
+  else if (!r.wins) lines.push(`${saved.length} 场全部落败，下一场一定能赢回来。`)
   else {
     const swept = roles.find(([, w]) => w.wins >= 2 && !w.losses)
-    lines.push(`${r.wins}승 ${r.losses}패예요.${swept ? ` ${swept[0]} ${swept[1].wins}판은 모두 이겼어요.` : ''}`)
+    lines.push(`${r.wins} 胜 ${r.losses} 负。${swept ? `${swept[0]} ${swept[1].wins} 场全部获胜。` : ''}`)
   }
-  if (r.topDamage) lines.push(`${josa(name(r.topDamage.key), '이', '가')} ${numRo(r.topDamage.damage)} 가장 많이 때렸어요.`)
-  if (bondUp) lines.push(`${josa(name(bondUp.key), '과', '와')}의 인연 랭크가 ${bondUp.from}에서 ${numRo(bondUp.to)} 올랐어요.`)
+  if (r.topDamage) lines.push(`${name(r.topDamage.key)} 打出了最高伤害 ${r.topDamage.damage.toLocaleString('zh-CN')}。`)
+  if (bondUp) lines.push(`${name(bondUp.key)} 的羁绊等级从 ${bondUp.from} 提升到了 ${bondUp.to}。`)
   if (r.losses && r.wins) {
-    const lost = roles.filter(([, w]) => w.losses).map(([role, w]) => `${role} ${w.losses}판`)
-    lines.push(`진 판은 ${lost.join(', ')}이에요. 기록에서 다시 볼 수 있어요.`)
+    const lost = roles.filter(([, w]) => w.losses).map(([role, w]) => `${role} ${w.losses} 场`)
+    lines.push(`失败的场次为：${lost.join('、')}，可以在记录中重新查看。`)
   }
   return { lines, losses: r.losses }
 }

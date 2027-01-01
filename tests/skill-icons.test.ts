@@ -102,8 +102,8 @@ describe('스킬 아이콘', () => {
   it('이름이 이상하거나 너무 많으면 받지 않는다', async () => {
     const calls = stubFetch({})
     const { svc } = await setup()
-    await expect(svc.ensureSkillIcons(['../x'])).rejects.toThrow(/잘못된/)
-    await expect(svc.ensureSkillIcons(Array.from({ length: 13 }, (_, i) => `A${i}`))).rejects.toThrow(/잘못된/)
+    await expect(svc.ensureSkillIcons(['../x'])).rejects.toThrow(/无效/)
+    await expect(svc.ensureSkillIcons(Array.from({ length: 13 }, (_, i) => `A${i}`))).rejects.toThrow(/无效/)
     expect(calls).toEqual([])
   })
 

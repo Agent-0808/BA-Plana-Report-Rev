@@ -147,7 +147,7 @@ describe('학생 프로필·대사 출처', () => {
     const { svc } = await setup()
     const r = await svc.getStudentBond([10000])
     expect(r.bonds).toEqual({})
-    expect(r.error).toMatch(/학생 프로필을 받지 못했어요/)
+    expect(r.error).toMatch(/未能获取学生档案/)
     await expect(svc.getStudentBond([-1])).rejects.toThrow()
     expect(await svc.getStudentBirthdays()).toEqual({})
   })

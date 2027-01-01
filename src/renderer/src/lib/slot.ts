@@ -165,7 +165,7 @@ export async function shareCard(info: ShareInfo, font: string): Promise<Uint8Arr
   g.font = `600 20px ${font}`
   g.fillText('BA Plana Report · 学生抽取', x, H - 64)
   g.font = `450 16px ${font}`
-  g.fillText('Blue Archive © NEXON Games · 그림·대사: SchaleDB', x, H - 38)
+  g.fillText('Blue Archive © NEXON Games · 图像·台词：SchaleDB', x, H - 38)
   const blob = c instanceof HTMLCanvasElement ? await new Promise<Blob>((r, j) => c.toBlob((b) => (b ? r(b) : j(new Error('无法生成图片'))), 'image/png')) : await c.convertToBlob({ type: 'image/png' })
   return new Uint8Array(await blob.arrayBuffer())
 }

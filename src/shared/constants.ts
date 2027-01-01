@@ -26,6 +26,6 @@ export const COMMUNITY_URL: string = ''
 /** 배포 리포 (내려받기·README). fork 저장소 주소는 app.config.ts의 projectUrl */
 export const PROJECT_URL = APP_CONFIG.projectUrl
 /** 개인정보 안내 (데스크톱 앱은 기본 브라우저로 연다. 자체 서버를 두지 않은 기본값은 README의 개인정보 보호 절) */
-export const PRIVACY_URL = SITE_URL.endsWith('.invalid') ? `${PROJECT_URL}#개인정보-보호` : `${SITE_URL}/privacy.html`
+export const PRIVACY_URL = SITE_URL.endsWith('.invalid') ? `${PROJECT_URL}#隐私说明` : `${SITE_URL}/privacy.html`
 /** 앱에서 외부 브라우저로 열어도 되는 주소. 이 밖의 주소는 열지 않는다 */
 export const EXTERNAL_LINKS: readonly string[] = [COMMUNITY_URL, PROJECT_URL, PRIVACY_URL].filter(Boolean)

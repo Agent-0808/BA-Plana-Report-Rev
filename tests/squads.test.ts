@@ -49,7 +49,7 @@ describe('부대 저장', () => {
   it('만들고 고치고 지운다. 같은 이름은 둘 수 없다', async () => {
     const { service } = await setup()
     const { id } = await service.saveSquad({ name: '메인 공덱', role: 'attack', slots: SLOTS })
-    await expect(service.saveSquad({ name: ' 메인 공덱 ', role: 'defense', slots: SLOTS })).rejects.toThrow(/이미 있어요/)
+    await expect(service.saveSquad({ name: ' 메인 공덱 ', role: 'defense', slots: SLOTS })).rejects.toThrow(/已存在/)
     const { file } = await service.saveSquad({ id, name: '메인 공덱 2', role: 'attack', slots: ['1', '2', '3', '4', '5', null] })
     expect(file.squads.map((s) => [s.id, s.name, s.slots[5]])).toEqual([[id, '메인 공덱 2', null]])
     expect((await service.deleteSquad(id)).squads).toEqual([])
@@ -57,7 +57,7 @@ describe('부대 저장', () => {
   it(`새로 만드는 것은 ${SQUAD_LIMITS.create}개까지`, async () => {
     const { service } = await setup()
     for (let i = 0; i < SQUAD_LIMITS.create; i++) await service.saveSquad({ name: `부대 ${i}`, role: 'attack', slots: SLOTS })
-    await expect(service.saveSquad({ name: '하나 더', role: 'attack', slots: SLOTS })).rejects.toThrow(/까지/)
+    await expect(service.saveSquad({ name: '하나 더', role: 'attack', slots: SLOTS })).rejects.toThrow(/最多/)
   })
 })
 

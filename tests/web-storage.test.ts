@@ -42,7 +42,7 @@ describe('IndexedDB 저장소', () => {
   it('앱 데이터가 아닌 경로에는 쓰지 않는다', async () => {
     const s = await fresh()
     for (const rel of ['../x.json', 'notes.txt', 'icons/a.webp', 'refs/1/../../data.json']) {
-      await expect(s.writeFile(rel, 'x'), rel).rejects.toThrow(/앱 데이터가 아닌/)
+      await expect(s.writeFile(rel, 'x'), rel).rejects.toThrow(/不是应用数据路径/)
     }
   })
 

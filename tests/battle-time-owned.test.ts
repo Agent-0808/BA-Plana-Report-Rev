@@ -192,7 +192,7 @@ describe('원본 이미지 붙이기', () => {
     const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9])
     const contentKey = r.contentKey
     // 다른 파일·다른 내용이면 거절
-    await expect(service.attachBattleImage(r.id, { fileHash: 'f'.repeat(64), contentKey: 'x' }, jpeg)).rejects.toThrow(/같은 전투/)
+    await expect(service.attachBattleImage(r.id, { fileHash: 'f'.repeat(64), contentKey: 'x' }, jpeg)).rejects.toThrow(/该战斗/)
     // 같은 내용(다른 파일)이면 붙인다
     const done = await service.attachBattleImage(r.id, { fileHash: 'f'.repeat(64), contentKey }, jpeg)
     expect(done.image).toBe(`battles/${r.id}.jpg`)
@@ -200,6 +200,6 @@ describe('원본 이미지 붙이기', () => {
     const again = await service.attachBattleImage(r.id, { fileHash: input.fileHash, contentKey }, new Uint8Array([1, 2, 3]))
     expect(again.image).toBe(done.image)
     expect((await service.findFileDuplicate(input.fileHash))?.image).toBe(done.image)
-    await expect(service.attachBattleImage('nope', { fileHash: input.fileHash, contentKey }, jpeg)).rejects.toThrow(/찾지 못했어요/)
+    await expect(service.attachBattleImage('nope', { fileHash: input.fileHash, contentKey }, jpeg)).rejects.toThrow(/找不到记录/)
   })
 })
