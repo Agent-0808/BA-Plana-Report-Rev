@@ -107,6 +107,7 @@ export function createWebApi(storage: Storage, opts: WebApiOptions = {}): BaApi 
 
     getData: async () => copy(await service.getData()),
     createSeason: async (name) => changed(copy(await service.createSeason(name))),
+    adoptOrphanSeason: async (id, name) => changed(copy(await service.adoptOrphanSeason(id, name))),
     renameSeason: async (id, name) => changed(await service.renameSeason(id, name)),
     deleteSeason: async (id) => changed(await service.deleteSeason(id)),
     getOfficialSeasons: async () => copy(await service.getOfficialSeasons()),

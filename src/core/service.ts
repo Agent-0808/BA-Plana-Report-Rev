@@ -602,9 +602,30 @@ export class AppService {
   }
 
   /**
+   * 기록·상대에만 남아 있는 옛 시즌 ID(예전 공식 시즌)를 그대로 ID로 써서 로컬 시즌으로 받아들인다.
+   * 새 UUID를 만들지 않으므로 전투를 옮길 필요가 없고, 상대 기록의 시즌과 연결도 그대로 유지된다. 멱등.
+   */
+  adoptOrphanSeason(id: string, name: string): Promise<Season> {
+    return this.exclusive(async () => {
+      assertText(id, 64, '赛季 ID')
+      assertText(name, 40, '赛季名称')
+      if (!id.trim()) throw new Error('赛季 ID 无效。')
+      const trimmed = name.trim()
+      if (!trimmed) throw new Error('请输入赛季名称。')
+      const d = await this.draft()
+      const found = d.seasons.find((x) => x.id === id)
+      if (found) return found
+      const season: Season = { id, name: trimmed, createdAt: new Date().toISOString() }
+      d.seasons.push(season)
+      await this.commitData(d)
+      return season
+    })
+  }
+
+  /**
    * 한 시즌의 기록을 모두 다른 로컬 시즌으로 옮긴다 (전투 ID·이미지·기준 이미지는 그대로). 옮긴 수를 돌려준다.
-   * from은 로컬 시즌이거나 기록에만 남은 옛 시즌 ID(예전 공식 시즌)여도 된다: 그런 기록을 "역사 시즌"으로 옮길 때 쓴다.
-   * 옮겨 받는 to는 반드시 로컬 시즌이어야 한다.
+   * 전투와 같은 시즌의 상대·연결도 함께 옮겨, 옮긴 뒤에도 전투↔상대 연결이 유지되게 한다.
+   * from은 로컬 시즌이거나 기록에만 남은 옛 시즌 ID여도 되고, 옮겨 받는 to는 반드시 로컬 시즌이어야 한다.
    */
   moveSeasonBattles(fromSeasonId: string, toSeasonId: string): Promise<number> {
     return this.exclusive(async () => {
@@ -619,6 +640,27 @@ export class AppService {
         moved++
       }
       if (moved) await this.commitData(d)
+      // 상대 기록을 못 읽으면 전투 이동은 이미 끝났으므로 그대로 둔다 (삭제·동기화의 정리와 같은 방식)
+      const o = await this.loadOpponents().catch(() => null)
+      if (o) {
+        const moving = o.opponents.filter((x) => x.seasonId === fromSeasonId)
+        if (moving.length) {
+          const rest = o.opponents.filter((x) => x.seasonId !== fromSeasonId)
+          const remap = new Map<string, string>()
+          for (const opp of moving) {
+            // 대상 시즌에 같은 이름이 있으면 새로 만들지 않고 그 상대로 연결을 합친다 (시즌 내 이름 중복 금지)
+            const dup = rest.find((x) => x.seasonId === toSeasonId && x.name.toLowerCase() === opp.name.toLowerCase())
+            remap.set(opp.id, dup ? dup.id : opp.id)
+            if (!dup) rest.push({ ...opp, seasonId: toSeasonId })
+          }
+          const links = { ...o.links }
+          for (const [battleId, opponentId] of Object.entries(links)) {
+            const targetId = remap.get(opponentId)
+            if (targetId) links[battleId] = targetId
+          }
+          await this.commitOpponents({ ...o, opponents: rest, links })
+        }
+      }
       return moved
     })
   }

@@ -247,10 +247,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!seasonPrep.current) {
       const job = async () => {
         let changed = false
-        // 1) 기록에만 남은 옛 시즌 ID(예전 공식 시즌 등)는 "역사 시즌 xxxxxxxx"로 옮긴다 (멱등)
+        // 1) 기록에만 남은 옛 시즌 ID(예전 공식 시즌 등)는 원래 ID 그대로 "历史赛季 xxxxxxxx"로 받아들인다 (멱등)
+        //    전투와 상대가 모두 그 ID를 가리키므로 새 UUID를 만들면 연결이 끊긴다
         for (const oldId of orphanSeasonIds(seasons, list)) {
-          const s = await window.api.createSeason(historicalSeasonName(oldId))
-          await window.api.moveSeasonBattles(oldId, s.id)
+          await window.api.adoptOrphanSeason(oldId, historicalSeasonName(oldId))
           changed = true
         }
         // 2) 시즌이 하나도 없으면 기본 시즌을 만든다

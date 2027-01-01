@@ -5,10 +5,11 @@ import { AppService } from '../src/core/service'
 import { isDataPath, type Storage } from '../src/core/storage'
 import { bondSources, portraitUrls } from '../src/shared/bond'
 import { buildRoster, splitVariant, studentIconUrls, studentSources } from '../src/shared/roster'
+import { resolveLinks } from '../src/shared/opponents'
 import { historicalSeasonName, orphanSeasonIds } from '../src/shared/seasonMigration'
 import { skillIconUrls, skillSources } from '../src/shared/skills'
 import { matchesStudentQuery, searchStudents } from '../src/shared/studentSearch'
-import type { RosterStudent, Season } from '../src/shared/types'
+import type { BattleRecord, RosterStudent, Season } from '../src/shared/types'
 
 class MemStorage implements Storage {
   files = new Map<string, Uint8Array>()
@@ -170,6 +171,64 @@ describe('旧シーズン ID の移行', () => {
   it('ローカルシーズン表にない ID だけを重複なく取り出す', () => {
     expect(orphanSeasonIds([season('local')], [battle('local'), battle('old-1'), battle('old-1'), battle('old-2')])).toEqual(['old-1', 'old-2'])
     expect(orphanSeasonIds([season('local')], [battle('local')])).toEqual([])
+  })
+
+  const OLD_ID = 'bc653196-d733-42a2-b60e-ebca48aec013'
+  const BATTLE_ID = '11111111-1111-4111-8111-111111111111'
+  const OPPONENT_ID = '22222222-2222-4222-8222-222222222222'
+
+  async function seedOrphan(storage: MemStorage, oldId = OLD_ID) {
+    await storage.writeJson('data.json', {
+      version: 1,
+      dataId: 'test',
+      revision: 0,
+      seasons: [],
+      battles: [{ id: BATTLE_ID, seasonId: oldId }],
+    })
+    await storage.writeJson('opponents.json', {
+      schema: 3,
+      opponents: [{ id: OPPONENT_ID, seasonId: oldId, name: 'A', note: '', createdAt: '2026-10-25T12:00:00.000Z' }],
+      links: { [BATTLE_ID]: OPPONENT_ID },
+      excluded: [],
+    })
+  }
+
+  it('旧 ID を保持して受け入れると戦闘と相手の接続が切れない', async () => {
+    const storage = new MemStorage()
+    await seedOrphan(storage)
+    const service = new AppService(storage)
+
+    const s = await service.adoptOrphanSeason(OLD_ID, historicalSeasonName(OLD_ID))
+    expect(s.id).toBe(OLD_ID)
+    // 再実行しても増えない (冪等)
+    expect((await service.adoptOrphanSeason(OLD_ID, historicalSeasonName(OLD_ID))).id).toBe(OLD_ID)
+    expect((await service.getData()).seasons).toHaveLength(1)
+    // 名前だけ変えても ID はそのまま
+    await service.renameSeason(OLD_ID, 's11')
+    expect((await service.getData()).seasons[0]).toMatchObject({ id: OLD_ID, name: 's11' })
+
+    const d = await service.getData()
+    const o = await service.getOpponents()
+    expect(d.battles[0].seasonId).toBe(OLD_ID)
+    expect(o.opponents[0].seasonId).toBe(OLD_ID)
+    expect(resolveLinks(o, d.battles as BattleRecord[]).pending).toEqual([])
+    expect(resolveLinks(o, d.battles as BattleRecord[]).byBattle.get(BATTLE_ID)?.id).toBe(OPPONENT_ID)
+  })
+
+  it('シーズン間で記録を移すとき相手と接続も一緒に移る', async () => {
+    const storage = new MemStorage()
+    await seedOrphan(storage)
+    const service = new AppService(storage)
+    const from = await service.adoptOrphanSeason(OLD_ID, 'old')
+    const to = await service.createSeason('new')
+
+    expect(await service.moveSeasonBattles(from.id, to.id)).toBe(1)
+    const d = await service.getData()
+    const o = await service.getOpponents()
+    expect(d.battles[0].seasonId).toBe(to.id)
+    expect(o.opponents[0].seasonId).toBe(to.id)
+    expect(resolveLinks(o, d.battles as BattleRecord[]).pending).toEqual([])
+    expect(resolveLinks(o, d.battles as BattleRecord[]).byBattle.get(BATTLE_ID)?.id).toBe(OPPONENT_ID)
   })
 })
 

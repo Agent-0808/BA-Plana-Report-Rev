@@ -203,6 +203,8 @@ export interface BaApi {
   getData(): Promise<{ seasons: Season[]; battles: BattleRecord[] }>
   /** 예전 방식(직접 만든) 시즌 — 이제 새로 만들지 않는다. 지우기와 임시 시즌만 쓴다 */
   createSeason(name: string): Promise<Season>
+  /** 기록에만 남은 옛 시즌 ID를 그대로 로컬 시즌으로 등록한다 (전투·상대 연결 유지) */
+  adoptOrphanSeason(id: string, name: string): Promise<Season>
   renameSeason(id: string, name: string): Promise<void>
   deleteSeason(id: string): Promise<void>
 
@@ -348,6 +350,7 @@ export const CH = {
   removeStudentRef: 'roster:removeRef',
   getData: 'data:get',
   createSeason: 'season:create',
+  adoptOrphanSeason: 'season:adopt',
   renameSeason: 'season:rename',
   deleteSeason: 'season:delete',
   getOfficialSeasons: 'season:official',
