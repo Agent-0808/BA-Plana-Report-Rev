@@ -7,7 +7,7 @@ import { ChevronLeft } from 'lucide-react'
 export function SubHead({ title, sub, onBack, action }: { title: string; sub?: ReactNode; onBack: () => void; action?: ReactNode }) {
   return (
     <div className="psub-head">
-      <button type="button" className="btn btn-ghost btn-icon" aria-label="뒤로" onClick={onBack}>
+      <button type="button" className="btn btn-ghost btn-icon" aria-label="返回" onClick={onBack}>
         <ChevronLeft size={22} aria-hidden />
       </button>
       <div className="psub-title">

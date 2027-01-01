@@ -96,7 +96,7 @@ export async function bondUpToast(student: RosterStudent, from: number, to: numb
       { bondUp: { from, to } },
     ),
   ).catch(() => null)
-  return card ?? { id: student.ids[0], name: student.name, club: null, line: `인연 랭크가 ${from}에서 ${to}로 올랐어요.`, portrait: false, bondUp: { from, to } }
+  return card ?? { id: student.ids[0], name: student.name, club: null, line: `羁绊等级从 ${from} 提升到了 ${to}。`, portrait: false, bondUp: { from, to } }
 }
 
 /**
@@ -135,7 +135,7 @@ export async function momoToast(saved: BattleRecord[], before: BattleRecord[] | 
   if (saved.length < 2 || !duty || !(await dutyOn())) return null
   const after = before ? await within(allBattles(), WAIT_MS) : null
   const up = before && after ? bondRankUp(bondTallies(before), bondTallies(after), saved.flatMap((b) => b.left.slots.flatMap((s) => (s.studentKey ? [s.studentKey] : []))), rand) : null
-  const name = (k: string) => studentsByKey.get(k)?.name ?? '학생'
+  const name = (k: string) => studentsByKey.get(k)?.name ?? '学生'
   const { lines, losses } = momoSummary(saved, name, up && studentsByKey.has(up.key) ? up : null)
   return {
     key: duty.key,
@@ -148,7 +148,7 @@ export async function momoToast(saved: BattleRecord[], before: BattleRecord[] | 
   }
 }
 
-const GRANT_TEXT = { duty: '당번을 서며 가까워졌어요', talk: '이야기를 나누며 가까워졌어요', gift: '선물을 줬어요', birthday: '생일을 축하했어요' } as const
+const GRANT_TEXT = { duty: '在值日中拉近了距离', talk: '聊天拉近了距离', gift: '送出了礼物', birthday: '庆祝了生日' } as const
 
 /** 전투 밖에서 인연 랭크가 오르면 그 자리에서 인연 랭크 업 카드 (App에 한 번) */
 export function useBondUpCards() {

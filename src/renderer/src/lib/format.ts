@@ -27,23 +27,23 @@ export async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-export const roleLabel = { attack: '공격', defense: '방어' } as const
+export const roleLabel = { attack: '进攻', defense: '防守' } as const
 
 /** 공유 통계의 가중 판수: 정수면 정수로, 아니면 소수 한 자리 */
 export const weighted = (v: number): string => (Number.isInteger(v) ? String(v) : v.toFixed(1))
-export const regionLabel = { global: '글로벌', jp: '일본' } as const
+export const regionLabel = { global: '国际服', jp: '日服' } as const
 
 /** 시즌 기간 'YYYY-MM-DD'×2 → '2026.10.01 – 10.31' (해가 바뀌면 끝에도 연도). 비어 있는 쪽은 '미정' */
 export function seasonPeriod(startsOn: string | null | undefined, endsOn: string | null | undefined): string {
   const full = (d: string) => d.replaceAll('-', '.')
-  if (!startsOn && !endsOn) return '기간 미정'
-  if (!startsOn) return `미정 – ${full(endsOn!)}`
-  if (!endsOn) return `${full(startsOn)} – 미정`
+  if (!startsOn && !endsOn) return '期间未定'
+  if (!startsOn) return `未定 – ${full(endsOn!)}`
+  if (!endsOn) return `${full(startsOn)} – 未定`
   const [y1, m1, d1] = startsOn.split('-')
   const [y2, m2, d2] = endsOn.split('-')
   return `${y1}.${m1}.${d1} – ${y1 === y2 ? '' : `${y2}.`}${m2}.${d2}`
 }
-export const outcomeLabel = { win: '승리', lose: '패배' } as const
+export const outcomeLabel = { win: '胜利', lose: '失败' } as const
 
 export function bytes(v: number | null | undefined): string {
   if (v === null || v === undefined) return '–'

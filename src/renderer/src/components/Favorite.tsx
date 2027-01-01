@@ -11,7 +11,7 @@ export function FavoriteButton({ student, size = 'md' }: { student: RosterStuden
   return (
     <button type="button" className={`btn btn-secondary fav-btn${size === 'sm' ? ' btn-sm' : ''}`} aria-pressed={on} onClick={() => toggle(student.key)}>
       <Star size={16} aria-hidden fill={on ? 'currentColor' : 'none'} />
-      즐겨찾기
+      收藏
     </button>
   )
 }
@@ -19,7 +19,7 @@ export function FavoriteButton({ student, size = 'md' }: { student: RosterStuden
 /** 목록 줄 끝의 별만 있는 단추 */
 export function FavoriteStar({ student, on, onToggle, className = '' }: { student: RosterStudent; on: boolean; onToggle: () => void; className?: string }) {
   return (
-    <button type="button" className={`fav-star ${className}`} aria-pressed={on} aria-label={`${student.name} 즐겨찾기`} title={on ? '즐겨찾기 빼기' : '즐겨찾기'} onClick={onToggle}>
+    <button type="button" className={`fav-star ${className}`} aria-pressed={on} aria-label={`${student.name}收藏`} title={on ? '取消收藏' : '收藏'} onClick={onToggle}>
       <Star size={18} aria-hidden fill={on ? 'currentColor' : 'none'} />
     </button>
   )

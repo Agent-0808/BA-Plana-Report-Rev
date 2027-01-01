@@ -15,12 +15,12 @@ import type { OpponentHintView } from '../lib/opponentHintView'
 
 function studentNote(s: DraftSlot): { text: string; warn: boolean } | null {
   if (needsStudent(s)) {
-    if (s.refConflict) return { text: '기준 이미지와 아이콘 판정이 달라요', warn: true }
-    if (s.status === 'variant') return { text: '이격 확인 필요', warn: true }
-    return { text: '학생 확인 필요', warn: true }
+    if (s.refConflict) return { text: '基准图像与图标判定不一致', warn: true }
+    if (s.status === 'variant') return { text: '需要确认形态', warn: true }
+    return { text: '需要确认学生', warn: true }
   }
-  if (s.resolvedBy === 'ocr') return { text: '이름 글자로 확인', warn: false }
-  if (s.resolvedBy === 'user') return { text: '직접 확인', warn: false }
+  if (s.resolvedBy === 'ocr') return { text: '已按名字确认', warn: false }
+  if (s.resolvedBy === 'user') return { text: '已手动确认', warn: false }
   return null
 }
 
@@ -66,7 +66,7 @@ function SlotRow({
         {index + 1}
       </span>
       {panelUrl ? (
-        <PanelCrop src={panelUrl} rect={iconRect(side, index)} size={40} alt={`스크린샷 ${index + 1}번 칸`} />
+        <PanelCrop src={panelUrl} rect={iconRect(side, index)} size={40} alt={`截图第 ${index + 1} 号位`} />
       ) : (
         <span className="panel-crop placeholder" />
       )}
@@ -76,11 +76,11 @@ function SlotRow({
         type="button"
         className="slot-student"
         onClick={onPick}
-        aria-label={`${index + 1}번 칸 학생 바꾸기 (현재: ${student?.name ?? '빈칸'}${studentWarn ? ', 확인 필요' : ''})`}
+        aria-label={`更换第 ${index + 1} 号位学生（当前：${student?.name ?? '空位'}${studentWarn ? '，需要确认' : ''}）`}
       >
         <StudentIcon student={student} size={40} />
         <span className="slot-student-text">
-          <span className="slot-name">{student?.name ?? '빈칸'}</span>
+          <span className="slot-name">{student?.name ?? '空位'}</span>
           {note && (
             <span className={`slot-status ${note.warn ? 'warn' : ''}`}>
               {note.warn && <TriangleAlert size={12} aria-hidden />}
@@ -93,19 +93,19 @@ function SlotRow({
       {(studentWarn || damageWarn) && (
         <button type="button" className="btn btn-secondary btn-sm" onClick={onAccept} disabled={studentWarn && !slot.studentKey}>
           <Check size={14} aria-hidden />
-          맞아요
+          正确
         </button>
       )}
       <span className="slot-damage-field">
         <label className="visually-hidden" htmlFor={damageInputId(side, index)}>
-          {index + 1}번 칸 딜량
+          第 {index + 1} 号位伤害
         </label>
         <input
           id={damageInputId(side, index)}
           className={`input num slot-damage ${damageWarn ? 'warn' : ''}`}
           inputMode="numeric"
           value={slot.damage ?? ''}
-          placeholder="딜량"
+          placeholder="伤害"
           aria-invalid={damageWarn}
           aria-describedby={damageWarn ? `dmg-note-${side}-${index}` : undefined}
           onChange={(e) => {
@@ -116,7 +116,7 @@ function SlotRow({
         {damageWarn && (
           <span id={`dmg-note-${side}-${index}`} className="slot-status warn damage-note">
             <TriangleAlert size={12} aria-hidden />
-            {slot.damage === null ? '숫자를 읽지 못했어요' : '숫자를 확인해 주세요'}
+            {slot.damage === null ? '未能识别数字' : '请确认数字'}
           </span>
         )}
       </span>
@@ -164,11 +164,11 @@ export function BattleEditor({
       side,
       index,
       req: {
-        title: `${side === 'left' ? '왼쪽' : '오른쪽'} ${index + 1}번 칸 학생`,
+        title: `${side === 'left' ? '左侧' : '右侧'}第 ${index + 1} 号位学生`,
         squad,
         current: slot.studentKey,
         suggestions,
-        suggestionLabel: isVariant || !slot.candidates.length ? `${base ?? ''} 이격` : '비슷한 후보',
+        suggestionLabel: isVariant || !slot.candidates.length ? `${base ?? ''}形态` : '相似候选',
         ocrText: slot.ocrText,
         crop: panelUrl ? { src: panelUrl, rect: iconRect(side, index) } : undefined,
       },
@@ -177,27 +177,27 @@ export function BattleEditor({
 
   const sideCard = (side: SideName) => {
     const d = draft[side]
-    const sideLabel = side === 'left' ? '왼쪽' : '오른쪽'
+    const sideLabel = side === 'left' ? '左侧' : '右侧'
     return (
-      <section className="side-card" aria-label={side === 'left' ? '왼쪽 (캡처한 본인)' : '오른쪽 (상대)'}>
+      <section className="side-card" aria-label={side === 'left' ? '左侧（截图中的自己）' : '右侧（对手）'}>
         <header className="side-card-head">
-          <h3>{side === 'left' ? '왼쪽 · 나' : '오른쪽 · 상대'}</h3>
+          <h3>{side === 'left' ? '左侧 · 我方' : '右侧 · 对手'}</h3>
           <Segmented<Role>
-            label={`${sideLabel} 역할`}
+            label={`${sideLabel}角色`}
             value={d.role}
             onChange={(r) => onChange(setRole(draft, side, r))}
             options={[
-              { value: 'attack', label: '공격', icon: <Swords size={14} aria-hidden /> },
-              { value: 'defense', label: '방어', icon: <Shield size={14} aria-hidden /> },
+              { value: 'attack', label: '进攻', icon: <Swords size={14} aria-hidden /> },
+              { value: 'defense', label: '防守', icon: <Shield size={14} aria-hidden /> },
             ]}
           />
           <Segmented<Outcome>
-            label={`${sideLabel} 결과`}
+            label={`${sideLabel}结果`}
             value={d.outcome}
             onChange={(o) => onChange(setOutcome(draft, side, o))}
             options={[
-              { value: 'win', label: '승리' },
-              { value: 'lose', label: '패배' },
+              { value: 'win', label: '胜利' },
+              { value: 'lose', label: '失败' },
             ]}
           />
         </header>
@@ -254,14 +254,14 @@ export function BattleEditor({
 
   return (
     <fieldset className="battle-editor-wrap" disabled={readOnly} aria-busy={readOnly || undefined}>
-      <legend className="visually-hidden">전투 내용 확인</legend>
+      <legend className="visually-hidden">确认战斗内容</legend>
       {!draft.sidesResolved && (
         <div className="notice warn sides-confirm" role="status">
           <TriangleAlert size={14} aria-hidden />
-          <span>공격/방어 아이콘이나 Win/Lose 글자를 확실히 읽지 못했어요. 아래 역할·결과가 맞는지 확인해 주세요.</span>
+          <span>未能准确识别攻防图标或 Win/Lose 文字，请确认下方的角色和结果是否正确。</span>
           <button id={SIDES_CONFIRM_ID} type="button" className="btn btn-secondary btn-sm" onClick={() => onChange({ ...draft, sidesResolved: true })}>
             <Check size={14} aria-hidden />
-            맞아요
+            正确
           </button>
         </div>
       )}

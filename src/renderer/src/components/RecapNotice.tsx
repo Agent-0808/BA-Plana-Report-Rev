@@ -6,7 +6,6 @@ import { dataUrl } from '../../../preload/api'
 import { dismissRecapNotice, openRecap, useRecapNotice } from '../lib/recap'
 import { useApp } from '../lib/store'
 import { PortraitCrop } from './PortraitCrop'
-import { josa } from '../../../shared/recap'
 
 export function RecapNotice() {
   const n = useRecapNotice()
@@ -20,7 +19,7 @@ export function RecapNotice() {
       <div className="victory-body">
         <p className="recap-top">
           <Trophy size={15} aria-hidden />
-          <b>{josa(n.season, '이', '가')} 끝났어요</b>
+          <b>{n.season} 已结束</b>
         </p>
         <p className="recap-text">{n.text}</p>
         <p className="recap-sub num">{n.sub}</p>
@@ -35,14 +34,14 @@ export function RecapNotice() {
             }}
           >
             <Trophy size={14} aria-hidden />
-            결산 보기
+            查看回顾
           </button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={dismissRecapNotice}>
-            나중에
+            稍后
           </button>
         </div>
       </div>
-      <button type="button" className="btn btn-ghost btn-icon btn-sm victory-close" aria-label="알림 닫기" onClick={dismissRecapNotice}>
+      <button type="button" className="btn btn-ghost btn-icon btn-sm victory-close" aria-label="关闭通知" onClick={dismissRecapNotice}>
         <X size={14} aria-hidden />
       </button>
     </div>

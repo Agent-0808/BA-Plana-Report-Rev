@@ -241,9 +241,9 @@ export function GachaPage() {
       const font = getComputedStyle(document.body).fontFamily
       await document.fonts.load(`700 72px ${font}`).catch(() => undefined)
       const png = await shareCard({ id: picked.ids[0], name: picked.name, star: p?.star ?? null, school: p?.schoolName ?? null, club: p?.club ?? null, line: join }, font)
-      downloadBytes(png, `BA-Plana-Report-학생뽑기-${picked.name.replace(/[\\/:*?"<>|]/g, '_')}-${fileStamp()}.png`, 'image/png')
+      downloadBytes(png, `BA-Plana-Report-学生抽取-${picked.name.replace(/[\\/:*?"<>|]/g, '_')}-${fileStamp()}.png`, 'image/png')
     } catch (e) {
-      notify(`그림을 만들지 못했어요: ${(e as Error).message}`, 'error')
+      notify(`无法生成图片：${(e as Error).message}`, 'error')
     } finally {
       setSaving(false)
     }
@@ -251,16 +251,16 @@ export function GachaPage() {
   const makeDuty = () => {
     if (!picked) return
     updateDuty({ mode: 'fixed', key: picked.key })
-      .then(() => notify(`당번을 바꿨어요: ${picked.name}`, 'success'))
+      .then(() => notify(`已更换值日：${picked.name}`, 'success'))
       .catch((e: unknown) => notify((e as Error).message, 'error'))
   }
 
   if (!roster.students.length)
     return (
       <div className="page">
-        <h1 className="visually-hidden">학생 뽑기</h1>
-        <EmptyState icon={<BookUser size={40} />} title="학생 명부가 비어 있어요">
-          학생 명부 화면에서 명부를 동기화하면 뽑을 수 있어요.
+        <h1 className="visually-hidden">学生抽取</h1>
+        <EmptyState icon={<BookUser size={40} />} title="学生名册为空">
+          请到学生名册页面同步名册后再抽取。
         </EmptyState>
       </div>
     )
@@ -272,33 +272,33 @@ export function GachaPage() {
   return (
     <div className="page gacha">
       <div className="gacha-head">
-        <h1>학생 뽑기</h1>
-        <p className="muted">누가 나올지는 멈춰 봐야 알아요. 눈 단추를 누르면 한 프레임에 한 명씩 지나가는 학생이 보여요.</p>
+        <h1>学生抽取</h1>
+        <p className="muted">会抽到谁要停下来才知道。打开“偷看”按钮后，滚动时会逐帧显示经过的学生。</p>
         <span className="spacer" />
         <Segmented<Scope>
-          label="뽑을 범위"
+          label="抽取范围"
           value={scope}
           onChange={setScope}
           options={[
-            { value: 'all', label: '모든 학생', count: released.length },
-            { value: 'owned', label: '보유 학생', count: ownedList.length },
+            { value: 'all', label: '全部学生', count: released.length },
+            { value: 'owned', label: '已拥有学生', count: ownedList.length },
           ]}
         />
       </div>
-      {scope === 'owned' && !ownedList.length && <p className="caption">학생 명부에서 보유 학생을 정하기 전에는 모든 학생 중에서 뽑아요.</p>}
+      {scope === 'owned' && !ownedList.length && <p className="caption">在“学生名册”中设置拥有学生之前，会从全部学生中抽取。</p>}
       {/* is- 를 붙인다: 그냥 spin이면 앱 공용 .spin(빙글 도는 로딩 표시)이 창 전체를 돌린다 */}
       <div className={`gacha-stage is-${phase}`}>
         <div className="gacha-win-wrap">
-          <button type="button" className="gacha-win" onClick={toggle} aria-label={phase === 'spin' ? '멈추기' : '다시 뽑기'}>
+          <button type="button" className="gacha-win" onClick={toggle} aria-label={phase === 'spin' ? '停下' : '再抽一次'}>
             <canvas ref={canvasRef} aria-hidden />
             {!readyPool.length ? (
-              <span className="gacha-win-wait">{allFailed ? '그림을 받지 못했어요' : '그림을 받는 중이에요…'}</span>
+              <span className="gacha-win-wait">{allFailed ? '未能获取图片' : '正在获取图片…'}</span>
             ) : (
               phase === 'spin' &&
               !show && (
                 <span className="gacha-mystery" aria-hidden>
                   <span className="gacha-q">?</span>
-                  <span className="gacha-q-text">멈추면 한 명이 나와요</span>
+                  <span className="gacha-q-text">停下后会出现一名学生</span>
                 </span>
               )
             )}
@@ -313,10 +313,10 @@ export function GachaPage() {
             <button
               type="button"
               className="gacha-peek"
-              aria-label="지나가는 학생 보기"
+              aria-label="查看经过的学生"
               aria-pressed={show}
               disabled={still}
-              title={still ? '기기에서 움직임 줄이기를 켜 두어 보여 주지 않아요' : show ? '물음표로 가리기' : '지나가는 학생 보기'}
+              title={still ? '设备开启了“减少动态效果”，因此不显示经过的学生' : show ? '用问号遮挡' : '查看经过的学生'}
               onClick={() => {
                 peekMemo = !peek
                 setPeek(!peek)
@@ -330,21 +330,21 @@ export function GachaPage() {
           {phase === 'spin' ? (
             <div className="gacha-ctrl">
               <p className="gacha-hint">
-                창을 누르거나 <kbd>Space</kbd>로 멈춰요.
+                点击画面或按 <kbd>Space</kbd> 停下。
                 <br />
-                다시 누르면 처음부터 다시 돌아요.
+                再次点击会从头开始重新滚动。
               </p>
-              {still && <p className="caption">기기에서 움직임 줄이기를 켜 두어 지나가는 학생은 보여 주지 않아요. 멈추면 똑같이 무작위로 한 명이 나와요.</p>}
+              {still && <p className="caption">设备开启了“减少动态效果”，因此不显示经过的学生。停下后仍会随机抽取一名。</p>}
               <div>
                 <button type="button" className="btn btn-primary gacha-stop" onClick={toggle} disabled={!readyPool.length}>
                   <Sparkles size={18} aria-hidden />
-                  멈추기
+                  停下
                   <kbd>Space</kbd>
                 </button>
               </div>
               {failed.size > 0 && !loading && (
                 <p className={allFailed ? 'notice warn' : 'caption'}>
-                  {allFailed ? '학생 그림을 받지 못했어요. 인터넷 연결을 확인한 뒤 다시 받아 주세요.' : `그림 ${failed.size}장을 받지 못해 그 학생은 빼고 돌아요.`}{' '}
+                  {allFailed ? '未能获取学生立绘。请检查网络连接后重试。' : `有 ${failed.size} 张图片获取失败，这些学生不会参与抽取。`}{' '}
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
@@ -354,13 +354,13 @@ export function GachaPage() {
                     }}
                   >
                     <RefreshCw size={14} aria-hidden />
-                    다시 받기
+                    重新获取
                   </button>
                 </p>
               )}
               {loading && (
                 <p className="caption gacha-progress">
-                  그림 준비 중 <span className="num">{ready}</span>/<span className="num">{total}</span> · 준비된 학생 중에서 돌아요. 처음 한 번만 받아요(약 {Math.max(1, Math.round(total * 0.12))}MB).
+                  正在准备图片 <span className="num">{ready}</span>/<span className="num">{total}</span> · 仅在已准备好的学生中滚动。首次只需下载一次（约 {Math.max(1, Math.round(total * 0.12))}MB）。
                 </p>
               )}
             </div>
@@ -368,7 +368,7 @@ export function GachaPage() {
             picked && (
               <div className="gacha-res">
                 {p?.star ? (
-                  <p className="gacha-star" aria-label={`처음 성급 ${p.star}성`}>
+                  <p className="gacha-star" aria-label={`初始星级 ${p.star} 星`}>
                     {'★'.repeat(p.star)}
                   </p>
                 ) : null}
@@ -385,32 +385,32 @@ export function GachaPage() {
                     {join}
                   </p>
                 ) : bond === undefined ? (
-                  <p className="caption">대사를 받는 중이에요…</p>
+                  <p className="caption">正在获取台词…</p>
                 ) : null}
                 <div className="gacha-acts">
                   <button type="button" className="btn btn-secondary" onClick={() => setPhase('spin')}>
                     <RefreshCw size={16} aria-hidden />
-                    다시 뽑기
+                    再抽一次
                   </button>
                   <button type="button" className="btn btn-secondary" onClick={() => void save()} disabled={saving || bond === undefined}>
                     <ImageDown size={16} aria-hidden />
-                    이미지로 저장
+                    保存为图片
                   </button>
                   <FavoriteButton student={picked} />
                   <button type="button" className="btn btn-secondary" onClick={makeDuty} disabled={isDuty}>
                     <UserCheck size={16} aria-hidden />
-                    {isDuty ? '지금 당번이에요' : '당번으로 세우기'}
+                    {isDuty ? '当前值日' : '设为值日'}
                   </button>
                 </div>
               </div>
             )
           )}
           <p className="visually-hidden" aria-live="polite">
-            {picked ? `뽑은 학생: ${picked.name}.${join ? ` ${join}` : ''}` : ''}
+            {picked ? `抽到的学生：${picked.name}。${join ? ` ${join}` : ''}` : ''}
           </p>
         </div>
       </div>
-      <p className="caption">학생 그림·대사: SchaleDB · Blue Archive © NEXON Games</p>
+      <p className="caption">学生立绘·台词：SchaleDB · Blue Archive © NEXON Games</p>
     </div>
   )
 }

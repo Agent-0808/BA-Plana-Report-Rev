@@ -1,7 +1,7 @@
 // 선물하기 창 (사용자가 고른 시안: mockups/인연 올리기 (10-29)/선물 C 선물 상자 창 + 선물 A 인연 상자에서).
 // 사이드바 당번 옆 "선물 n"(휴대폰은 위쪽 얼굴 말풍선), 프로필 카드 인연 상자의 "선물하기"가 연다 (A는 그 학생을 고른 채로).
 // 선물: 하루 무료 1개 + 내 편이 이긴 판 하나에 1개(쌓인다), 하나에 인연 +3. 한 번에 몇 개든 (쌓았다가 한 학생에게 몰아줄 수 있게).
-// 오늘 생일인 학생은 맨 위에서 축하할 수 있다 (+10, 해마다 한 번). 인연 랭크가 오르면 그 자리에서 인연 랭크 업 카드(lib/victory.ts).
+// 今天生日인 학생은 맨 위에서 축하할 수 있다 (+10, 해마다 한 번). 인연 랭크가 오르면 그 자리에서 인연 랭크 업 카드(lib/victory.ts).
 
 import { useEffect, useMemo, useState } from 'react'
 import { Cake, Gift, Minus, Plus, Search } from 'lucide-react'
@@ -14,7 +14,7 @@ import type { RosterStudent } from '../../../shared/types'
 import { BondRankBadge, useBondTallies } from './BondProfile'
 import { Dialog, StudentIcon } from './ui'
 
-/** 오늘 생일인 학생 (명부 순서). 생일 목록은 당번과 같은 것을 받는다 */
+/** 今天生日인 학생 (명부 순서). 생일 목록은 당번과 같은 것을 받는다 */
 function useBirthdayStudents(open: boolean): RosterStudent[] {
   const { roster } = useApp()
   const today = useToday()
@@ -67,7 +67,7 @@ export function GiftDialog() {
     setBusy(true)
     try {
       const r = await grantBond({ type: 'gift', key: student.key, date: today, count, id: crypto.randomUUID() })
-      if (!r.rankUp) notify(`${student.name}에게 선물 ${count}개를 줬어요.`, 'success')
+      if (!r.rankUp) notify(`已向${student.name}赠送 ${count} 份礼物。`, 'success')
       setCount(1)
     } catch (e) {
       notify((e as Error).message, 'error')
@@ -84,59 +84,59 @@ export function GiftDialog() {
       {action === 'cake' ? (
         <button type="button" className="btn btn-sm gift-cake" onClick={() => void celebrate(s, today, notify)} disabled={celebrated.has(s.key)}>
           <Cake size={14} aria-hidden />
-          {celebrated.has(s.key) ? '축하했어요' : '축하하기'}
+          {celebrated.has(s.key) ? '已祝贺' : '去祝贺'}
         </button>
       ) : (
         <button type="button" className="btn btn-sm btn-secondary gift-pick" aria-pressed={picked === s.key} onClick={() => setPicked(s.key)}>
           <Gift size={14} aria-hidden />
-          선물
+          礼物
         </button>
       )}
     </li>
   )
 
   return (
-    <Dialog open={req.open} title="선물하기" icon={<Gift size={20} aria-hidden />} onClose={closeGift}>
+    <Dialog open={req.open} title="赠送礼物" icon={<Gift size={20} aria-hidden />} onClose={closeGift}>
       <div className="gift">
         <p className="gift-left">
           <Gift size={18} aria-hidden />
-          남은 선물 <b className="num">{gifts.available}</b>
+          剩余礼物 <b className="num">{gifts.available}</b>
           <span className="caption">
-            오늘 무료 {gifts.freeToday ? 1 : 0} · 이겨서 받은 {Math.max(0, gifts.stock)} (이긴 판마다 하나)
+            今日免费 {gifts.freeToday ? 1 : 0} · 获胜获得 {Math.max(0, gifts.stock)}（每胜一场得一个）
           </span>
         </p>
-        {gifts.stock < 0 && <p className="caption">두 기기에서 함께 써서 모자라요. 다음에 이기면 모자란 만큼 먼저 채워요.</p>}
+        {gifts.stock < 0 && <p className="caption">两台设备同时使用导致数量不足，下次获胜后会先补齐欠缺的部分。</p>}
         {student && (
-          <section className="gift-give" aria-label={`${student.name}에게 선물`}>
+          <section className="gift-give" aria-label={`向${student.name}赠送礼物`}>
             <StudentIcon student={student} size={44} />
             <div className="gift-give-who">
               <b>{student.name}</b>
               <BondRankBadge tally={tallies.get(student.key)} />
             </div>
-            <div className="gift-step" role="group" aria-label="선물 수">
-              <button type="button" className="btn btn-secondary btn-icon btn-sm" aria-label="하나 덜" onClick={() => setCount((c) => Math.max(1, c - 1))} disabled={count <= 1}>
+            <div className="gift-step" role="group" aria-label="礼物数量">
+              <button type="button" className="btn btn-secondary btn-icon btn-sm" aria-label="减少一个" onClick={() => setCount((c) => Math.max(1, c - 1))} disabled={count <= 1}>
                 <Minus size={14} aria-hidden />
               </button>
               <span className="num gift-count" aria-live="polite">
                 {count}
               </span>
-              <button type="button" className="btn btn-secondary btn-icon btn-sm" aria-label="하나 더" onClick={() => setCount((c) => Math.min(gifts.available, c + 1))} disabled={count >= gifts.available}>
+              <button type="button" className="btn btn-secondary btn-icon btn-sm" aria-label="增加一个" onClick={() => setCount((c) => Math.min(gifts.available, c + 1))} disabled={count >= gifts.available}>
                 <Plus size={14} aria-hidden />
               </button>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setCount(Math.max(1, gifts.available))} disabled={gifts.available <= 1}>
-                모두
+                全部
               </button>
             </div>
             <button type="button" className="btn btn-primary gift-go" onClick={() => void give()} disabled={busy || gifts.available < 1}>
               <Gift size={16} aria-hidden />
-              {gifts.available < 1 ? '줄 선물이 없어요' : `선물 ${count}개 주기`}
+              {gifts.available < 1 ? '没有可赠送的礼物' : `赠送 ${count} 份礼物`}
             </button>
           </section>
         )}
         {birthdays.length > 0 && (
           <section aria-labelledby="gift-bd">
             <h3 id="gift-bd" className="gift-sec">
-              오늘 생일
+              今天生日
             </h3>
             <ul className="gift-list">{birthdays.map((s) => row(s, 'cake'))}</ul>
           </section>
@@ -144,21 +144,21 @@ export function GiftDialog() {
         {favorites.length > 0 && (
           <section aria-labelledby="gift-fav">
             <h3 id="gift-fav" className="gift-sec">
-              즐겨찾기
+              收藏
             </h3>
             <ul className="gift-list">{favorites.map((s) => row(s, 'gift'))}</ul>
           </section>
         )}
         <section aria-labelledby="gift-find">
           <h3 id="gift-find" className="gift-sec">
-            {favorites.length ? '다른 학생' : '학생 찾기'}
+            {favorites.length ? '其他学生' : '查找学生'}
           </h3>
           <label className="input-with-icon gift-search">
             <Search size={16} aria-hidden />
-            <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="학생 찾기 · 이름 또는 별칭" aria-label="학생 찾기" />
+            <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="查找学生 · 名字或别名" aria-label="查找学生" />
           </label>
           {found.length > 0 && <ul className="gift-list">{found.map((s) => row(s, 'gift'))}</ul>}
-          {q && !found.length && <p className="caption">찾는 학생이 없어요.</p>}
+          {q && !found.length && <p className="caption">没有找到学生。</p>}
         </section>
       </div>
     </Dialog>

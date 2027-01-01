@@ -350,7 +350,7 @@ export function FormationSlot({
             ref={faceRef}
             type="button"
             className="fslot-face"
-            aria-label={`${label}: ${name}. 눌러서 바꾸기`}
+            aria-label={`${label}：${name}。点击更换`}
             aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Delete"
             onPointerDown={(e) => drag.onPointerDown(index, e)}
             onContextMenu={(e) => e.preventDefault()}
@@ -375,9 +375,9 @@ export function FormationSlot({
           >
             <StudentIcon student={student} size={iconSize} />
             <span className="fslot-name">{name}</span>
-            {!student && <span className="caption">명부에 없음</span>}
+            {!student && <span className="caption">名册中不存在</span>}
           </button>
-          <button type="button" tabIndex={-1} className="btn btn-ghost btn-icon fslot-clear" aria-label={`${label}에서 ${name} 빼기`} title="빼기" onClick={remove}>
+          <button type="button" tabIndex={-1} className="btn btn-ghost btn-icon fslot-clear" aria-label={`从${label}移除${name}`} title="移除" onClick={remove}>
             <X size={14} aria-hidden />
           </button>
         </>
@@ -390,7 +390,7 @@ export function FormationSlot({
             ref={inputRef}
             className="input fslot-input"
             role="combobox"
-            aria-label={`${label} 학생 (이름이나 별칭)`}
+            aria-label={`${label}学生（名字或别名）`}
             aria-expanded={showList}
             aria-controls={listId}
             aria-autocomplete="list"
@@ -398,7 +398,7 @@ export function FormationSlot({
             autoComplete="off"
             spellCheck={false}
             maxLength={30}
-            placeholder="이름·별칭"
+            placeholder="名字·别名"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
@@ -448,17 +448,17 @@ export function FormationSlot({
               ref={removeRef}
               type="button"
               className={compact ? 'btn btn-ghost btn-icon fslot-remove compact' : 'btn btn-ghost btn-sm fslot-remove'}
-              aria-label={`${label}에서 ${name} 빼기`}
+              aria-label={`从${label}移除${name}`}
               onMouseDown={(e) => e.preventDefault()}
               onClick={remove}
             >
               <X size={14} aria-hidden />
-              {!compact && '빼기'}
+              {!compact && '移除'}
             </button>
           )}
         </>
       )}
-      <ul ref={listRef} id={listId} role="listbox" aria-label={`${label} 후보`} className="combo-list slot-list" popover="manual" hidden={!showList}>
+      <ul ref={listRef} id={listId} role="listbox" aria-label={`${label}候选`} className="combo-list slot-list" popover="manual" hidden={!showList}>
         {results.map((m, i) => {
           const other = placed.get(m.student.key)
           return (
@@ -477,16 +477,16 @@ export function FormationSlot({
                 <span className="combo-label">{m.student.name}</span>
                 {other !== undefined ? (
                   <span className="slot-why slot-swap">
-                    {value ? '자리 바꾸기' : '옮기기'} · {SLOT_LABELS[other]}
+                    {value ? '交换位置' : '移动到'} · {SLOT_LABELS[other]}
                   </span>
                 ) : (
-                  m.via === 'alias' && <span className="slot-why caption">별칭 &quot;{m.alias}&quot;</span>
+                  m.via === 'alias' && <span className="slot-why caption">别名“{m.alias}”</span>
                 )}
               </div>
             </li>
           )
         })}
-        {!results.length && <li className="combo-empty caption">맞는 학생이 없어요. {squad === 'striker' ? 'STRIKER' : 'SPECIAL'} 칸에는 {squad === 'striker' ? 'STRIKER' : 'SPECIAL'} 학생만 넣어요.</li>}
+        {!results.length && <li className="combo-empty caption">没有匹配的学生。 {squad === 'striker' ? 'STRIKER' : 'SPECIAL'} 槽位只能放入对应类型的学生。</li>}
       </ul>
     </div>
   )

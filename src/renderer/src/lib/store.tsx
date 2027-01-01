@@ -359,7 +359,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       const r = await window.api.syncRoster()
       setRoster(r)
-      notify(`학생 ${r.students.length}명을 동기화했어요.`, 'success')
+      notify(`已同步 ${r.students.length} 名学生。`, 'success')
     } catch (e) {
       notify((e as Error).message, 'error')
       // 일부만 받았을 수 있으니 저장된 명부를 다시 읽는다
@@ -456,7 +456,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const s = await window.api.createSeason(name)
         await refreshData()
         setActiveSeasonId(s.id)
-        notify(`시즌 "${s.name}"을(를) 만들었어요.`, 'success')
+        notify(`已创建赛季「${s.name}」。`, 'success')
         return s
       } catch (e) {
         notify((e as Error).message, 'error')
@@ -470,7 +470,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         await window.api.renameSeason(id, name)
         await refreshData()
-        notify('시즌 이름을 바꿨어요.', 'success')
+        notify('已重命名赛季。', 'success')
         return true
       } catch (e) {
         notify((e as Error).message, 'error')
@@ -484,7 +484,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         await window.api.deleteSeason(id)
         await Promise.all([refreshData(), refreshRoster()])
-        notify('시즌을 삭제했어요.', 'success')
+        notify('已删除赛季。', 'success')
         return true
       } catch (e) {
         notify((e as Error).message, 'error')
@@ -592,6 +592,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
 export function useApp(): AppState {
   const v = useContext(Ctx)
-  if (!v) throw new Error('AppProvider 밖에서 useApp을 썼어요.')
+  if (!v) throw new Error('在 AppProvider 之外调用了 useApp。')
   return v
 }

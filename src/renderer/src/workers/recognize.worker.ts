@@ -55,11 +55,11 @@ async function decode(blob: Blob): Promise<RgbaImage> {
   const bmp = await createImageBitmap(blob)
   if (bmp.width * bmp.height > MAX_PIXELS) {
     bmp.close()
-    throw new Error(`이미지가 너무 커요 (${bmp.width}×${bmp.height}). 게임 화면 캡처만 넣어 주세요.`)
+    throw new Error(`图片过大（${bmp.width}×${bmp.height}）。请只添加游戏画面截图。`)
   }
   const canvas = new OffscreenCanvas(bmp.width, bmp.height)
   const g = canvas.getContext('2d', { willReadFrequently: true })
-  if (!g) throw new Error('이미지를 읽을 수 없어요.')
+  if (!g) throw new Error('无法读取图片。')
   g.drawImage(bmp, 0, 0)
   bmp.close()
   const d = g.getImageData(0, 0, canvas.width, canvas.height)
@@ -69,7 +69,7 @@ async function decode(blob: Blob): Promise<RgbaImage> {
 async function encode(img: RgbaImage, type: 'image/png' | 'image/jpeg', quality?: number): Promise<Uint8Array> {
   const canvas = new OffscreenCanvas(img.width, img.height)
   const g = canvas.getContext('2d')
-  if (!g) throw new Error('이미지를 만들 수 없어요.')
+  if (!g) throw new Error('无法创建图片。')
   g.putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0)
   const blob = await canvas.convertToBlob({ type, quality })
   return new Uint8Array(await blob.arrayBuffer())

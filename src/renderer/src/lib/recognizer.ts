@@ -35,7 +35,7 @@ function getWorker(): Worker {
       if (e.data.type === 'error') p.reject(new Error(e.data.message))
       else p.resolve(e.data)
     }
-    worker.onerror = (e) => dropWorker(e.message || '인식 작업이 중단됐어요.')
+    worker.onerror = (e) => dropWorker(e.message || '识别任务已中断。')
     // 새로 만든 Worker에는 후보가 없다: 마지막 후보를 먼저 다시 올린다 (메시지는 순서대로 처리된다)
     if (lastSpecs) {
       const reqId = nextId++
@@ -51,7 +51,7 @@ function request(msg: WorkerRequest, transfer: Transferable[] = [], timeoutMs?: 
     const timer = timeoutMs
       ? setTimeout(() => {
           if (!pending.has(msg.reqId)) return
-          dropWorker('인식이 너무 오래 걸려서 멈췄어요. 이미지가 손상됐거나 너무 클 수 있어요.')
+          dropWorker('识别耗时过长，已中止。图片可能已损坏或过大。')
         }, timeoutMs)
       : null
     pending.set(msg.reqId, {
@@ -87,7 +87,7 @@ export async function loadCandidates(specs: CandidateSpec[]): Promise<{ loaded: 
   const gen = ++generation
   lastSpecs = specs
   const res = await request({ type: 'candidates', reqId: nextId++, gen, candidates: specs })
-  if (res.type !== 'candidates') throw new Error('예상하지 못한 응답이에요.')
+  if (res.type !== 'candidates') throw new Error('收到了意外的响应。')
   return { loaded: res.loaded, missing: res.missing, stale: gen !== generation || res.stale }
 }
 
@@ -95,6 +95,6 @@ export async function recognizeBytes(bytes: ArrayBuffer): Promise<RecognizeOutpu
   // 원본은 해시·재시도에 다시 쓰므로 복사본을 넘긴다
   const copy = bytes.slice(0)
   const res = await request({ type: 'recognize', reqId: nextId++, bytes: copy }, [copy], RECOGNIZE_TIMEOUT_MS)
-  if (res.type !== 'recognize') throw new Error('예상하지 못한 응답이에요.')
+  if (res.type !== 'recognize') throw new Error('收到了意外的响应。')
   return res.output
 }

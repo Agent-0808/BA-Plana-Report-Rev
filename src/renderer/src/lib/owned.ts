@@ -10,7 +10,7 @@ import { currentDataVersion } from '../../../preload/api'
 import { useApp } from './store'
 
 type KeyField = 'owned' | 'favorites'
-const WHAT: Record<KeyField, string> = { owned: '보유 학생', favorites: '즐겨찾기' }
+const WHAT: Record<KeyField, string> = { owned: '已拥有学生', favorites: '收藏' }
 const MAX: Record<KeyField, number> = { owned: OWNED_MAX, favorites: FAVORITES_MAX }
 
 /** 저장을 기다리는 켜고 끔 (학생 키 → 켬). 설정 위에 얹어 보여 준다 */
@@ -77,7 +77,7 @@ function useStudentSet(field: KeyField) {
       latest.current.applyStudentKeys(s, field)
       if (versions[field] === mine) saved[field] = mine
     } catch (e) {
-      latest.current.notify(`${WHAT[field]}를 저장하지 못했어요: ${(e as Error).message}`, 'error')
+      latest.current.notify(`未能保存${WHAT[field]}：${(e as Error).message}`, 'error')
       // 저장하는 사이에 또 눌렀으면 그 값을 계속 보여 준다 (다음 저장에 함께 간다)
       if (versions[field] === mine) drop(field)
     }
@@ -91,7 +91,7 @@ function useStudentSet(field: KeyField) {
       const now = overlay(latest.current.settings[field], toggles[field]) ?? new Set<string>()
       const on = !now.has(key)
       if (on && now.size >= MAX[field]) {
-        latest.current.notify(`${WHAT[field]}는 ${MAX[field]}명까지 표시할 수 있어요.`, 'error')
+        latest.current.notify(`${WHAT[field]}最多只能选择 ${MAX[field]} 人。`, 'error')
         return
       }
       if (!toggles[field].size) dataAt[field] = currentDataVersion()

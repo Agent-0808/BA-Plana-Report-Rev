@@ -114,7 +114,7 @@ export function DutyFace() {
   }
   return (
     <div ref={ref} className="pduty">
-      <button ref={faceRef} type="button" className="pduty-face" aria-expanded={bubble.open} aria-controls="pduty-pop" aria-label={`당번 ${student.name}: ${bubble.open ? '말풍선 닫기' : '말풍선 열기'}`} onClick={toggle}>
+      <button ref={faceRef} type="button" className="pduty-face" aria-expanded={bubble.open} aria-controls="pduty-pop" aria-label={`值日 ${student.name}：${bubble.open ? '关闭气泡' : '打开气泡'}`} onClick={toggle}>
         {portrait === true ? <PortraitCrop id={id} face={0.52} fx={0.5} fy={0.47} /> : <img src={dataUrl(student.icons[0])} alt="" width={38} height={38} draggable={false} />}
       </button>
       {bubble.open && line.text && (
@@ -140,7 +140,7 @@ export function DutyFace() {
               }}
             >
               <Gift size={13} aria-hidden />
-              선물 <span className="num">{gifts.available}</span>
+              礼物 <span className="num">{gifts.available}</span>
             </button>
             <button
               type="button"
@@ -154,7 +154,7 @@ export function DutyFace() {
               }}
             >
               <Maximize2 size={13} aria-hidden />
-              크게
+              放大
             </button>
           </span>
         </div>
@@ -207,12 +207,12 @@ export function DutyStand() {
             </p>
           )}
           <div className="pduty-stand-col">
-            <button type="button" className="pduty-stand-figure" onClick={bubble.open ? bubble.hide : bubble.show} aria-label={`당번 ${student.name}: ${bubble.open ? '말풍선 닫기' : '다음 대사'}`}>
+            <button type="button" className="pduty-stand-figure" onClick={bubble.open ? bubble.hide : bubble.show} aria-label={`值日 ${student.name}：${bubble.open ? '关闭气泡' : '下一句台词'}`}>
               <PortraitCrop id={id} face={54} fx={0.5} fy={46} />
             </button>
             <button type="button" className="btn btn-secondary btn-sm pduty-stand-max" onClick={() => setPoster(true)}>
               <Maximize2 size={13} aria-hidden />
-              크게
+              放大
             </button>
           </div>
         </>

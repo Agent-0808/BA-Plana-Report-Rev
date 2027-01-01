@@ -39,7 +39,7 @@ export const useGiftRequest = () => useSyncExternalStore(subscribe, () => reques
 export async function celebrate(student: RosterStudent, date: string, notify: (t: string, k: 'success' | 'error') => void) {
   try {
     const r = await grantBond({ type: 'birthday', key: student.key, date })
-    if (!r.rankUp) notify(`${student.name}의 생일을 축하했어요.`, 'success')
+    if (!r.rankUp) notify(`为${student.name}庆祝了生日。`, 'success')
   } catch (e) {
     notify((e as Error).message, 'error')
   }

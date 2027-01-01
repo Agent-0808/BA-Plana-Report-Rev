@@ -11,7 +11,7 @@ export const SLOT = { w: 460, h: 640, face: 0.2, fx: 0.5, fy: 0.27 }
 
 export async function loadPortrait(id: number): Promise<ImageBitmap> {
   const res = await fetch(dataUrl(portraitPath(id)))
-  if (!res.ok) throw new Error(`그림을 읽지 못했어요 (${res.status})`)
+  if (!res.ok) throw new Error(`无法读取图片（${res.status}）`)
   return createImageBitmap(await res.blob())
 }
 
@@ -163,9 +163,9 @@ export async function shareCard(info: ShareInfo, font: string): Promise<Uint8Arr
   // 출처 (그림·대사의 권리)
   g.fillStyle = '#64748b'
   g.font = `600 20px ${font}`
-  g.fillText('BA Plana Report · 학생 뽑기', x, H - 64)
+  g.fillText('BA Plana Report · 学生抽取', x, H - 64)
   g.font = `450 16px ${font}`
   g.fillText('Blue Archive © NEXON Games · 그림·대사: SchaleDB', x, H - 38)
-  const blob = c instanceof HTMLCanvasElement ? await new Promise<Blob>((r, j) => c.toBlob((b) => (b ? r(b) : j(new Error('그림을 만들지 못했어요'))), 'image/png')) : await c.convertToBlob({ type: 'image/png' })
+  const blob = c instanceof HTMLCanvasElement ? await new Promise<Blob>((r, j) => c.toBlob((b) => (b ? r(b) : j(new Error('无法生成图片'))), 'image/png')) : await c.convertToBlob({ type: 'image/png' })
   return new Uint8Array(await blob.arrayBuffer())
 }
