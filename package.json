@@ -14,7 +14,7 @@
     "dev:web": "vite --config vite.web.config.ts",
     "build:web": "vite build --config vite.web.config.ts",
     "build:web:desktop": "vite build --config vite.web.config.ts",
-    "desktop:build": "tauri build",
+    "desktop:build": "tauri build --no-bundle",
     "preview:web": "vite preview --config vite.web.config.ts",
     "deploy:web": "node scripts/check-owner.mjs && npm run build:web && wrangler d1 migrations apply DB --remote && wrangler deploy",
     "test:web": "npm run build:web && tsx scripts/e2e-web.mts",
