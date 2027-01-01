@@ -26,15 +26,15 @@ function periodOf(battles: BattleRecord[]): string {
 
 /** "복사"할 글 (상대 정보 없음) */
 function recapText(season: string, period: string, server: string, r: SeasonRecap, name: (k: string) => string): string {
-  const lines = [`[BA Plana Report] 활동 보고서 · ${season} (${period}, ${server})`, `출전 ${r.games}판 · ${r.wins}승 ${r.losses}패 (승률 ${winRate(r)})`]
-  lines.push(`공격 ${r.attack.wins}승 ${r.attack.losses}패 · 방어 ${r.defense.wins}승 ${r.defense.losses}패`)
-  lines.push(`함께한 학생 ${r.students}명${r.busiest ? ` · 가장 바빴던 날 ${Number(r.busiest.date.slice(5, 7))}월 ${Number(r.busiest.date.slice(8))}일 (${r.busiest.games}판)` : ''}`)
-  if (r.topDamage) lines.push(`최고 딜량 ${r.topDamage.damage.toLocaleString('ko-KR')} (${name(r.topDamage.key)})`)
-  if (r.top.length) lines.push(`함께한 학생: ${r.top.map((t, i) => `${i + 1}. ${name(t.key)} ${t.games}판`).join(' · ')}`)
+  const lines = [`[BA Plana Report] 活动报告 · ${season}（${period}，${server}）`, `出场 ${r.games} 场 · ${r.wins} 胜 ${r.losses} 负（胜率 ${winRate(r)}）`]
+  lines.push(`进攻 ${r.attack.wins} 胜 ${r.attack.losses} 负 · 防守 ${r.defense.wins} 胜 ${r.defense.losses} 负`)
+  lines.push(`同行学生 ${r.students} 人${r.busiest ? ` · 最活跃的一天 ${Number(r.busiest.date.slice(5, 7))} 月 ${Number(r.busiest.date.slice(8))} 日（${r.busiest.games} 场）` : ''}`)
+  if (r.topDamage) lines.push(`最高伤害 ${r.topDamage.damage.toLocaleString('zh-CN')}（${name(r.topDamage.key)}）`)
+  if (r.top.length) lines.push(`同行学生：${r.top.map((t, i) => `${i + 1}. ${name(t.key)} ${t.games} 场`).join(' · ')}`)
   if (r.bestTeam) {
     const { strikers, specials } = parseCompositionKey(r.bestTeam.key)
     const names = (ks: string[]) => ks.filter((k) => k !== '-').map(name).join('·')
-    lines.push(`가장 많이 이긴 편성: ${names(strikers)} | ${names(specials)} (${r.bestTeam.wins}승 ${r.bestTeam.losses}패)`)
+    lines.push(`胜场最多的编成：${names(strikers)} | ${names(specials)}（${r.bestTeam.wins} 胜 ${r.bestTeam.losses} 负）`)
   }
   return lines.join('\n')
 }
@@ -48,7 +48,7 @@ export function SeasonRecapDialog() {
   const season = seasons.find((s) => s.id === seasonId) ?? null
   const mine = useMemo(() => (seasonId ? battles.filter((b) => b.seasonId === seasonId) : []), [battles, seasonId])
   const recap = useMemo(() => seasonRecap(mine), [mine])
-  const name = (k: string) => studentsByKey.get(k)?.name ?? '학생'
+  const name = (k: string) => studentsByKey.get(k)?.name ?? '学生'
   const server = regionLabel[settings.server]
   const period = season ? periodOf(mine) : ''
 
@@ -111,9 +111,9 @@ export function SeasonRecapDialog() {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text)
-      notify('결산을 글로 복사했어요.', 'success')
+      notify('已将回顾文本复制到剪贴板。', 'success')
     } catch {
-      notify('복사하지 못했어요. 브라우저가 클립보드를 막았을 수 있어요.', 'error')
+      notify('复制失败，浏览器可能禁止了剪贴板访问。', 'error')
     }
   }
   const save = async () => {
@@ -121,9 +121,9 @@ export function SeasonRecapDialog() {
     setSaving(true)
     try {
       const png = await recapPng(view, font())
-      downloadBytes(png, `BA-Plana-Report-시즌결산-${season.name.replace(/[\\/:*?"<>|]/g, '_')}-${fileStamp()}.png`, 'image/png')
+      downloadBytes(png, `BA-Plana-Report-赛季回顾-${season.name.replace(/[\\/:*?"<>|]/g, '_')}-${fileStamp()}.png`, 'image/png')
     } catch (e) {
-      notify(`그림을 만들지 못했어요: ${(e as Error).message}`, 'error')
+      notify(`无法生成图片：${(e as Error).message}`, 'error')
     } finally {
       setSaving(false)
     }
@@ -132,7 +132,7 @@ export function SeasonRecapDialog() {
   return (
     <Dialog
       open
-      title="시즌 결산"
+      title="赛季回顾"
       icon={<Trophy size={20} aria-hidden />}
       badge={<span className="recap-chip">{season.name}</span>}
       onClose={closeRecap}
@@ -141,16 +141,16 @@ export function SeasonRecapDialog() {
         recap.games ? (
           <>
             <span className="caption recap-privacy">
-              <ShieldCheck size={16} aria-hidden />내 편 기록만 담아요. 상대 닉네임·편성은 넣지 않아요.
+              <ShieldCheck size={16} aria-hidden />仅包含我方记录，不包含对手昵称和编成。
             </span>
             <span className="recap-acts">
               <button type="button" className="btn btn-secondary" onClick={() => void copy()}>
                 <Copy size={16} aria-hidden />
-                복사
+                复制
               </button>
               <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={!view || saving}>
                 {saving ? <Spinner /> : <ImageDown size={16} aria-hidden />}
-                이미지로 저장
+                保存为图片
               </button>
             </span>
           </>
@@ -160,14 +160,14 @@ export function SeasonRecapDialog() {
       {recap.games ? (
         <>
           <div className="recap-preview">
-            <canvas ref={canvasRef} width={RECAP_W * 2} height={RECAP_H * 2} role="img" aria-label={`${season.name} 활동 보고서`} hidden={!view} />
-            {!view && <Spinner label="결산을 그리는 중…" />}
+            <canvas ref={canvasRef} width={RECAP_W * 2} height={RECAP_H * 2} role="img" aria-label={`${season.name} 活动报告`} hidden={!view} />
+            {!view && <Spinner label="正在生成回顾…" />}
           </div>
           {/* 그림을 읽지 못하는 화면 읽기 프로그램·좁은 휴대폰 화면을 위한 같은 내용 */}
           <pre className="recap-text-copy">{text}</pre>
         </>
       ) : (
-        <p className="caption">{season.name}에는 저장한 내 기록이 아직 없어요.</p>
+        <p className="caption">{season.name} 中还没有保存的我的记录。</p>
       )}
     </Dialog>
   )

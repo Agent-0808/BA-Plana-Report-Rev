@@ -17,14 +17,14 @@ import { Spinner } from './ui'
 type Item = { kind: 'none' } | { kind: 'excluded' } | { kind: 'opponent'; opponent: Opponent } | { kind: 'add'; name: string }
 
 /** 익명이라 상대 분석에서만 뺀 전투 (편성·승패는 통계에 그대로 쓴다) */
-const EXCLUDED_LABEL = '분석 제외'
+const EXCLUDED_LABEL = '排除分析'
 
 export function OpponentPicker({
   seasonId,
   value,
   onChange,
   disabled = false,
-  label = '상대',
+  label = '对手',
   hideLabel = false,
   onAddingChange,
   inline = false,
@@ -93,7 +93,7 @@ export function OpponentPicker({
   const key = nameKey(typed)
   /** 적은 이름과 같은 상대가 이미 있다 (다른 사람이면 구분할 말을 덧붙여야 새로 만들 수 있다) */
   const sameName = !!key && list.some((o) => nameKey(o.name) === key)
-  const sameNameNote = '같은 이름의 상대가 있어요. 다른 사람이면 이름 뒤에 구분할 말을 덧붙여 새로 만들어요.'
+  const sameNameNote = '已存在同名对手。如果是不同的人，请在名称后加上区分文字再新建。'
   const items = useMemo<Item[]>(() => {
     const matches = list.filter((o) => !key || nameKey(o.name).includes(key))
     const out: Item[] = []
@@ -204,7 +204,7 @@ export function OpponentPicker({
 
   const optionId = (i: number) => `${id}-opt-${i}`
   const labelOf = (item: Item) =>
-    item.kind === 'none' ? '정하지 않음' : item.kind === 'excluded' ? EXCLUDED_LABEL : item.kind === 'opponent' ? item.opponent.name : `새 상대로 추가: ${item.name}`
+    item.kind === 'none' ? '未指定' : item.kind === 'excluded' ? EXCLUDED_LABEL : item.kind === 'opponent' ? item.opponent.name : `添加为新对手：${item.name}`
   const isSelected = (item: Item) =>
     (item.kind === 'none' && value === null) || (item.kind === 'excluded' && value === EXCLUDED) || (item.kind === 'opponent' && item.opponent.id === value)
   const firstOpponent = items.findIndex((x) => x.kind === 'opponent')
@@ -228,7 +228,7 @@ export function OpponentPicker({
             autoComplete="off"
             spellCheck={false}
             maxLength={OPPONENT_LIMITS.name}
-            placeholder="상대 이름으로 찾기 · 없으면 새로 만들어요"
+            placeholder="按对手名称查找 · 没有则新建"
             value={query ?? ''}
             disabled={disabled || busy}
             onChange={(e) => {
@@ -255,7 +255,7 @@ export function OpponentPicker({
         <ul id={listId} role="listbox" aria-label={label} className="card opp-cands">
           {items.map((item, i) => {
             const sub =
-              item.kind === 'add' ? '이름은 나중에 고칠 수 있어요' : item.kind === 'excluded' ? '편성·승패는 통계에 그대로, 상대 분석에서만 빼요' : item.kind === 'none' ? '이 전투의 상대 연결을 풀어요' : null
+              item.kind === 'add' ? '名称之后可以修改' : item.kind === 'excluded' ? '编成与胜负仍计入统计，仅在对手分析中排除' : item.kind === 'none' ? '解除这场战斗的对手关联' : null
             return (
               <li key={item.kind === 'opponent' ? item.opponent.id : item.kind} role="presentation">
                 <div
@@ -271,7 +271,7 @@ export function OpponentPicker({
                     {item.kind === 'opponent' ? item.opponent.name.slice(0, 1) : item.kind === 'add' ? <UserPlus size={14} /> : <UserX size={14} />}
                   </span>
                   <span className="opp-cand-text">
-                    <span className="opp-cand-t">{item.kind === 'add' ? `새 상대 "${item.name}"` : item.kind === 'excluded' ? '익명이라 빼기' : item.kind === 'none' ? '정하지 않음으로' : item.opponent.name}</span>
+                    <span className="opp-cand-t">{item.kind === 'add' ? `新对手「${item.name}」` : item.kind === 'excluded' ? '作为匿名排除' : item.kind === 'none' ? '设为未指定' : item.opponent.name}</span>
                     {sub && <span className="caption">{sub}</span>}
                   </span>
                   {isSelected(item) && <Check size={18} aria-hidden className="opp-cand-check" />}
@@ -313,7 +313,7 @@ export function OpponentPicker({
           autoComplete="off"
           spellCheck={false}
           maxLength={OPPONENT_LIMITS.name}
-          placeholder={value === null ? (hideLabel ? '상대 고르기' : '정하지 않음 · 이름으로 찾기') : undefined}
+          placeholder={value === null ? (hideLabel ? '选择对手' : '未指定 · 按名称查找') : undefined}
           value={query ?? selectedLabel}
           disabled={disabled || busy}
           onFocus={(e) => e.currentTarget.select()}
@@ -356,7 +356,7 @@ export function OpponentPicker({
       <ul ref={listRef} id={listId} role="listbox" aria-label={label} className="combo-list" popover="manual" hidden={!open}>
         {items.map((item, i) => (
           <li key={item.kind === 'opponent' ? item.opponent.id : item.kind} role="presentation">
-            {i === firstOpponent && !key && <p className="combo-group">이 시즌의 상대</p>}
+            {i === firstOpponent && !key && <p className="combo-group">本赛季对手</p>}
             <div
               id={optionId(i)}
               data-index={i}
@@ -373,7 +373,7 @@ export function OpponentPicker({
             </div>
           </li>
         ))}
-        {!items.length && <li className="combo-empty caption">맞는 상대가 없어요.</li>}
+        {!items.length && <li className="combo-empty caption">没有匹配的对手。</li>}
         {sameName && (
           <li id={`${id}-same`} className="combo-empty caption">
             {sameNameNote}

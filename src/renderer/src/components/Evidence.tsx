@@ -19,10 +19,10 @@ export function EvidenceButton({ title, match, count, block = false }: { title: 
   if (block)
     return (
       <>
-        <button type="button" className="btn btn-secondary pevidence" onClick={() => setOpen(true)} aria-label={`${title}: 근거 전투 ${count ?? ''} 보기`}>
+        <button type="button" className="btn btn-secondary pevidence" onClick={() => setOpen(true)} aria-label={`${title}：查看依据战斗 ${count ?? ''}`}>
           <ListTree size={16} aria-hidden />
-          근거 전투 {count !== undefined && <span className="num">{count}</span>}
-          <span className="pevidence-meta">VS 목록</span>
+          依据战斗 {count !== undefined && <span className="num">{count}</span>}
+          <span className="pevidence-meta">查看列表</span>
           <ChevronRight size={16} aria-hidden />
         </button>
         {open && <EvidenceDialog title={title} match={match} onClose={() => setOpen(false)} />}
@@ -30,9 +30,9 @@ export function EvidenceButton({ title, match, count, block = false }: { title: 
     )
   return (
     <>
-      <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpen(true)} aria-label={`${title}: 근거 전투 보기`}>
+      <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpen(true)} aria-label={`${title}：查看依据战斗`}>
         <ListTree size={14} aria-hidden />
-        근거 전투
+        依据战斗
         {count !== undefined && <span className="num">{count}</span>}
       </button>
       {open && <EvidenceDialog title={title} match={match} onClose={() => setOpen(false)} />}
@@ -45,25 +45,25 @@ function EvidenceDialog({ title, match, onClose }: { title: string; match: (b: B
   const phone = usePhone()
   const rows = useMemo(() => seasonBattles.filter(match).sort((a, b) => battleTime(b).localeCompare(battleTime(a))), [seasonBattles, match])
   return (
-    <Dialog open title={`${title} · 근거 전투`} wide onClose={onClose}>
-      <p className="caption">이 숫자를 만든 이 시즌 전투예요. 인식이 틀렸으면 고치기로 바로잡을 수 있어요(지표도 다시 계산돼요).</p>
+    <Dialog open title={`${title} · 依据战斗`} wide onClose={onClose}>
+      <p className="caption">这些是构成该数字的本赛季战斗。如果识别有误，可以编辑更正（指标也会重新计算）。</p>
       {rows.length ? (
         phone ? (
-          <PhoneBattleList rows={rows} label={`${title} 근거 전투`} />
+          <PhoneBattleList rows={rows} label={`${title}依据战斗`} />
         ) : (
           <BattleTable
             rows={rows}
-            label={`${title} 근거 전투`}
+            label={`${title}依据战斗`}
             portrait={28}
             firstHeader={
               <>
-                전투 <span className="num th-count">{rows.length}</span>
+                战斗 <span className="num th-count">{rows.length}</span>
               </>
             }
           />
         )
       ) : (
-        <p className="table-empty muted">이 시즌에 남은 전투가 없어요.</p>
+        <p className="table-empty muted">本赛季没有剩余的戰鬥。</p>
       )}
     </Dialog>
   )

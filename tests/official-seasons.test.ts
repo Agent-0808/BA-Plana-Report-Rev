@@ -84,7 +84,7 @@ describe('공식 시즌', () => {
       throw new Error('offline')
     })
     const again = await service.refreshOfficialSeasons()
-    expect(again.error).toMatch(/시즌 목록을 받지 못했어요/)
+    expect(again.error).toMatch(/未能获取赛季列表/)
     expect(again.list?.version).toBe(3)
   })
 
@@ -122,7 +122,7 @@ describe('공식 시즌', () => {
     const { service } = serviceWithList()
     await service.refreshOfficialSeasons()
     expect((await service.saveBattle(battle(OFFICIAL_ID, 'a'), null)).record?.seasonId).toBe(OFFICIAL_ID)
-    await expect(service.saveBattle(battle(crypto.randomUUID(), 'b'), null)).rejects.toThrow(/시즌을 찾지 못했어요/)
+    await expect(service.saveBattle(battle(crypto.randomUUID(), 'b'), null)).rejects.toThrow(/找不到赛季/)
   })
 
   it('예전 시즌의 기록을 다른 로컬 시즌으로 옮긴다 (전투 ID 그대로, 예전 시즌은 남는다)', async () => {
@@ -137,7 +137,7 @@ describe('공식 시즌', () => {
     expect(d.battles.every((b) => b.seasonId === target.id)).toBe(true)
     expect(d.battles.map((b) => b.id)).toContain(record!.id)
     expect(d.seasons.map((s) => s.id)).toEqual([legacy.id, target.id])
-    await expect(service.moveSeasonBattles(legacy.id, crypto.randomUUID())).rejects.toThrow(/옮겨 받을 시즌을 찾지 못했어요/)
+    await expect(service.moveSeasonBattles(legacy.id, crypto.randomUUID())).rejects.toThrow(/找不到目标赛季/)
   })
 
   it('로컬 시즌 목록에 없는 옛 시즌의 기록도 로컬 시즌으로 옮길 수 있다', async () => {
@@ -188,7 +188,7 @@ describe('공식 시즌', () => {
     const edited = await service.updateBattle({ ...rec, left: side('attack', 'lose', 5), right: side('defense', 'win', 5) })
     expect(edited.left.outcome).toBe('lose')
     // 모르는 시즌으로 옮기는 것은 여전히 막는다
-    await expect(service.updateBattle({ ...rec, seasonId: crypto.randomUUID() })).rejects.toThrow(/시즌을 찾지 못했어요/)
+    await expect(service.updateBattle({ ...rec, seasonId: crypto.randomUUID() })).rejects.toThrow(/找不到赛季/)
     const zip = await service.exportBackup('t')
     const other = new AppService(new MemStorage())
     expect((await other.importBackup(zip)).battles).toBe(1)

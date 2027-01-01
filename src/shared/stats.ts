@@ -154,12 +154,12 @@ export type SideFilter = 'both' | 'mine' | 'theirs'
 export const sidesOf = (b: Pick<BattleRecord, 'left' | 'right'>, f: SideFilter): BattleSide[] =>
   f === 'mine' ? [b.left] : f === 'theirs' ? [b.right] : [b.left, b.right]
 /** 화면에 쓰는 이름 */
-export const SIDE_LABEL: Record<SideFilter, string> = { both: '양쪽', mine: '내 편', theirs: '상대 편' }
+export const SIDE_LABEL: Record<SideFilter, string> = { both: '双方', mine: '我方', theirs: '对手' }
 /** 승률 머리글 설명: 누구 입장의 승률인지 */
 export const SIDE_RATE_HINT: Record<SideFilter, string> = {
-  both: '이 편성(학생)이 든 편이 이긴 비율이에요. 내 편과 상대 편을 모두 세요',
-  mine: '내가 이 편성(학생)을 썼을 때 내가 이긴 비율이에요',
-  theirs: '상대가 이 편성(학생)을 썼을 때 상대가 이긴 비율이에요',
+  both: '该编成（学生）所在阵营获胜的比例，我方与对手的场次都计入',
+  mine: '我方使用该编成（学生）时我方获胜的比例',
+  theirs: '对手使用该编成（学生）时对手获胜的比例',
 }
 
 /** 전투 시각: 사용자가 정했거나 스크린샷 파일 시각, 모르면 가져온 시각 */

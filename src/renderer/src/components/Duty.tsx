@@ -119,17 +119,17 @@ export function DutyCorner() {
           )}
           {/* 말풍선 아래부터 바닥글 아래 끝까지: 얼굴은 위에서 일정한 자리 */}
           <div className="duty-stage">
-            <button type="button" className="duty-figure" onClick={line.next} aria-label={`당번 ${studentName(student)}: 다음 대사`}>
+            <button type="button" className="duty-figure" onClick={line.next} aria-label={`值日 ${studentName(student)}：下一句台词`}>
               <PortraitCrop id={id} face={84} fx={0.5} fy={74} />
             </button>
-            <button type="button" className="duty-max" onClick={() => setOpen(true)} title="당번 크게 보기">
+            <button type="button" className="duty-max" onClick={() => setOpen(true)} title="放大查看值日">
               <Maximize2 size={13} aria-hidden />
-              크게
+              放大
             </button>
             {/* 선물 상자 (시안 mockups/인연 올리기 (10-29)/선물 C): 아무 학생에게 */}
-            <button type="button" className="duty-gift" onClick={() => openGift()} aria-label={`선물하기, 남은 선물 ${gifts.available}개`}>
+            <button type="button" className="duty-gift" onClick={() => openGift()} aria-label={`赠送礼物，剩余 ${gifts.available} 份`}>
               <Gift size={13} aria-hidden />
-              선물 <span className="num">{gifts.available}</span>
+              礼物 <span className="num">{gifts.available}</span>
             </button>
           </div>
         </>
@@ -197,7 +197,7 @@ export function DutyPoster({
   )
   const info = (
     <section className="duty-poster-info">
-      <span className="duty-chip">당번</span>
+      <span className="duty-chip">值日</span>
       <div>
         <p className="duty-poster-name">{studentName(student)}</p>
         {fullName && <p className="duty-poster-full">{fullName}</p>}
@@ -212,37 +212,37 @@ export function DutyPoster({
         <dl className="duty-poster-dl">
           {p?.birthday && (
             <>
-              <dt>생일</dt>
+              <dt>生日</dt>
               <dd>{p.birthday}</dd>
             </>
           )}
           {p?.hobby && (
             <>
-              <dt>취미</dt>
+              <dt>爱好</dt>
               <dd>{p.hobby}</dd>
             </>
           )}
         </dl>
       )}
       {p?.intro && <p className="duty-poster-intro">{p.intro}</p>}
-      {bond === undefined && <p className="caption">학생 정보를 받는 중이에요…</p>}
+      {bond === undefined && <p className="caption">正在获取学生信息…</p>}
       <div>
-        <h3 className="duty-poster-sub">선생님과 함께한 전술대항전</h3>
+        <h3 className="duty-poster-sub">与老师一同经历的战术对抗赛</h3>
         <div className="duty-poster-stats">
           <div className="duty-stat">
             <b className="key-num">{stats?.games ?? 0}</b>
-            <span>출전</span>
+            <span>出场</span>
           </div>
           <div className="duty-stat">
             <b className="key-num">{rate === null ? '–' : `${rate}%`}</b>
-            <span>승률{stats?.games ? ` (${stats.wins}승 ${stats.games - stats.wins}패)` : ''}</span>
+            <span>胜率{stats?.games ? `（${stats.wins} 胜 ${stats.games - stats.wins} 负）` : ''}</span>
           </div>
           <div className="duty-stat">
             <b className="key-num bond-rank">
               <Heart size={20} aria-hidden fill="currentColor" />
               {rank.rank}
             </b>
-            <span>인연 랭크</span>
+            <span>羁绊等级</span>
           </div>
         </div>
       </div>
@@ -258,7 +258,7 @@ export function DutyPoster({
         {line.text}
       </span>
       <span className="duty-poster-next">
-        {line.more ? '누르면 이어서' : '누르면 다음 대사'}
+        {line.more ? '点击继续' : '点击下一句'}
         <ChevronDown size={14} aria-hidden />
       </span>
     </button>
@@ -269,17 +269,17 @@ export function DutyPoster({
       {canShuffle && (
         <button type="button" className={`btn btn-secondary ${phone ? '' : 'btn-sm'}`} onClick={onShuffle}>
           <Shuffle size={16} aria-hidden />
-          당번 바꾸기
+          更换值日
         </button>
       )}
       <button type="button" className={`btn btn-secondary ${phone ? '' : 'btn-sm'}`} onClick={onClose}>
         <X size={16} aria-hidden />
-        닫기
+        关闭
       </button>
     </div>
   )
   return (
-    <Dialog open={open} title={`당번 ${studentName(student)}`} onClose={onClose} hideTitle full>
+    <Dialog open={open} title={`值日 ${studentName(student)}`} onClose={onClose} hideTitle full>
       {phone ? (
         // 휴대폰 (사용자가 고른 시안: mockups/휴대폰 당번 (10-29)/크게 보기 가): 위쪽 상반신에 큰 말풍선이 걸치고, 아래로 밀면 정보. 단추는 아래 고정
         <div className="duty-poster phone">
@@ -288,7 +288,7 @@ export function DutyPoster({
             {say}
             {info}
           </div>
-          <button type="button" className="duty-pposter-x" aria-label="닫기" onClick={onClose}>
+          <button type="button" className="duty-pposter-x" aria-label="关闭" onClick={onClose}>
             <X size={20} aria-hidden />
           </button>
           {actions}

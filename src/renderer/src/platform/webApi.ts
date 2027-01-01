@@ -107,6 +107,7 @@ export function createWebApi(storage: Storage, opts: WebApiOptions = {}): BaApi 
 
     getData: async () => copy(await service.getData()),
     createSeason: async (name) => changed(copy(await service.createSeason(name))),
+    adoptOrphanSeason: async (id, name) => changed(copy(await service.adoptOrphanSeason(id, name))),
     renameSeason: async (id, name) => changed(await service.renameSeason(id, name)),
     deleteSeason: async (id) => changed(await service.deleteSeason(id)),
     getOfficialSeasons: async () => copy(await service.getOfficialSeasons()),
@@ -180,7 +181,7 @@ export function createWebApi(storage: Storage, opts: WebApiOptions = {}): BaApi 
     ocrLine: async (png) => ocrLine(png.slice(), resolveOcrGroups((await service.getSettings()).ocrGroups)),
     ocrNickname: async (png) => ocrNickname(png.slice(), resolveOcrGroups((await service.getSettings()).ocrGroups)),
     openDataFolder: async () => {
-      throw new Error('웹 버전에는 데이터 폴더가 없어요. 설정의 백업을 써 주세요.')
+      throw new Error('网页版没有数据文件夹，请使用设置中的备份功能。')
     },
     cloud,
   }

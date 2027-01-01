@@ -49,16 +49,16 @@ export function MomoTalk() {
   }
 
   return (
-    <section className={`momo ${folded ? 'folded' : ''}`} aria-label={`모모톡 · ${momo.name}`}>
+    <section className={`momo ${folded ? 'folded' : ''}`} aria-label={`MomoTalk · ${momo.name}`}>
       <header className="momo-head">
         <MessageCircle size={20} aria-hidden fill="currentColor" />
-        <b>모모톡</b>
+        <b>MomoTalk</b>
         <small>· {momo.name}</small>
         <span className="momo-tools">
-          <button type="button" aria-label={folded ? '모모톡 펼치기' : '모모톡 접기'} aria-expanded={!folded} onClick={() => setFolded(!folded)}>
+          <button type="button" aria-label={folded ? '展开 MomoTalk' : '收起 MomoTalk'} aria-expanded={!folded} onClick={() => setFolded(!folded)}>
             <Minus size={18} aria-hidden />
           </button>
-          <button type="button" aria-label="모모톡 닫기" onClick={closeMomo}>
+          <button type="button" aria-label="关闭 MomoTalk" onClick={closeMomo}>
             <X size={18} aria-hidden />
           </button>
         </span>
@@ -77,23 +77,23 @@ export function MomoTalk() {
                 ))}
               </div>
             </div>
-            {thanked && <p className="momo-me">고마워</p>}
+            {thanked && <p className="momo-me">谢谢</p>}
           </div>
           <div className="momo-chips">
             {momo.losses > 0 && (
               <button type="button" className="momo-opt" onClick={() => open('defense')}>
-                진 판 보기
+                查看败局
                 <ChevronRight size={14} aria-hidden />
               </button>
             )}
             {momo.focus && (
               <button type="button" className="momo-opt" onClick={() => open('students')}>
-                학생 리포트
+                学生报告
                 <ChevronRight size={14} aria-hidden />
               </button>
             )}
             <button type="button" className="momo-opt" onClick={() => setThanked(true)} disabled={thanked}>
-              고마워
+              谢谢
             </button>
           </div>
         </>

@@ -41,8 +41,8 @@ const sameSlots = (a: ReadonlyArray<string | null>, b: ReadonlyArray<string | nu
 
 /** 방향마다 쓰는 말 */
 const WORDS: Record<MatchupDir, { target: string; result: string; rate: string; mine: string; theirs: string }> = {
-  beatDefense: { target: '방덱', result: '공덱', rate: '뚫은 비율', mine: '내 공격', theirs: '상대 공격' },
-  stopAttack: { target: '공덱', result: '방덱', rate: '막은 비율', mine: '내 방어', theirs: '상대 방어' },
+  beatDefense: { target: '防守编成', result: '进攻编成', rate: '突破率', mine: '我方进攻', theirs: '对手进攻' },
+  stopAttack: { target: '进攻编成', result: '防守编成', rate: '拦截率', mine: '我方防守', theirs: '对手防守' },
 }
 /** 부대 역할로 정하는 방향: 공격 부대는 "막은 방덱", 방어 부대는 "뚫은 공덱" (바꿀 수 있다) */
 const dirOfRole = (role: Role): MatchupDir => (role === 'attack' ? 'stopAttack' : 'beatDefense')
@@ -51,9 +51,9 @@ const roleOfDir = (dir: MatchupDir): Role => (dir === 'stopAttack' ? 'attack' : 
 const tiers = (dir: MatchupDir): Array<{ tier: MatchTier; title: string; desc: string }> => {
   const t = WORDS[dir].target
   return [
-    { tier: 'exact', title: `같은 ${t}`, desc: `스트라이커 순서까지 같은 ${t}과 맞붙은 기록이에요.` },
-    { tier: 'sameMembers', title: '같은 학생, 스트라이커 배치만 다름', desc: `학생은 같고 앞뒤 순서가 다른 ${t}이에요. 배치에 따라 결과가 달라질 수 있어요.` },
-    { tier: 'similar', title: `비슷한 ${t} (참고)`, desc: `학생 4~5명이 같은 ${t}이에요. 다른 학생이 있어 그대로 통한다고 볼 수는 없어요.` },
+    { tier: 'exact', title: `相同的${t}`, desc: `与连 STRIKER 顺序都相同的${t}交手的记录。` },
+    { tier: 'sameMembers', title: '学生相同，仅 STRIKER 站位不同', desc: `学生相同但前后顺序不同的${t}。站位不同可能影响结果。` },
+    { tier: 'similar', title: `相似的${t}（仅供参考）`, desc: `有 4~5 名学生相同的${t}。由于存在不同学生，不能保证同样有效。` },
   ]
 }
 
@@ -112,11 +112,11 @@ export function MatchupTab({
   const [announce, setAnnounce] = useState('')
   const swap = (i: number, j: number) => {
     if (i === j || !sameSquad(i, j) || (!slots[i] && !slots[j])) return
-    const who = (k: string | null) => (k ? (studentsByKey.get(k)?.name ?? '명부에 없는 학생') : '')
+    const who = (k: string | null) => (k ? (studentsByKey.get(k)?.name ?? '名册中不存在的学生') : '')
     const [a, b] = [who(slots[i]), who(slots[j])]
     setSlots((cur) => cur.map((x, k) => (k === i ? cur[j] : k === j ? cur[i] : x)))
     // 같은 알림이 이어지면 읽어 주지 않으므로 학생 이름까지 넣고, 그래도 같으면 끝을 살짝 바꾼다
-    const msg = [a && `${a}: ${SLOT_LABELS[j]}로`, b && `${b}: ${SLOT_LABELS[i]}로`].filter(Boolean).join(', ') + ' 옮겼어요.'
+    const msg = [a && `${a}: ${SLOT_LABELS[j]}`, b && `${b}: ${SLOT_LABELS[i]}`].filter(Boolean).join('，') + ' 已调整。'
     setAnnounce((prev) => (prev === msg ? `${msg}\u00a0` : msg))
   }
   const dnd = useFormationDrag(swap)
@@ -143,7 +143,7 @@ export function MatchupTab({
     setSlots(EMPTY)
     setSquadId(null)
   }
-  const storage = `${window.api.platform === 'web' ? '이 브라우저' : '이 PC'}에 저장 · 로그인하면 계정과 동기화돼요`
+  const storage = `保存在${window.api.platform === 'web' ? '本浏览器' : '本机'} · 登录后会同步到账号`
 
   const exact = result?.exact ?? []
   const exactGames = exact.reduce((n, r) => n + r.games, 0)
@@ -167,11 +167,11 @@ export function MatchupTab({
   )
   const dirSegment = (
     <Segmented
-      label="찾을 방향"
+      label="查找方向"
       value={dir}
       options={[
-        { value: 'beatDefense', label: '방덱 → 뚫은 공덱' },
-        { value: 'stopAttack', label: '공덱 → 막은 방덱' },
+        { value: 'beatDefense', label: '防守编成 → 突破它的进攻编成' },
+        { value: 'stopAttack', label: '进攻编成 → 拦截它的防守编成' },
       ]}
       onChange={(d) => setDir(d)}
     />
@@ -186,8 +186,8 @@ export function MatchupTab({
       document.body,
     )
   // 휴대폰 구간 이름 (짧게)
-  const phoneTitle = (tier: MatchTier) => (tier === 'exact' ? `같은 ${words.target}` : tier === 'sameMembers' ? '배치만 다름' : `비슷한 ${words.target} (참고)`)
-  const hiddenNote = (n: number) => (n ? `보유 학생이 모자란 덱 ${n}개 숨김` : '없음')
+  const phoneTitle = (tier: MatchTier) => (tier === 'exact' ? `相同的${words.target}` : tier === 'sameMembers' ? '仅站位不同' : `相似的${words.target}（仅供参考）`)
+  const hiddenNote = (n: number) => (n ? `已隐藏 ${n} 个缺少已拥有学生的编成` : '无')
 
   return (
     <>
@@ -195,10 +195,10 @@ export function MatchupTab({
         <span className="tool-group">
           <label className="check-label">
             <input type="checkbox" checked={!!owned && ownedOnly} disabled={!owned} onChange={(e) => setOwnedOnly(e.target.checked)} />
-            보유 학생으로 짤 수 있는 덱만
-            {!owned && <span className="caption"> (학생 명부에서 보유 학생을 체크하면 쓸 수 있어요)</span>}
+            仅显示用已拥有学生能组成的编成
+            {!owned && <span className="caption"> （在学生名册中勾选已拥有学生后即可使用）</span>}
           </label>
-          <InfoTip label="매치업 순서">판수가 적은 100%보다 표본이 큰 높은 승률이 위에 오도록 정렬해요.</InfoTip>
+          <InfoTip label="匹配排序">排序时，样本量大的高胜率会排在场数少的 100% 之上。</InfoTip>
         </span>
       </ToolbarPortal>
 
@@ -206,10 +206,10 @@ export function MatchupTab({
       {phone && (
         <div className="matchup-mini-wrap">
           {topHidden && filled > 0 && (
-            <div className="matchup-mini" role="region" aria-label={`찾는 ${words.target}`}>
+            <div className="matchup-mini" role="region" aria-label={`要查找的${words.target}`}>
               <TeamStrip strikers={slots.slice(0, STRIKER_COUNT)} specials={slots.slice(STRIKER_COUNT)} size={24} />
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => topRef.current?.scrollIntoView({ block: 'start' })}>
-                편성 고치기
+                编辑编成
                 <ChevronUp size={14} aria-hidden />
               </button>
             </div>
@@ -219,22 +219,22 @@ export function MatchupTab({
       {phone && onBack && (
         <button type="button" className="btn btn-ghost btn-sm pmx-back" onClick={onBack}>
           <ArrowLeft size={14} aria-hidden />
-          상대로 돌아가기
+          返回对手页
         </button>
       )}
       {phone ? (
-        <section ref={topRef} className="card pmx-top" aria-label="찾을 편성">
+        <section ref={topRef} className="card pmx-top" aria-label="要查找的编成">
           {dirSegment}
-          <div className="chips-row pmx-squads" role="group" aria-label="내 부대">
+          <div className="chips-row pmx-squads" role="group" aria-label="我的队伍">
             {squads.squads.map((s) => (
               <button key={s.id} type="button" className={`chip-btn ${s.id === squadId ? 'active' : ''}`} aria-pressed={s.id === squadId} onClick={() => loadSquad(s)}>
-                <span className={`badge pmx-role ${s.role === 'attack' ? 'badge-attack' : 'badge-defense'}`}>{s.role === 'attack' ? '공격' : '방어'}</span>
+                <span className={`badge pmx-role ${s.role === 'attack' ? 'badge-attack' : 'badge-defense'}`}>{s.role === 'attack' ? '进攻' : '防守'}</span>
                 {s.name}
               </button>
             ))}
             <button type="button" className="chip-btn" onClick={() => setSeenOpen(true)}>
               <List size={14} aria-hidden />
-              기록에서 고르기
+              从记录中选择
             </button>
           </div>
           {squadsError && (
@@ -242,7 +242,7 @@ export function MatchupTab({
               {squadsError}
             </p>
           )}
-          <div ref={dnd.blockTouchScroll} className="pmx-form" role="group" aria-label={`찾을 ${words.target} (STRIKER 4 · SPECIAL 2)`} data-formation data-combo-anchor>
+          <div ref={dnd.blockTouchScroll} className="pmx-form" role="group" aria-label={`要查找的${words.target}（STRIKER 4 · SPECIAL 2）`} data-formation data-combo-anchor>
             <div className="pmx-row">
               <span className="pmx-rl striker" aria-hidden>
                 STRIKER 1 · 2 · 3 · 4
@@ -262,10 +262,10 @@ export function MatchupTab({
           {dragGhost}
           <div className="pmx-foot">
             <span className="caption">
-              {filled < MIN_FILLED ? `${MIN_FILLED}명 이상 넣으면 찾아요 · 빈칸은 비교에서 빠져요` : coarse ? '길게 눌러 끌면 자리 바꾸기' : '끌어 놓으면 자리 바꾸기'}
+              {filled < MIN_FILLED ? `放入 ${MIN_FILLED} 人以上即可查找 · 空位不参与比较` : coarse ? '长按并拖动可交换位置' : '拖动可交换位置'}
             </span>
             <button type="button" className="btn btn-ghost btn-sm" disabled={!filled} onClick={clear}>
-              지우기
+              清空
             </button>
             <button
               type="button"
@@ -274,20 +274,20 @@ export function MatchupTab({
               onClick={() => (squad ? setSquadMenu(true) : setSaving('new'))}
             >
               <Save size={14} aria-hidden />
-              부대 저장
+              保存队伍
             </button>
           </div>
         </section>
       ) : (
-      <section ref={topRef} className="card matchup-top" aria-label="찾을 편성">
+      <section ref={topRef} className="card matchup-top" aria-label="要查找的编成">
         <div className="matchup-bar">
           {dirSegment}
-          <div className="squad-chips" role="group" aria-label="내 부대">
+          <div className="squad-chips" role="group" aria-label="我的队伍">
             <span className="squad-chips-label">
-              내 부대
-              <InfoTip label="내 부대">
-                <p>자주 쓰는 공덱·방덱을 이름을 붙여 저장해 두고 눌러서 불러와요. 공격 부대는 "막은 방덱", 방어 부대는 "뚫은 공덱"으로 찾아요.</p>
-                <p>{storage}. 다른 사람에게는 보이지 않아요.</p>
+              我的队伍
+              <InfoTip label="我的队伍">
+                <p>可以把常用的进攻编成/防守编成命名保存，点击即可载入。进攻队伍用于查找“被拦截的防守编成”，防守队伍用于查找“突破它的进攻编成”。</p>
+                <p>{storage}。不会展示给其他人。</p>
               </InfoTip>
             </span>
             {squads.squads.map((s) => (
@@ -296,15 +296,15 @@ export function MatchupTab({
                 <span className="squad-chip-name">{s.name}</span>
               </button>
             ))}
-            {!squads.squads.length && <span className="caption">아직 없어요</span>}
+            {!squads.squads.length && <span className="caption">暂无</span>}
           </div>
           <div className="matchup-actions">
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSeenOpen(true)}>
               <ListPlus size={14} aria-hidden />
-              기록에 나온 {words.target}에서 고르기
+              从记录中的{words.target}选择
             </button>
             <button type="button" className="btn btn-ghost btn-sm" disabled={!filled} onClick={clear}>
-              지우기
+              清空
             </button>
           </div>
         </div>
@@ -313,7 +313,7 @@ export function MatchupTab({
             {squadsError}
           </p>
         )}
-        <div ref={dnd.blockTouchScroll} className="formation" role="group" aria-label={`찾을 ${words.target} (STRIKER 4 · SPECIAL 2)`} data-formation>
+        <div ref={dnd.blockTouchScroll} className="formation" role="group" aria-label={`要查找的${words.target}（STRIKER 4 · SPECIAL 2）`} data-formation>
           {SLOT_LABELS.map((_, i) => slotAt(i))}
         </div>
         <p className="visually-hidden" aria-live="polite">
@@ -323,11 +323,11 @@ export function MatchupTab({
         <div className="matchup-foot">
           <p className="caption">
             {filled < MIN_FILLED
-              ? `학생을 ${MIN_FILLED}명 이상 넣으면 찾아요. 빈칸은 "아무 학생"이 아니라 비교에서 빠져요.`
+              ? `放入 ${MIN_FILLED} 名以上学生即可查找。空位不是“任意学生”，而是不参与比较。`
               : filled < SLOT_COUNT
-                ? `${filled}명만 넣었어요. 빈칸은 비교에서 빠지므로 주로 "비슷한 ${words.target}"에서 찾아요.`
-                : `스트라이커는 순서대로, 스페셜은 순서 없이 비교해요.`}
-            {filled >= 2 && (coarse ? ' 학생을 길게 눌러 끌면 다른 칸과 자리가 바뀌어요.' : ' 학생을 끌어 다른 칸에 놓으면 자리가 바뀌어요.')}
+                ? `只放入了 ${filled} 人。由于空位不参与比较，主要会在“相似的${words.target}”中查找。`
+                : `STRIKER 按顺序比较，SPECIAL 不计顺序。`}
+            {filled >= 2 && (coarse ? ' 长按学生并拖动，可与其他位置交换。' : ' 将学生拖到其他位置即可交换。')}
           </p>
           <div className="matchup-actions">
             {squad ? (
@@ -335,21 +335,21 @@ export function MatchupTab({
                 {dirty && (
                   <button type="button" className="btn btn-secondary btn-sm" disabled={!filled} onClick={() => setSaving('edit')}>
                     <Save size={14} aria-hidden />
-                    고친 편성을 &quot;{squad.name}&quot;에 저장
+                    将修改后的编成保存到“{squad.name}”
                   </button>
                 )}
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSaving('edit')}>
                   <Pencil size={14} aria-hidden />
-                  이름·역할 바꾸기
+                  修改名称·角色
                 </button>
                 <button type="button" className="btn btn-ghost btn-sm danger-text" onClick={() => setDeleting(true)}>
                   <Trash2 size={14} aria-hidden />
-                  부대 지우기
+                  删除队伍
                 </button>
               </>
             ) : null}
             <button type="button" className="btn btn-secondary btn-sm" disabled={!filled || squads.squads.length >= SQUAD_LIMITS.create} onClick={() => setSaving('new')}>
-              <Save size={14} aria-hidden />새 부대로 저장
+              <Save size={14} aria-hidden />保存为新队伍
             </button>
           </div>
         </div>
@@ -360,29 +360,29 @@ export function MatchupTab({
         <>
           <div className="pmx-sum">
             <span className="pmx-sum-label">
-              같은 {words.target} <span className="num">{exactGames}</span>판
+              相同{words.target} <span className="num">{exactGames}</span> 场
             </span>
-            <span className="caption pmx-sum-rate">그때 {words.rate}</span>
+            <span className="caption pmx-sum-rate">当时{words.rate}</span>
             <b className="num pmx-sum-v">{pct0(exactGames ? exactWins / exactGames : null)}</b>
             <span className="num pmx-sum-ev">
               {exactWins}/{exactGames}
             </span>
-            {exactLow && <span className="badge badge-neutral">적음</span>}
+            {exactLow && <span className="badge badge-neutral">偏少</span>}
           </div>
           {owned && (
             <div className="chips-row">
               <button type="button" className={`chip-btn ${ownedOnly ? 'active' : ''}`} aria-pressed={ownedOnly} onClick={() => setOwnedOnly((v) => !v)}>
                 {ownedOnly && <Check size={14} aria-hidden />}
-                보유 학생으로 짤 수 있는 덱만
+                仅显示用已拥有学生能组成的编成
               </button>
             </div>
           )}
           {!anyRows ? (
-            <section className="card matchup-none" aria-label="찾은 결과">
+            <section className="card matchup-none" aria-label="查找结果">
               <p>
-                이 시즌 기록에 넣은 {words.target}과 맞붙은 {words.result}이 없어요.
+                本赛季记录中没有与{words.target}交手的{words.result}。
               </p>
-              <p className="caption">학생 4~5명이 같은 {words.target}까지 찾아봤어요. 내 편·상대 편 기록을 모두 써요.</p>
+              <p className="caption">已经查找到 4~5 名学生相同的{words.target}。我方和对手的记录都会使用。</p>
             </section>
           ) : (
             <>
@@ -394,15 +394,15 @@ export function MatchupTab({
                     <div className="psec-head">
                       <h2 id={`pmx-${tier}`}>{phoneTitle(tier)}</h2>
                       <span className="caption">
-                        {dir === 'beatDefense' ? '뚫은 공덱' : '막은 방덱'} <span className="num">{list.length}</span>
+                        {dir === 'beatDefense' ? '突破的进攻编成' : '拦截的防守编成'} <span className="num">{list.length}</span>
                       </span>
-                      {tier === 'sameMembers' && <InfoTip label="배치만 다름">{tiers(dir)[1].desc}</InfoTip>}
+                      {tier === 'sameMembers' && <InfoTip label="仅站位不同">{tiers(dir)[1].desc}</InfoTip>}
                     </div>
                     <MatchupCards rows={list} tier={tier} dir={dir} owned={owned} minGames={settings.minGames} expanded={expanded} toggle={toggle} />
                   </section>
                 )
               })}
-              <ul className="card pmx-lines" aria-label="나머지 구간">
+              <ul className="card pmx-lines" aria-label="其余区间">
                 {(['exact', 'sameMembers'] as const).map((tier) =>
                   result[tier].filter(usable).length ? null : (
                     <li key={tier} className="pmx-line">
@@ -441,39 +441,39 @@ export function MatchupTab({
         <>
           <dl className="card kpis matchup-kpis">
             <div>
-              <dt>같은 {words.target}과 맞붙은 판</dt>
+              <dt>与相同{words.target}交手的场数</dt>
               <dd className="num">{exactGames}</dd>
             </div>
             <div>
-              <dt>그때 {words.rate}</dt>
+              <dt>当时{words.rate}</dt>
               <dd className="num">
                 {pct(exactGames ? exactWins / exactGames : null)}{' '}
                 <span className="evidence">
                   {exactWins}/{exactGames}
-                  {exactLow && <span className="low-sample-tag"> · 적음</span>}
+                  {exactLow && <span className="low-sample-tag"> · 偏少</span>}
                 </span>
               </dd>
             </div>
             <div>
-              <dt>세 구간에서 찾은 {words.result}</dt>
+              <dt>三个区间中找到的{words.result}</dt>
               <dd className="num">{shown}</dd>
             </div>
             {onBack && (
               <div className="target-actions">
                 <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>
                   <ArrowLeft size={14} aria-hidden />
-                  상대로 돌아가기
+                  返回对手页
                 </button>
               </div>
             )}
           </dl>
           {!anyRows ? (
             // 세 구간 모두 비면 한 장으로
-            <section className="card matchup-none" aria-label="찾은 결과">
+            <section className="card matchup-none" aria-label="查找结果">
               <p>
-                이 시즌 기록에 넣은 {words.target}과 맞붙은 {words.result}이 없어요.
+                本赛季记录中没有与{words.target}交手的{words.result}。
               </p>
-              <p className="caption">학생 4~5명이 같은 {words.target}까지 찾아봤어요. 내 편·상대 편 기록을 모두 써요.</p>
+              <p className="caption">已经查找到 4~5 名学生相同的{words.target}。我方和对手的记录都会使用。</p>
             </section>
           ) : (
             tiers(dir).map(({ tier, title, desc }) => {
@@ -484,7 +484,7 @@ export function MatchupTab({
                 return (
                   <section key={tier} className="tier-empty" aria-labelledby={`mx-${tier}`}>
                     <h2 id={`mx-${tier}`}>{title}</h2>
-                    <span className="caption">{rows.length ? `보유 학생이 모자란 덱 ${rows.length}개를 숨겼어요. 위의 선택을 풀면 볼 수 있어요.` : '없음'}</span>
+                    <span className="caption">{rows.length ? `已隐藏 ${rows.length} 个缺少已拥有学生的编成。取消上方选项即可查看。` : '无'}</span>
                   </section>
                 )
               return (
@@ -501,7 +501,7 @@ export function MatchupTab({
       )}
       {!result && !seasonBattles.length && (
         <p className="caption matchup-empty">
-          <Crosshair size={14} aria-hidden /> 이 시즌에 저장한 전투가 아직 없어요. 전투를 저장하면 넣은 편성과 맞붙은 기록을 찾아요.
+          <Crosshair size={14} aria-hidden /> 本赛季还没有保存的战斗。保存战斗后，就能查找与所填编成交手的记录。
         </p>
       )}
 
@@ -516,11 +516,11 @@ export function MatchupTab({
             setSquads(file)
             setSquadId(id)
             setSaving(null)
-            notify(`"${name}" 부대를 저장했어요.`, 'success')
+            notify(`已保存队伍「${name}」。`, 'success')
           }}
         />
       )}
-      <Dialog open={squadMenu && !!squad} title={squad ? `"${squad.name}" 부대` : '부대'} onClose={() => setSquadMenu(false)}>
+      <Dialog open={squadMenu && !!squad} title={squad ? `队伍「${squad.name}」` : '队伍'} onClose={() => setSquadMenu(false)}>
         <ul className="card pacts">
           <li>
             <button
@@ -535,8 +535,8 @@ export function MatchupTab({
                 <Pencil size={18} />
               </span>
               <span className="paction-text">
-                <span className="paction-name">{dirty ? '고친 편성을 이 부대에 저장' : '이 부대 고치기'}</span>
-                <span className="caption">{dirty ? '이름·역할도 같이 고칠 수 있어요' : '이름 · 역할'}</span>
+                <span className="paction-name">{dirty ? '将修改后的编成保存到该队伍' : '编辑该队伍'}</span>
+                <span className="caption">{dirty ? '也可以同时修改名称和角色' : '名称 · 角色'}</span>
               </span>
               <ChevronRight size={16} aria-hidden className="paction-chev" />
             </button>
@@ -555,8 +555,8 @@ export function MatchupTab({
                 <Save size={18} />
               </span>
               <span className="paction-text">
-                <span className="paction-name">새 부대로 저장</span>
-                <span className="caption">지금 편성을 다른 이름으로</span>
+                <span className="paction-name">保存为新队伍</span>
+                <span className="caption">以新名称保存当前编成</span>
               </span>
               <ChevronRight size={16} aria-hidden className="paction-chev" />
             </button>
@@ -574,8 +574,8 @@ export function MatchupTab({
                 <Trash2 size={18} />
               </span>
               <span className="paction-text">
-                <span className="paction-name">부대 지우기</span>
-                <span className="caption">편성 기록·통계는 그대로예요</span>
+                <span className="paction-name">删除队伍</span>
+                <span className="caption">编成记录与统计会保留</span>
               </span>
             </button>
           </li>
@@ -583,9 +583,9 @@ export function MatchupTab({
       </Dialog>
       <ConfirmDialog
         open={deleting && !!squad}
-        title="부대 지우기"
-        message={squad ? `"${squad.name}" 부대를 지울까요? 편성 기록·통계는 그대로예요.${window.api.cloud ? ' 로그인한 다른 기기에서도 지워져요.' : ''}` : ''}
-        confirmLabel="지우기"
+        title="删除队伍"
+        message={squad ? `要删除队伍「${squad.name}」吗？编成记录与统计会保留。${window.api.cloud ? '其他已登录设备也会同步删除。' : ''}` : ''}
+        confirmLabel="删除"
         danger
         onClose={() => setDeleting(false)}
         onConfirm={async () => {
@@ -593,7 +593,7 @@ export function MatchupTab({
           try {
             setSquads(await window.api.deleteSquad(squad.id))
             setSquadId(null)
-            notify(`"${squad.name}" 부대를 지웠어요.`, 'success')
+            notify(`已删除队伍「${squad.name}」。`, 'success')
           } catch (e) {
             notify(e instanceof Error ? e.message : String(e), 'error')
           }
@@ -651,17 +651,17 @@ function SquadDialog({
   return (
     <Dialog
       open
-      title={mode === 'new' ? '새 부대로 저장' : `"${squad?.name ?? ''}" 고치기`}
+      title={mode === 'new' ? '保存为新队伍' : `编辑「${squad?.name ?? ''}」`}
       onClose={onClose}
       busy={busy}
       footer={
         <>
           <button type="button" className="btn btn-secondary" onClick={onClose} disabled={busy}>
-            취소
+            取消
           </button>
           <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={busy || !name.trim()}>
             {busy && <Spinner />}
-            저장
+            保存
           </button>
         </>
       }
@@ -674,26 +674,26 @@ function SquadDialog({
       >
         <fieldset className="squad-form" disabled={busy}>
           <div className="field">
-            <label htmlFor={nameId}>이름</label>
-            <input id={nameId} className="input" value={name} maxLength={SQUAD_LIMITS.name} onChange={(e) => setName(e.target.value)} autoFocus placeholder="예: 메인 공덱" />
+            <label htmlFor={nameId}>名称</label>
+            <input id={nameId} className="input" value={name} maxLength={SQUAD_LIMITS.name} onChange={(e) => setName(e.target.value)} autoFocus placeholder="例如：主力进攻编成" />
           </div>
           <div className="field">
-            <span className="field-label">역할</span>
+            <span className="field-label">角色</span>
             <Segmented
-              label="역할"
+              label="角色"
               value={role}
               options={[
-                { value: 'attack', label: '공격' },
-                { value: 'defense', label: '방어' },
+                { value: 'attack', label: '进攻' },
+                { value: 'defense', label: '防守' },
               ]}
               onChange={setRole}
             />
           </div>
           <div className="field">
-            <span className="field-label">편성</span>
+            <span className="field-label">编成</span>
             <TeamStrip strikers={slots.slice(0, STRIKER_COUNT)} specials={slots.slice(STRIKER_COUNT)} size={36} />
           </div>
-          <p className="caption">{window.api.platform === 'web' ? '이 브라우저' : '이 PC'}에 저장하고, 로그인하면 계정과 동기화해요(이름·역할·편성만, 다른 사람에게 보이지 않아요).</p>
+          <p className="caption">保存在{window.api.platform === 'web' ? '本浏览器' : '本机'}，登录后会同步到账号（仅名称、角色、编成，不会展示给其他人）。</p>
           {error && (
             <p className="field-error" role="alert">
               {error}
@@ -711,7 +711,7 @@ function SeenDecksDialog({ open, dir, battles, onClose, onPick }: { open: boolea
   const decks = useMemo(() => (open ? seenDecks(battles, role) : []), [open, battles, role])
   const word = WORDS[dir].target
   return (
-    <Dialog open={open} title={`이 시즌 기록에 나온 ${word}`} wide onClose={onClose}>
+    <Dialog open={open} title={`本赛季记录中出现过的${word}`} wide onClose={onClose}>
       {decks.length ? (
         <ul className="faced-grid">
           {decks.map((d) => (
@@ -721,14 +721,14 @@ function SeenDecksDialog({ open, dir, battles, onClose, onPick }: { open: boolea
                   <TeamStrip {...teamOf(d.key)} size={26} />
                 </span>
                 <span className="caption">
-                  나온 <span className="num">{d.games}</span>번 · 내 편 <span className="num">{d.mine}</span> · 상대 편 <span className="num">{d.theirs}</span> · 마지막 {shortDateTime(d.lastSeen)}
+                  出现 <span className="num">{d.games}</span> 次 · 我方 <span className="num">{d.mine}</span> · 对手 <span className="num">{d.theirs}</span> · 最后 {shortDateTime(d.lastSeen)}
                 </span>
               </button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="caption">이 시즌 기록에 나온 {word}이 아직 없어요.</p>
+        <p className="caption">本赛季记录中还没有出现过的{word}。</p>
       )}
     </Dialog>
   )
@@ -766,19 +766,19 @@ function MatchupTable({
               <th>
                 {words.result} <span className="num th-count">{rows.length}</span>
               </th>
-              <th>기록</th>
+              <th>记录</th>
               <th>
                 {words.rate}
                 <InfoTip label={words.rate}>
                   {dir === 'beatDefense'
-                    ? '이 공덱이 넣은 방덱(과 같은 구간의 방덱)을 공격해 이긴 비율이에요. 내 편·상대 편 기록을 모두 써요.'
-                    : '이 방덱이 넣은 공덱(과 같은 구간의 공덱)의 공격을 막은 비율이에요. 내 편·상대 편 기록을 모두 써요.'}
+                    ? '用此进攻编成攻击对方防守编成（及相同区间的防守编成）并获胜的比例。我方和对手的记录都会使用。'
+                    : '用此防守编成拦截对方进攻编成（及相同区间的进攻编成）的比例。我方和对手的记录都会使用。'}
                 </InfoTip>
               </th>
-              <th>근거</th>
-              {showCommon && <th className="right">같은 학생</th>}
-              <th>마지막</th>
-              <th>보유</th>
+              <th>依据</th>
+              {showCommon && <th className="right">相同学生</th>}
+              <th>最后</th>
+              <th>可组成</th>
             </tr>
           </thead>
           <tbody>
@@ -796,7 +796,7 @@ function MatchupTable({
                     <td>
                       <button type="button" className="btn btn-ghost btn-sm" aria-expanded={open} aria-controls={panelId} onClick={() => toggle(rowId)}>
                         <ChevronDown size={14} aria-hidden className={open ? 'chev open' : 'chev'} />
-                        <span className="num">{r.battles.length}</span>건
+                        <span className="num">{r.battles.length}</span> 条
                       </button>
                     </td>
                     <td className="rate-cell">
@@ -811,20 +811,20 @@ function MatchupTable({
                       {!owned ? (
                         <span className="caption">–</span>
                       ) : missing.length ? (
-                        <span className="missing-list" aria-label={`보유하지 않은 학생 ${missing.length}명`}>
+                        <span className="missing-list" aria-label={`未拥有的学生 ${missing.length} 人`}>
                           {missing.map((k) => (
                             <StudentChip key={k} studentKey={k} size={20} showName={false} />
                           ))}
                         </span>
                       ) : (
-                        <span className="caption">가능</span>
+                        <span className="caption">可用</span>
                       )}
                     </td>
                   </tr>
                   {open && (
                     <tr className="counter-sources">
                       <td colSpan={cols} id={panelId}>
-                        <ul className="source-list" aria-label="이 성적의 근거가 된 전투">
+                        <ul className="source-list" aria-label="该战绩的依据战斗">
                           {r.battles.map((b) => {
                             const atk = b.left.role === 'attack' ? b.left : b.right
                             const def = atk === b.left ? b.right : b.left
@@ -834,7 +834,7 @@ function MatchupTable({
                                 <span className="num caption">{shortDateTime(battleTime(b))}</span>
                                 <span className="obs-label">{res === b.left ? words.mine : words.theirs}</span>
                                 <OutcomeBadge outcome={res.outcome} />
-                                <span className="obs-label">맞붙은 {words.target}</span>
+                                <span className="obs-label">交手的{words.target}</span>
                                 <TeamStrip {...teamOf(compositionKey(target))} size={22} />
                               </li>
                             )
@@ -888,7 +888,7 @@ function MatchupCards({
           const open = expanded.has(rowId)
           const panelId = `pmx-${dir}-${tier}-${r.key.replace(/[^0-9a-z]/gi, '_')}`
           const low = r.games > 0 && r.games < minGames
-          const first = missing[0] ? (studentsByKey.get(missing[0])?.name ?? '학생') : ''
+          const first = missing[0] ? (studentsByKey.get(missing[0])?.name ?? '学生') : ''
           return (
             <li key={rowId} className={`pmx-card ${open ? 'open' : ''}`}>
               <span className="fluid-team">
@@ -902,25 +902,25 @@ function MatchupCards({
                 {owned &&
                   (missing.length ? (
                     <span className="badge badge-warning">
-                      {first} 없음{missing.length > 1 ? ` 외 ${missing.length - 1}` : ''}
+                      缺{first}{missing.length > 1 ? ` 等 ${missing.length} 人` : ''}
                     </span>
                   ) : (
-                    <span className="badge badge-win">보유 가능</span>
+                    <span className="badge badge-win">可组成</span>
                   ))}
-                {low && <span className="badge badge-neutral">적음</span>}
+                {low && <span className="badge badge-neutral">偏少</span>}
                 <span className="caption pmx-why">
-                  내 <span className="num">{r.mine}</span> · 상대 <span className="num">{r.theirs}</span>
+                  我方 <span className="num">{r.mine}</span> · 对手 <span className="num">{r.theirs}</span>
                   {tier === 'similar' && (
                     <>
                       {' '}
-                      · 같은 학생 <span className="num">{r.commonMin === r.commonMax ? r.commonMin : `${r.commonMin}~${r.commonMax}`}</span>/6
+                      · 相同学生 <span className="num">{r.commonMin === r.commonMax ? r.commonMin : `${r.commonMin}~${r.commonMax}`}</span>/6
                     </>
                   )}
                 </span>
                 <ChevronDown size={16} aria-hidden className={open ? 'chev open' : 'chev'} />
               </button>
               {open && (
-                <ul id={panelId} className="source-list pmx-sources" aria-label={`근거 전투 ${r.battles.length}건`}>
+                <ul id={panelId} className="source-list pmx-sources" aria-label={`依据战斗 ${r.battles.length} 条`}>
                   {r.battles.map((b) => {
                     const atk = b.left.role === 'attack' ? b.left : b.right
                     const def = atk === b.left ? b.right : b.left

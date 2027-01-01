@@ -17,13 +17,13 @@ let lockHeld = false
 
 function checkSupport(): void {
   const missing: string[] = []
-  if (!window.isSecureContext) missing.push('보안 연결(HTTPS)')
+  if (!window.isSecureContext) missing.push('安全连接（HTTPS）')
   if (!('indexedDB' in window)) missing.push('IndexedDB')
-  if (!('serviceWorker' in navigator)) missing.push('서비스 워커')
+  if (!('serviceWorker' in navigator)) missing.push('Service Worker')
   if (typeof OffscreenCanvas === 'undefined') missing.push('OffscreenCanvas')
   if (!crypto?.subtle) missing.push('Web Crypto')
   if (missing.length) {
-    throw new Error(`이 브라우저에서는 쓸 수 없어요 (${missing.join(', ')} 필요). 최신 Chrome·Edge·Firefox·Safari에서 열어 주세요. 사생활 보호 창에서는 저장소가 막힐 수 있어요.`)
+    throw new Error(`当前浏览器无法使用（需要 ${missing.join('、')}）。请使用最新版 Chrome、Edge、Firefox 或 Safari；隐私模式下存储可能会被禁止。`)
   }
 }
 
@@ -43,7 +43,7 @@ async function holdTabLock(): Promise<void> {
       })
       .catch(() => resolve(false))
   })
-  if (!acquired) throw new Error('BA Plana Report가 이미 다른 탭에서 열려 있어요. 기록이 엇갈리지 않도록 한 번에 한 탭에서만 쓸 수 있어요. 다른 탭을 닫고 다시 시도해 주세요.')
+  if (!acquired) throw new Error('BA Plana Report 已在其他标签页中打开。为避免记录冲突，同一时间只能在一个标签页中使用，请关闭其他标签页后重试。')
   lockHeld = true
 }
 
@@ -70,10 +70,10 @@ async function serviceWorkerReady(): Promise<void> {
   const sw = navigator.serviceWorker
   const reg = await sw.register(`${BASE}sw.js`, { scope: BASE })
   // 설치·활성화가 끝나지 않으면 sw.ready는 영원히 기다리므로 시간 제한을 둔다 (실패하면 다시 시도 화면)
-  const active = await withTimeout(sw.ready, '서비스 워커를 켜지 못했어요. 새로고침해 주세요. 계속되면 브라우저의 사이트 데이터 설정을 확인해 주세요.')
+  const active = await withTimeout(sw.ready, '无法启动 Service Worker。请刷新页面；如果问题持续，请检查浏览器的网站数据设置。')
   if (!sw.controller) {
     await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('서비스 워커가 화면을 맡지 못했어요. 새로고침해 주세요.')), 10_000)
+      const timer = setTimeout(() => reject(new Error('Service Worker 未能接管页面。请刷新页面。')), 10_000)
       sw.addEventListener(
         'controllerchange',
         () => {

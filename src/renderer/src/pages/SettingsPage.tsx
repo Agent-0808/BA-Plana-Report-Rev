@@ -136,7 +136,7 @@ function PresetPicker({ value, dark, onChange }: { value: ThemePresetId; dark: b
     refs.current[next]?.focus()
   }
   return (
-    <div className="preset-picker" role="radiogroup" aria-label="색상 톤">
+    <div className="preset-picker" role="radiogroup" aria-label="配色风格">
       {THEME_PRESETS.map((p, i) => (
         <button
           key={p.id}
@@ -177,7 +177,7 @@ function readLastBackup(): string | null {
 function NicknameOcrRow() {
   const [on, setOn] = useState(importNicknameOcrOn)
   return (
-    <SettingRow id="nickname-ocr" title="가져올 때 상대 찾기" value={on ? '닉네임·프로필로 상대 제안' : '끔'}>
+    <SettingRow id="nickname-ocr" title="导入时识别对手" value={on ? '按昵称·档案推荐对手' : '关闭'}>
       <label className="check">
         <input
           type="checkbox"
@@ -187,15 +187,14 @@ function NicknameOcrRow() {
             setImportNicknameOcr(e.target.checked)
           }}
         />
-        스크린샷을 가져올 때 상대 닉네임을 읽어 이 시즌 상대와 맞춰 보기
+        导入截图时识别对手昵称，并与本赛季对手匹配
       </label>
       <p className="caption">
-        닉네임과 프로필(대표 학생·플레이트)이 모두 맞으면 상대를 미리 골라 두고, 그 밖에는 제안만 해요. 다른 사람이면 읽은 닉네임으로 새 상대를 만들 수 있고,
-        고른 상대는 저장 전에 바꿀 수 있어요. 이 시즌에 이름을 붙인 상대가 있을 때만 읽고, 익명은 제안하지 않아요.
+        如果昵称与档案（代表学生、铭牌）都匹配，会预先选好对手，否则只给出建议。如果是其他人，可以用识别到的昵称新建对手，
+        保存前可以更改所选对手。只有本赛季已有命名的对手时才会识别，匿名不会推荐。
       </p>
       <p className="caption">
-        기기 안에서만 읽고, 읽은 글자는 상대를 정하거나 저장하거나 가져오기 목록에서 빼면 버려요(저장하거나 보내지 않아요). 느린 PC에서 가져오기가 버벅이면 꺼 주세요. 이 기기에만
-        기억해요.
+        只在本机识别，识别出的文字会在确定对手、保存或从导入列表移除后丢弃（不会保存或发送）。如果性能较慢，请关闭此功能。此设置仅保存在本机。
       </p>
     </SettingRow>
   )
@@ -219,7 +218,7 @@ function useBackupActions(web: boolean, phone = false) {
     try {
       const zip = await window.api.exportBackup()
       downloadBytes(zip, `BA-Plana-Report-backup-${fileStamp()}.zip`, 'application/zip')
-      notify(`백업 파일을 만들었어요 (${bytes(zip.byteLength)}).`, 'success')
+      notify(`已创建备份文件（${bytes(zip.byteLength)}）。`, 'success')
       const now = new Date().toISOString()
       setLastBackup(now)
       try {
@@ -228,7 +227,7 @@ function useBackupActions(web: boolean, phone = false) {
         // 저장소를 못 쓰면 이번 실행 동안만
       }
     } catch (e) {
-      notify(`백업하지 못했어요: ${(e as Error).message}`, 'error')
+      notify(`备份失败：${(e as Error).message}`, 'error')
     } finally {
       setBusy(null)
     }
@@ -238,7 +237,7 @@ function useBackupActions(web: boolean, phone = false) {
     setBusy('import')
     setResult(null)
     try {
-      if (file.size > MAX_BACKUP_BYTES) throw new Error('백업 파일이 너무 커요 (최대 1GB).')
+      if (file.size > MAX_BACKUP_BYTES) throw new Error('备份文件过大（最大 1GB）。')
       const zip = new Uint8Array(await file.arrayBuffer())
       // 가져오기 화면의 일괄 저장이 돌고 있으면 멈추게 하고, 이미지 캐시도 새로 받게 한다
       invalidateData()
@@ -250,10 +249,10 @@ function useBackupActions(web: boolean, phone = false) {
         invalidateData()
         await reload()
       }
-      setResult(`기록 ${r.battles}건을 복원했어요.` + (r.previousSavedTo ? ` 복원 전 데이터는 ${r.previousSavedTo} 폴더에 옮겨 두었어요.` : ''))
-      notify('백업을 복원했어요.', 'success')
+      setResult(`已恢复 ${r.battles} 条记录。` + (r.previousSavedTo ? `恢复前的数据已移至 ${r.previousSavedTo} 文件夹。` : ''))
+      notify('已恢复备份。', 'success')
     } catch (e) {
-      notify(`복원하지 못했어요: ${(e as Error).message}`, 'error')
+      notify(`恢复失败：${(e as Error).message}`, 'error')
     } finally {
       setBusy(null)
     }
@@ -274,26 +273,26 @@ function useBackupActions(web: boolean, phone = false) {
       />
       <ConfirmDialog
         open={!!pending}
-        title="백업에서 복원"
+        title="从备份恢复"
         danger
-        confirmLabel="복원"
+        confirmLabel="恢复"
         message={
           <>
             <p>
-              <strong>{pending?.name}</strong>의 내용으로 지금 데이터(기록 <span className="num">{battles.length}</span>건)를 통째로 바꿔요.
+              <strong>{pending?.name}</strong> 的内容将整体替换当前数据（记录 <span className="num">{battles.length}</span> 条）。
             </p>
             {web ? (
-              <p className="notice warn">지금 데이터는 지워지고 되돌릴 수 없어요. 필요하면 먼저 백업 파일을 만들어 두세요.</p>
+              <p className="notice warn">当前数据会被清除且无法恢复。如有需要，请先创建备份文件。</p>
             ) : (
-              <p className="caption">지금 데이터는 지우지 않고 데이터 폴더 안의 before-restore 폴더로 옮겨 둬요.</p>
+              <p className="caption">当前数据不会删除，会移到数据文件夹内的 before-restore 文件夹。</p>
             )}
             {phone && (
               <div className="notice pdelete-first">
                 <Download size={14} aria-hidden />
-                <span>지금 데이터를 먼저 받아 둘까요?</span>
+                <span>要先将当前数据备份吗？</span>
                 <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy} onClick={() => void exportNow()}>
                   {busy === 'export' && <Spinner />}
-                  백업 만들기
+                  创建备份
                 </button>
               </div>
             )}
@@ -313,27 +312,27 @@ function BackupSection({ web }: { web: boolean }) {
   return (
     <SettingRow
       id="backup"
-      title="백업"
-      value={lastBackup ? `마지막 백업 ${shortDateTime(lastBackup)}` : '아직 백업하지 않음'}
+      title="备份"
+      value={lastBackup ? `上次备份 ${shortDateTime(lastBackup)}` : '尚未备份'}
       alert={localOnly && stale}
     >
       <p className="caption">
-        기록·학생 명부·별칭·기준 이미지·설정과 대전 분석의 상대 정리를 ZIP 파일 하나로 저장해요. 다른 PC나 {web ? '데스크톱 앱' : '웹 버전'}으로 옮길 때도 써요.
+        将记录、学生名册、别名、基准图像、设置以及对战分析中的对手整理保存为一个 ZIP 文件，也可用于迁移到其他 PC 或{web ? '桌面应用' : '网页版'}。
       </p>
       <p className="caption">
         {web
-          ? '대전 분석의 상대 이름·메모와 전투 연결은 "상대 기록 동기화"를 켜지 않으면 이 브라우저에만 있어서, 로그인해도 다른 기기·브라우저로 옮겨지지 않아요. 백업 파일로 지켜 주세요.'
-          : '데스크톱 앱의 기록은 이 PC의 BA-DATA 폴더에 있어요. 로그인하면 계정과도 동기화하지만, 스크린샷과 대전 분석의 상대 이름·메모("상대 기록 동기화"를 켜지 않았을 때)는 이 PC에만 있어요. 가끔 백업 파일을 만들어 다른 곳에 두세요.'}
-        {localOnly && stale && ` ${lastBackup ? '마지막 백업이 2주 넘게 지났어요.' : '아직 백업 파일을 만든 적이 없어요.'}`}
+          ? '对战分析中的对手名称、备注与战斗关联在未开启“同步对手记录”时仅保存在本浏览器，即使登录也不会迁移到其他设备或浏览器。请通过备份文件保留。'
+           : '桌面应用的记录保存在本机的 BA-DATA 文件夹中。登录后会同步到账号，但截图以及对战分析中的对手名称、备注（未开启“同步对手记录”时）仅保存在本机。建议偶尔创建备份文件另存。'}
+        {localOnly && stale && ` ${lastBackup ? '距上次备份已超过两周。' : '还没有创建过备份文件。'}`}
       </p>
       <div className="settings-actions">
         <button type="button" className="btn btn-primary" onClick={() => void exportNow()} disabled={!!busy}>
           {busy === 'export' ? <Spinner /> : <Download size={16} aria-hidden />}
-          백업 파일 만들기
+          创建备份文件
         </button>
         <button type="button" className="btn btn-secondary" onClick={pick} disabled={!!busy}>
           {busy === 'import' ? <Spinner /> : <ArchiveRestore size={16} aria-hidden />}
-          백업에서 복원
+          从备份恢复
         </button>
       </div>
       {result && (
@@ -466,7 +465,7 @@ function useCloudActions(phone = false, backupFirst?: { run: () => void; busy: b
               <span>이 기기 기록을 먼저 받아 둘까요?</span>
               <button type="button" className="btn btn-secondary btn-sm" disabled={backupFirst.busy || busy === 'pull'} onClick={backupFirst.run}>
                 {backupFirst.busy && <Spinner />}
-                백업 만들기
+                创建备份
               </button>
             </div>
           )}
@@ -731,41 +730,41 @@ function ElectronStorage({ info }: { info: AppInfo }) {
     try {
       await window.api.openDataFolder(which)
     } catch (e) {
-      notify(`폴더를 열지 못했어요: ${(e as Error).message}`, 'error')
+      notify(`无法打开文件夹：${(e as Error).message}`, 'error')
     }
   }
   if (!info.paths) return null
   return (
-    <SettingRow id="data" title="데이터 폴더" value={<code className="path">{shortPath(info.paths.primary)}</code>}>
-      <p className="caption">모든 기록은 두 곳에 함께 저장돼요. 한쪽이 지워져도 다른 쪽에서 복원할 수 있어요.</p>
+    <SettingRow id="data" title="数据文件夹" value={<code className="path">{shortPath(info.paths.primary)}</code>}>
+      <p className="caption">所有记录会同时保存在两个位置，即使一处被删除也可以从另一处恢复。</p>
       <dl className="kv wide">
-        <dt>기본 {info.paths.portable ? '(실행 파일 옆)' : ''}</dt>
+        <dt>默认{info.paths.portable ? '（可执行文件旁）' : ''}</dt>
         <dd>
           <code className="path">{info.paths.primary}</code>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => void open('primary')}>
             <FolderOpen size={14} aria-hidden />
-            열기
+            打开
           </button>
         </dd>
-        <dt>미러 (%APPDATA%)</dt>
+        <dt>镜像（%APPDATA%）</dt>
         <dd>
           <code className="path">{info.paths.mirror}</code>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => void open('mirror')}>
             <FolderOpen size={14} aria-hidden />
-            열기
+            打开
           </button>
         </dd>
       </dl>
       {!info.primaryWritable && (
         <p className="notice warn" role="alert">
           <TriangleAlert size={14} aria-hidden />
-          실행 파일 옆 폴더에 쓸 수 없어서 %APPDATA% 폴더만 쓰고 있어요. 쓰기 가능한 폴더로 실행 파일을 옮겨 주세요.
+          无法写入可执行文件旁的文件夹，因此只使用 %APPDATA% 文件夹。请将可执行文件移到可写目录。
         </p>
       )}
       {info.mirror?.restoredFromMirror && (
         <p className="notice" role="status">
           <CircleCheck size={14} aria-hidden />
-          실행 파일 옆 데이터가 없어서 %APPDATA%의 미러에서 복원했어요.
+          可执行文件旁没有数据，已从 %APPDATA% 的镜像恢复。
         </p>
       )}
       {info.mirror?.lastError && (
@@ -789,7 +788,7 @@ function WebStorageContent({ info }: { info: AppInfo }) {
       const ok = (await navigator.storage?.persist?.()) ?? false
       await refreshInfo()
       notify(
-        ok ? '브라우저가 데이터를 지우지 않고 보관하기로 했어요.' : '브라우저가 요청을 받아 주지 않았어요. 백업 파일을 자주 만들어 두세요.',
+        ok ? '浏览器已同意保留数据，不会自动清除。' : '浏览器未接受请求，建议经常创建备份文件。',
         ok ? 'success' : 'info',
       )
     } catch (e) {
@@ -800,25 +799,25 @@ function WebStorageContent({ info }: { info: AppInfo }) {
     <>
       <p className="caption">
         {synced
-          ? '기록은 이 브라우저에도 저장하고, 로그인한 계정으로 서버와 동기화해요. 스크린샷 이미지와 기준 이미지는 이 브라우저에만 있어요.'
-          : '로그인하지 않으면 기록을 이 브라우저 안에만 저장하고 서버로 보내지 않아요. 브라우저의 사이트 데이터를 지우거나 다른 브라우저·기기에서 열면 보이지 않으니, 백업 파일을 만들어 두거나 로그인해 주세요.'}
+          ? '记录会保存在本浏览器中，并同步到已登录账号。截图和基准图像仅保存在本浏览器。'
+           : '不登录时，记录仅保存在本浏览器中，不会发送到服务器。清除网站数据或更换浏览器、设备后将无法看到，请创建备份文件或登录账号。'}
       </p>
       <dl className="kv">
-        <dt>사용 중</dt>
+        <dt>已使用</dt>
         <dd className="num">
           <HardDrive size={14} aria-hidden />
           {bytes(ws.usageBytes)}
           {ws.quotaBytes ? ` / ${bytes(ws.quotaBytes)}` : ''}
         </dd>
-        <dt>보관 방식</dt>
-        <dd>{ws.persisted ? '지우지 않고 보관' : '공간이 부족하면 브라우저가 지울 수 있음'}</dd>
+        <dt>保存方式</dt>
+        <dd>{ws.persisted ? '保留不删除' : '空间不足时可能被浏览器清除'}</dd>
       </dl>
       {!ws.persisted && (
         <div className="notice warn notice-action" role="status">
           <TriangleAlert size={14} aria-hidden />
-          <span>브라우저에 데이터를 지우지 말아 달라고 요청할 수 있어요. 받아 주지 않으면 백업 파일을 자주 만들어 두세요.</span>
+          <span>可以请求浏览器不要清除数据。若未获同意，请经常创建备份文件。</span>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => void askPersist()}>
-            보관 요청
+            请求保留
           </button>
         </div>
       )}
@@ -830,7 +829,7 @@ function WebStorage({ info }: { info: AppInfo }) {
   const ws = info.webStorage
   if (!ws) return null
   return (
-    <SettingRow id="data" title="데이터 보관" value={`${bytes(ws.usageBytes)} 사용 · ${ws.persisted ? '지우지 않고 보관' : '브라우저가 지울 수 있음'}`}>
+    <SettingRow id="data" title="数据存储" value={`已使用 ${bytes(ws.usageBytes)} · ${ws.persisted ? '保留不删除' : '可能被浏览器清除'}`}>
       <WebStorageContent info={info} />
     </SettingRow>
   )
@@ -845,22 +844,22 @@ function ThemeEditor({ web }: { web: boolean }) {
   return (
     <>
       <div className="field">
-        <span className="field-label">테마</span>
+        <span className="field-label">主题</span>
         <Segmented<ThemeMode>
-          label="테마"
+          label="主题"
           value={settings.theme.mode}
           onChange={(mode) => setTheme({ mode })}
           options={[
-            { value: 'system', label: web ? '시스템 설정 따라가기' : 'Windows 설정 따라가기', icon: <Monitor size={14} aria-hidden /> },
-            { value: 'light', label: '라이트', icon: <Sun size={14} aria-hidden /> },
-            { value: 'dark', label: '다크', icon: <Moon size={14} aria-hidden /> },
+            { value: 'system', label: web ? '跟随系统设置' : '跟随 Windows 设置', icon: <Monitor size={14} aria-hidden /> },
+            { value: 'light', label: '浅色', icon: <Sun size={14} aria-hidden /> },
+            { value: 'dark', label: '深色', icon: <Moon size={14} aria-hidden /> },
           ]}
         />
       </div>
       <div className="field">
-        <span className="field-label">색상 톤</span>
+        <span className="field-label">配色风格</span>
         <PresetPicker value={settings.theme.preset} dark={isDark} onChange={(preset) => setTheme({ preset })} />
-        <p className="caption">버튼·선택 표시·승률 막대 색이 바뀌어요. 승패·공격/방어 색은 그대로예요.</p>
+        <p className="caption">会改变按钮、选中状态和胜率条的颜色；胜负、进攻/防守的颜色保持不变。</p>
       </div>
     </>
   )
@@ -869,7 +868,7 @@ function ThemeEditor({ web }: { web: boolean }) {
 /** 테마 줄의 지금 값 (short: 휴대폰 줄의 짧은 값 "시스템 · 파랑") */
 function themeValue(theme: ThemeSettings, web: boolean, short = false): string {
   const mode =
-    theme.mode === 'system' ? (short ? '시스템' : web ? '시스템 설정 따라가기' : 'Windows 설정 따라가기') : theme.mode === 'light' ? '라이트' : '다크'
+    theme.mode === 'system' ? (short ? '系统' : web ? '跟随系统设置' : '跟随 Windows 设置') : theme.mode === 'light' ? '浅色' : '深色'
   return `${mode} · ${THEME_PRESETS.find((p) => p.id === theme.preset)?.label ?? ''}`
 }
 
@@ -877,7 +876,7 @@ function themeValue(theme: ThemeSettings, web: boolean, short = false): string {
 function ThemeRow({ web }: { web: boolean }) {
   const { settings } = useApp()
   return (
-    <SettingRow id="look" title="테마 · 색상 톤" value={themeValue(settings.theme, web)}>
+    <SettingRow id="look" title="主题 · 配色" value={themeValue(settings.theme, web)}>
       <ThemeEditor web={web} />
     </SettingRow>
   )
@@ -897,44 +896,44 @@ function DutyEditor() {
   const sorted = [...(released.length ? released : roster.students)].sort((a, b) => a.name.localeCompare(b.name, 'ko'))
   const ownedSet = !!settings.owned?.length
   const favorites = dutyFavorites(roster.students, settings)
-  if (!duty) return <Spinner label="읽는 중…" />
+  if (!duty) return <Spinner label="读取中…" />
   return (
     <div className="duty-settings">
       <Segmented<DutyMode>
-        label="당번"
+        label="值日"
         value={duty.mode}
         onChange={(mode) => save(mode === 'fixed' ? { mode, key: duty.key ?? student?.key ?? null } : { mode })}
         options={[
-          { value: 'random', label: '열 때마다 바뀜' },
-          { value: 'fixed', label: '직접 고르기' },
-          { value: 'off', label: '보이지 않게' },
+          { value: 'random', label: '每次打开随机更换' },
+          { value: 'fixed', label: '手动选择' },
+          { value: 'off', label: '不显示' },
         ]}
       />
       {duty.mode === 'random' && favorites.length > 0 && (
         <p className="duty-fav-note">
           <Star size={16} aria-hidden fill="currentColor" />
           <span>
-            즐겨찾기한 학생 {favorites.length}명 중에서 서요: {favorites.slice(0, 5).map((s) => s.name).join(', ')}
-            {favorites.length > 5 ? ` 외 ${favorites.length - 5}명` : ''}
+            从收藏的 {favorites.length} 名学生中选择：{favorites.slice(0, 5).map((s) => s.name).join('、')}
+            {favorites.length > 5 ? ` 等 ${favorites.length} 人` : ''}
           </span>
         </p>
       )}
       {duty.mode === 'random' && (
         <div className="field narrow-field">
-          <label htmlFor="duty-pool">{favorites.length ? '즐겨찾기를 모두 빼면 누가 서나요' : '누가 당번을 서나요'}</label>
+          <label htmlFor="duty-pool">{favorites.length ? '移除全部收藏时由谁值日' : '由谁值日'}</label>
           <select id="duty-pool" className="select" value={duty.pool} onChange={(e) => save({ pool: e.target.value as DutyPool })}>
-            <option value="owned">보유 학생 중에서</option>
-            <option value="all">모든 학생 중에서</option>
+            <option value="owned">从已拥有学生中</option>
+            <option value="all">从全部学生中</option>
           </select>
-          {duty.pool === 'owned' && !ownedSet && <p className="caption">학생 명부에서 보유 학생을 정하기 전에는 모든 학생 중에서 골라요.</p>}
-          {!favorites.length && <p className="caption">학생 명부, 당번 크게 보기, 학생 뽑기 결과에서 즐겨찾기(별)를 누르면 그 학생들 중에서만 서요.</p>}
+          {duty.pool === 'owned' && !ownedSet && <p className="caption">在学生名册中设置已拥有学生之前，会从全部学生中选择。</p>}
+          {!favorites.length && <p className="caption">在学生名册、值日放大视图、学生抽取结果中点击收藏（星标）后，值日只会在这些学生中选择。</p>}
         </div>
       )}
       {duty.mode === 'fixed' && (
         <div className="field narrow-field">
-          <label htmlFor="duty-student">당번 학생</label>
+          <label htmlFor="duty-student">值日学生</label>
           <select id="duty-student" className="select" value={duty.key ?? ''} onChange={(e) => save({ key: e.target.value || null })}>
-            {!duty.key && <option value="">학생을 골라 주세요</option>}
+            {!duty.key && <option value="">请选择学生</option>}
             {sorted.map((s) => (
               <option key={s.key} value={s.key}>
                 {s.name}
@@ -950,16 +949,16 @@ function DutyEditor() {
       )}
       <p className="caption">
         {duty.mode === 'off'
-          ? `${phone ? '위쪽 막대와 가져오기 첫 화면에' : '사이드바 메뉴 아래에'} 당번이 없어요. 이긴 판을 저장할 때의 학생 카드, 모모톡, 빈 화면의 당번도 보이지 않아요.`
+          ? `${phone ? '顶部栏和导入首页' : '侧边栏菜单下方'}不会显示值日。保存胜利时弹出的学生卡片、MomoTalk、空页面上的值日也不会显示。`
           : `${
               phone
-                ? '위쪽 막대 오른쪽과 가져오기 첫 화면에 서 있어요. 얼굴을 누르면 말풍선이 열리고, 말풍선을 누르면 닫혀요. "크게"를 누르면 화면 전체로 봐요.'
-                : '사이드바 메뉴 아래에 서 있어요. 누르면 다음 대사, "크게"를 누르면 화면 전체로 봐요.'
-            } 열 때마다(새로고침하면) 다른 학생이 서고, 그날 처음 열 때는 오늘이 생일인 학생이 먼저예요. 기록이 없는 화면과 스크린샷을 읽는 동안에도 나오고, 이긴 판을 저장하면 그 판 내 부대의 학생이 승리 대사를 해요.${student ? ` 지금 당번: ${student.name}` : ''}`}
+                ? '显示在顶部栏右侧和导入首页。点击头像会打开气泡，点击气泡会关闭；点击“放大”可全屏查看。'
+                 : '显示在侧边栏菜单下方。点击可看下一句台词，点击“放大”可全屏查看。'
+            } 每次打开（刷新）都会更换值日学生；当天首次打开时，若今天有学生过生日会优先显示。空记录页面和读取截图时也会出现；保存胜利场次时，该场我方队伍的学生会说胜利台词。${student ? ` 当前值日：${student.name}` : ''}`}
       </p>
       <p className="caption">
-        학생 일러스트·프로필·대사는 SchaleDB에서 처음 볼 때 받아 이 기기에 둬요(대사는 글자만, 음성은 쓰지 않아요). Blue Archive와 학생 그림·대사의 권리는
-        NEXON Games에 있어요. 당번 설정은 이 기기에만 두고 백업·동기화에는 넣지 않아요. 즐겨찾기는 보유 학생처럼 백업·동기화해요.
+        学生立绘、档案、台词会在首次查看时从 SchaleDB 获取并保存在本机（台词仅文字，不使用语音）。Blue Archive 及学生图像、台词的权利归
+        NEXON Games 所有。值日设置仅保存在本机，不进入备份或同步；收藏则与已拥有学生一样会被备份和同步。
       </p>
     </div>
   )
@@ -973,16 +972,16 @@ function useDutyValue(): string {
   return !duty
     ? ''
     : duty.mode === 'off'
-      ? '보이지 않게'
+      ? '不显示'
       : duty.mode === 'fixed'
-        ? `직접 고름 · ${student?.name ?? '학생 없음'}`
+        ? `手动选择 · ${student?.name ?? '未选择学生'}`
         : `열 때마다 바뀜${favorites ? ` · 즐겨찾기 ${favorites}명` : ''}${student ? ` · 지금 ${student.name}` : ''}`
 }
 
 function DutyRow() {
   const value = useDutyValue()
   return (
-    <SettingRow id="duty" title="당번" value={value}>
+    <SettingRow id="duty" title="值日" value={value}>
       <DutyEditor />
     </SettingRow>
   )
@@ -992,10 +991,10 @@ function ServerEditor() {
   const { settings, saveSettings } = useApp()
   return (
     <div className="field narrow-field">
-        <label htmlFor="server">이 서버에 출시된 학생만 후보로 비교해요</label>
+        <label htmlFor="server">仅比较在该服务器已实装的学生</label>
         <select id="server" className="select" value={settings.server} onChange={(e) => void saveSettings({ ...settings, server: e.target.value as ServerRegion })}>
-          <option value="global">글로벌 (한국 포함)</option>
-          <option value="jp">일본</option>
+          <option value="global">国际服（含韩服）</option>
+          <option value="jp">日服</option>
         </select>
       </div>
   )
@@ -1004,7 +1003,7 @@ function ServerEditor() {
 function ServerRow() {
   const { settings } = useApp()
   return (
-    <SettingRow id="server" title="인식 대상 서버" value={settings.server === 'jp' ? '일본' : '글로벌 (한국 포함)'}>
+    <SettingRow id="server" title="识别目标服务器" value={settings.server === 'jp' ? '日服' : '国际服（含韩服）'}>
       <ServerEditor />
     </SettingRow>
   )
@@ -1102,17 +1101,17 @@ function OcrGroupsRow() {
 function TipsList() {
   return (
       <ul className="tips">
-        <li>전술 대회 → 대전 이력 → <strong>리포트</strong> 버튼을 눌러 나오는 상세 화면을 캡처해 주세요. 목록 화면에는 편성이 없어요.</li>
-        <li>디스코드 오버레이를 끄고 캡처해 주세요. 초상화나 글자를 가리면 인식이 틀릴 수 있어요.</li>
-        <li>창 모드(16:9, 4:3)와 전체 화면 모두 괜찮아요. 창이 작을수록 글자가 작아지니 가능하면 큰 창에서 찍어 주세요.</li>
-        <li>왼쪽이 항상 캡처한 본인, 오른쪽이 상대예요. 공격·방어는 칼·방패 아이콘으로 판별해요.</li>
+        <li>请在战术对抗赛 → 对战记录 → 点击<strong>报告</strong>按钮后出现的详情画面截图。列表画面中没有编成信息。</li>
+        <li>请关闭 Discord 覆盖层后截图。头像或文字被遮挡可能导致识别错误。</li>
+        <li>窗口模式（16:9、4:3）和全屏都可以。窗口越小文字越小，建议尽量使用较大的窗口。</li>
+        <li>左侧始终是截图者本人，右侧是对手。进攻/防守通过剑/盾图标判断。</li>
       </ul>
   )
 }
 
 function TipsRow() {
   return (
-    <SettingRow id="tips" title="캡처 안내" value="리포트 상세 화면 · 오버레이 끄기 · 16:9·4:3 모두 괜찮아요">
+    <SettingRow id="tips" title="截图说明" value="报告详情画面 · 关闭覆盖层 · 16:9/4:3 均可">
       <TipsList />
     </SettingRow>
   )
@@ -1123,14 +1122,14 @@ function CommunityContent() {
     <>
       <p className="caption">
         {COMMUNITY_URL
-          ? '공지, 질문, 버그 제보는 Discord 서버에서 받아요. 스크린샷을 올릴 때는 상대 닉네임을 가려 주세요.'
-          : '질문이나 버그 제보는 GitHub 저장소를 이용해 주세요. 스크린샷을 올릴 때는 상대 닉네임을 가려 주세요.'}
+          ? '公告、提问和问题反馈请在 Discord 服务器提交。上传截图时请遮挡对手昵称。'
+           : '提问或反馈问题请使用 GitHub 仓库。上传截图时请遮挡对手昵称。'}
       </p>
       <div className="settings-actions">
         {COMMUNITY_URL && (
           <a className="btn btn-secondary" href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer">
             <MessagesSquare size={16} aria-hidden />
-            Discord 서버 참여
+            加入 Discord 服务器
             <ExternalLink size={14} aria-hidden />
           </a>
         )}
@@ -1146,7 +1145,7 @@ function CommunityContent() {
 
 function CommunityRow() {
   return (
-    <SettingRow id="community" title="커뮤니티와 문의" value={COMMUNITY_URL ? 'Discord 서버 · GitHub' : 'GitHub'}>
+    <SettingRow id="community" title="社区与反馈" value={COMMUNITY_URL ? 'Discord 서버 · GitHub' : 'GitHub'}>
       <CommunityContent />
     </SettingRow>
   )
@@ -1155,7 +1154,7 @@ function CommunityRow() {
 function VersionRow({ info }: { info: AppInfo }) {
   return (
     <div className="setting-row static">
-      <span className="setting-name">버전</span>
+      <span className="setting-name">版本</span>
       <span className="setting-value version-value">
         <span className="num">{info.version}</span>
         <BetaBadge />
@@ -1172,26 +1171,26 @@ export function SettingsPage() {
 
   return (
     <div className="page settings-list">
-      <h1 className="visually-hidden">설정</h1>
+      <h1 className="visually-hidden">设置</h1>
 
-      <SettingGroup id="look" title="화면">
+      <SettingGroup id="look" title="界面">
         <ThemeRow web={web} />
         <DutyRow />
       </SettingGroup>
 
-      <SettingGroup id="recognize" title="인식">
+      <SettingGroup id="recognize" title="识别">
         <ServerRow />
         <OcrGroupsRow />
         <NicknameOcrRow />
         <TipsRow />
       </SettingGroup>
 
-      <SettingGroup id="data" title="데이터">
+      <SettingGroup id="data" title="数据">
         {info && (web ? <WebStorage info={info} /> : <ElectronStorage info={info} />)}
         <BackupSection web={web} />
       </SettingGroup>
 
-      <SettingGroup id="about" title="계정 · 정보">
+      <SettingGroup id="about" title="账号 · 信息">
         <CloudSection web={web} />
         <VaultRow />
         <CommunityRow />
@@ -1297,15 +1296,15 @@ function PRow({ icon, title, desc, value, warn = false, onClick }: { icon: React
 }
 type PSheet = 'theme' | 'duty' | 'server' | 'ocr' | 'tips' | 'data' | 'community' | 'account' | 'vault'
 const SHEET_TITLE: Record<PSheet, string> = {
-  vault: '상대 기록 동기화',
-  theme: '테마 · 색상 톤',
-  duty: '당번',
-  server: '인식 대상 서버',
+  vault: '同步对手记录',
+  theme: '主题 · 配色',
+  duty: '值日',
+  server: '识别目标服务器',
   ocr: 'OCR 识别语言',
-  tips: '캡처 안내',
-  data: '저장 공간',
-  community: '커뮤니티와 문의',
-  account: '계정',
+  tips: '截图说明',
+  data: '存储空间',
+  community: '社区与反馈',
+  account: '账号',
 }
 
 /** 휴대폰 설정 (시안 09 C): 자주 쓰는 것 → 화면·인식 → 데이터 → 정보 → 위험 구역 */
@@ -1332,7 +1331,7 @@ function SettingsPhone({ web }: { web: boolean }) {
           { id: 'replace', icon: <CloudDownload size={18} aria-hidden />, title: '서버 기록으로 덮어쓰기', desc: '이 기기에만 있던 기록이 사라져요', onClick: () => c.openPull('replace') },
         ]
       : []),
-    { id: 'restore', icon: <Upload size={18} aria-hidden />, title: '백업에서 복원', desc: '지금 데이터를 백업 파일 내용으로 바꿔요', onClick: b.pick },
+    { id: 'restore', icon: <Upload size={18} aria-hidden />, title: '从备份恢复', desc: '用备份文件内容替换当前数据', onClick: b.pick },
     ...(signedIn && !mismatch
       ? [{ id: 'delete', icon: <Trash2 size={18} aria-hidden />, title: '계정 지우기', desc: '서버의 이 계정 기록 · 되돌릴 수 없음', onClick: () => c.ask('delete'), strong: true }]
       : []),
@@ -1340,11 +1339,11 @@ function SettingsPhone({ web }: { web: boolean }) {
 
   return (
     <div className="page settings-list psettings">
-      <h1 className="visually-hidden">설정</h1>
+      <h1 className="visually-hidden">设置</h1>
 
       <div className="setting-group" role="group" aria-labelledby="grp-often">
         <h2 id="grp-often" className="setting-group-title">
-          자주 쓰는 것
+          常用功能
         </h2>
         <div className="pset-duo">
           {cloudOn && (
@@ -1402,17 +1401,17 @@ function SettingsPhone({ web }: { web: boolean }) {
               <span className="pall-icon" aria-hidden>
                 <Download size={16} />
               </span>
-              백업
+              备份
             </h3>
             <p className={`pset-status ${backupWarn ? 'warn' : 'ok'}`}>
               {backupWarn && <TriangleAlert size={14} aria-hidden />}
               {!backupWarn && days !== null && <Check size={14} aria-hidden />}
-              {days === null ? '아직 안 함' : days === 0 ? '오늘 만듦' : `${days}일 지남`}
+              {days === null ? '尚未备份' : days === 0 ? '今天创建' : `${days} 天前`}
             </p>
-            <p className="caption">{b.lastBackup ? `마지막 ${shortDateTime(b.lastBackup)}` : '기록을 ZIP 파일 하나로'}</p>
+            <p className="caption">{b.lastBackup ? `上次 ${shortDateTime(b.lastBackup)}` : '将所有记录导出为一个 ZIP 文件'}</p>
             <button type="button" className="btn btn-secondary" onClick={() => void b.exportNow()} disabled={!!b.busy}>
               {b.busy === 'export' ? <Spinner /> : <Download size={16} aria-hidden />}
-              백업 만들기
+              创建备份
             </button>
           </section>
         </div>
@@ -1444,20 +1443,20 @@ function SettingsPhone({ web }: { web: boolean }) {
 
       <div className="setting-group" role="group" aria-labelledby="grp-look">
         <h2 id="grp-look" className="setting-group-title">
-          화면 · 인식
+          界面 · 识别
         </h2>
         <div className="setting-list">
-          <PRow icon={<Palette size={18} />} title="테마" value={themeValue(settings.theme, web, true)} onClick={() => setSheet('theme')} />
-          <PRow icon={<UserRound size={18} />} title="당번" value={dutyValue} onClick={() => setSheet('duty')} />
-          <PRow icon={<Globe size={18} />} title="인식 대상 서버" value={settings.server === 'jp' ? '일본' : '글로벌'} onClick={() => setSheet('server')} />
+          <PRow icon={<Palette size={18} />} title="主题" value={themeValue(settings.theme, web, true)} onClick={() => setSheet('theme')} />
+          <PRow icon={<UserRound size={18} />} title="值日" value={dutyValue} onClick={() => setSheet('duty')} />
+          <PRow icon={<Globe size={18} />} title="识别目标服务器" value={settings.server === 'jp' ? '日服' : '国际服'} onClick={() => setSheet('server')} />
           <PRow icon={<Languages size={18} />} title="OCR 识别语言" value={ocrGroupSummary(settings.ocrGroups)} onClick={() => setSheet('ocr')} />
           <label className="pset-row">
             <span className="pset-icon" aria-hidden>
               <Users size={18} />
             </span>
             <span className="pset-row-text">
-              <span className="pset-row-t">가져올 때 상대 찾기</span>
-              <span className="caption">닉네임·프로필로 상대 제안</span>
+              <span className="pset-row-t">导入时识别对手</span>
+              <span className="caption">按昵称·档案推荐对手</span>
             </span>
             <input
               type="checkbox"
@@ -1470,21 +1469,21 @@ function SettingsPhone({ web }: { web: boolean }) {
               }}
             />
           </label>
-          <PRow icon={<Camera size={18} />} title="캡처 안내" value="4가지" onClick={() => setSheet('tips')} />
+          <PRow icon={<Camera size={18} />} title="截图说明" value="4 条" onClick={() => setSheet('tips')} />
         </div>
       </div>
 
       {ws && (
         <div className="setting-group" role="group" aria-labelledby="grp-data">
           <h2 id="grp-data" className="setting-group-title">
-            데이터
+            数据
           </h2>
           <div className="setting-list">
             <PRow
               icon={<Database size={18} />}
-              title="저장 공간"
+              title="存储空间"
               desc={`${bytes(ws.usageBytes)}${ws.quotaBytes ? ` / ${bytes(ws.quotaBytes)}` : ''}`}
-              value={ws.persisted ? '보관 중' : '지울 수 있음'}
+              value={ws.persisted ? '已保留' : '可能被清除'}
               warn={!ws.persisted}
               onClick={() => setSheet('data')}
             />
@@ -1494,17 +1493,17 @@ function SettingsPhone({ web }: { web: boolean }) {
 
       <div className="setting-group" role="group" aria-labelledby="grp-about">
         <h2 id="grp-about" className="setting-group-title">
-          정보
+          信息
         </h2>
         <div className="setting-list">
-          <PRow icon={<MessagesSquare size={18} />} title="커뮤니티와 문의" value={COMMUNITY_URL ? 'Discord · GitHub' : 'GitHub'} onClick={() => setSheet('community')} />
+          <PRow icon={<MessagesSquare size={18} />} title="社区与反馈" value={COMMUNITY_URL ? 'Discord · GitHub' : 'GitHub'} onClick={() => setSheet('community')} />
           {info && (
             <div className="pset-row static">
               <span className="pset-icon" aria-hidden>
                 <Info size={18} />
               </span>
               <span className="pset-row-text">
-                <span className="pset-row-t">버전</span>
+                <span className="pset-row-t">版本</span>
               </span>
               <span className="pset-row-v">
                 <span className="num">{info.version}</span>
@@ -1518,8 +1517,8 @@ function SettingsPhone({ web }: { web: boolean }) {
       <section className="card pdanger" aria-labelledby="pset-danger">
         <h2 id="pset-danger" className="pdanger-head">
           <TriangleAlert size={16} aria-hidden />
-          위험 구역
-          <span className="caption">누르면 먼저 확인해요</span>
+          危险操作
+          <span className="caption">点击后会先确认</span>
         </h2>
         <ul className="pdanger-list">
           {danger.map((d) => (

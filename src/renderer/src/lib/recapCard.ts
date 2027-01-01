@@ -99,7 +99,7 @@ function studentIcon(g: G, img: ImageBitmap | null, x: number, y: number, size: 
   g.restore()
 }
 
-const monthDay = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`
+const monthDay = (d: string) => `${Number(d.slice(5, 7))} 月 ${Number(d.slice(8, 10))} 日`
 const dotDate = (d: string) => `${d.slice(5, 7)}.${d.slice(8, 10)}`
 
 /** 결산 그림을 그린다 (g는 1200×630 좌표. 미리 보기는 배율을 걸고 부른다) */
@@ -125,16 +125,16 @@ export function drawRecap(g: G, v: RecapDraw, font: string) {
   const R = W - 44
   g.font = `700 14px ${font}`
   g.fillStyle = blue
-  g.fillText('샬레 · 전술대항전', L, 62)
+  g.fillText('夏莱 · 战术对抗赛', L, 62)
   g.font = `800 34px ${font}`
   g.fillStyle = ink
   if ('letterSpacing' in g) g.letterSpacing = '-0.7px'
-  g.fillText(fit(g, `활동 보고서 · ${v.season}`, 690), L, 104)
+  g.fillText(fit(g, `活动报告 · ${v.season}`, 690), L, 104)
   if ('letterSpacing' in g) g.letterSpacing = '0px'
   const doc: Array<[string, string]> = [
-    ['보고 기간', v.period],
-    ['서버', v.server],
-    ['작성', 'BA Plana Report'],
+    ['报告期间', v.period],
+    ['服务器', v.server],
+    ['制作', 'BA Plana Report'],
   ]
   g.font = `700 13px ${font}`
   const lw = Math.max(...doc.map(([k]) => g.measureText(k).width)) + 20
@@ -175,18 +175,18 @@ export function drawRecap(g: G, v: RecapDraw, font: string) {
   g.font = `800 14px ${font}`
   icon(g, 'clipboard', L, top - 12, 15, blue)
   g.fillStyle = blue
-  g.fillText('활동 기록 (내 편)', L + 21, top)
+  g.fillText('活动记录（我方）', L + 21, top)
   const small = (text: string) => ({ text, font: `500 14px ${font}`, color: sub, gap: 6 })
   const bold = (text: string, color = ink) => ({ text, font: `700 16px ${font}`, color })
   const rows: Array<[string, (y: number) => void]> = [
-    ['출전', (y) => runs(g, L + 134, y, [bold(`${r.games}판`)])],
-    ['결과', (y) => runs(g, L + 134, y, [bold(`${r.wins}승`, '#15803d'), { ...bold(`${r.losses}패`, '#b91c1c'), gap: 5 }, small(`승률 ${winRate(r)}`)])],
-    ['공격', (y) => runs(g, L + 134, y, [bold(`${r.attack.wins}승 ${r.attack.losses}패`), small(winRate(r.attack))])],
-    ['방어', (y) => runs(g, L + 134, y, [bold(`${r.defense.wins}승 ${r.defense.losses}패`), small(winRate(r.defense))])],
-    ['함께한 학생', (y) => runs(g, L + 134, y, [bold(`${r.students}명`)])],
-    ['가장 바빴던 날', (y) => (r.busiest ? runs(g, L + 134, y, [bold(monthDay(r.busiest.date)), small(`${r.busiest.games}판`)]) : runs(g, L + 134, y, [bold('–')]))],
+    ['出场', (y) => runs(g, L + 134, y, [bold(`${r.games} 场`)])],
+    ['战绩', (y) => runs(g, L + 134, y, [bold(`${r.wins} 胜`, '#15803d'), { ...bold(`${r.losses} 负`, '#b91c1c'), gap: 5 }, small(`胜率 ${winRate(r)}`)])],
+    ['进攻', (y) => runs(g, L + 134, y, [bold(`${r.attack.wins} 胜 ${r.attack.losses} 负`), small(winRate(r.attack))])],
+    ['防守', (y) => runs(g, L + 134, y, [bold(`${r.defense.wins} 胜 ${r.defense.losses} 负`), small(winRate(r.defense))])],
+    ['同行学生', (y) => runs(g, L + 134, y, [bold(`${r.students} 人`)])],
+    ['最活跃的一天', (y) => (r.busiest ? runs(g, L + 134, y, [bold(monthDay(r.busiest.date)), small(`${r.busiest.games} 场`)]) : runs(g, L + 134, y, [bold('–')]))],
     [
-      '최고 딜량',
+      '最高伤害',
       (y) => {
         const t = r.topDamage
         if (!t) return runs(g, L + 134, y, [bold('–')])
@@ -212,7 +212,7 @@ export function drawRecap(g: G, v: RecapDraw, font: string) {
   g.font = `800 14px ${font}`
   icon(g, 'users', RX, top - 12, 15, blue)
   g.fillStyle = blue
-  g.fillText('함께한 학생', RX + 21, top)
+  g.fillText('同行学生', RX + 21, top)
   const most = r.top[0]?.games ?? 1
   const nameW = 100
   const valueW = 128
@@ -248,7 +248,7 @@ export function drawRecap(g: G, v: RecapDraw, font: string) {
     icon(g, 'heart', R - rw - 15, cy - 6, 12, '#be123c', true)
     g.font = `500 14px ${font}`
     g.fillStyle = sub
-    const stat = `${t.games}판 · ${Math.round((t.wins / t.games) * 100)}%`
+    const stat = `${t.games} 场 · ${Math.round((t.wins / t.games) * 100)}%`
     g.fillText(stat, R - rw - 20 - g.measureText(stat).width, cy + 5)
     g.fillStyle = line
     g.fillRect(RX, y0 + 43, RW, 1)
@@ -258,8 +258,8 @@ export function drawRecap(g: G, v: RecapDraw, font: string) {
     g.font = `800 14px ${font}`
     icon(g, 'trophy', RX, y - 12, 15, blue)
     g.fillStyle = blue
-    g.fillText('가장 많이 이긴 편성', RX + 21, y)
-    let x = RX + 21 + g.measureText('가장 많이 이긴 편성').width + 14
+    g.fillText('胜场最多的编成', RX + 21, y)
+    let x = RX + 21 + g.measureText('胜场最多的编成').width + 14
     const { strikers, specials } = parseCompositionKey(r.bestTeam.key)
     const draw = (keys: string[]) => {
       for (const k of keys) {
@@ -274,7 +274,7 @@ export function drawRecap(g: G, v: RecapDraw, font: string) {
     draw(specials)
     g.font = `700 15px ${font}`
     g.fillStyle = ink
-    g.fillText(`${r.bestTeam.wins}승 ${r.bestTeam.losses}패`, x + 10, y)
+    g.fillText(`${r.bestTeam.wins} 胜 ${r.bestTeam.losses} 负`, x + 10, y)
   }
 
   // 당번 의견 (확인 도장)
@@ -319,7 +319,7 @@ export function drawRecap(g: G, v: RecapDraw, font: string) {
     const tx = fx + 76 + 16
     g.font = `800 13px ${font}`
     g.fillStyle = blue
-    g.fillText(`당번 의견 · ${v.duty.name}`, tx, by + 44)
+    g.fillText(`值日台词 · ${v.duty.name}`, tx, by + 44)
     g.font = `650 19px ${font}`
     g.fillStyle = ink
     g.fillText(fit(g, v.duty.line, bw - (tx - bx) - 130), tx, by + 72)
@@ -336,7 +336,7 @@ export function drawRecap(g: G, v: RecapDraw, font: string) {
     g.fillStyle = '#e11d48'
     g.font = `800 15px ${font}`
     g.textAlign = 'center'
-    g.fillText('확인', 0, -3)
+    g.fillText('确认', 0, -3)
     g.fillText(fit(g, v.duty.name, 66), 0, 15)
     g.restore()
   }
@@ -344,7 +344,7 @@ export function drawRecap(g: G, v: RecapDraw, font: string) {
   // 출처 (그림·대사의 권리)
   g.font = `450 12px ${font}`
   g.fillStyle = '#64748b'
-  const credit = 'Blue Archive © NEXON Games · 학생 그림 SchaleDB · BA Plana Report'
+  const credit = 'Blue Archive © NEXON Games · 学生立绘 SchaleDB · BA Plana Report'
   g.fillText(credit, W - 36 - g.measureText(credit).width, H - 18)
 }
 
@@ -378,8 +378,8 @@ export async function recapPng(v: RecapDraw, font: string): Promise<Uint8Array> 
   c.width = RECAP_W
   c.height = RECAP_H
   const g = c.getContext('2d')
-  if (!g) throw new Error('그림을 만들지 못했어요')
+  if (!g) throw new Error('无法生成图片')
   drawRecap(g, v, font)
-  const blob = await new Promise<Blob>((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('그림을 만들지 못했어요'))), 'image/png'))
+  const blob = await new Promise<Blob>((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('无法生成图片'))), 'image/png'))
   return new Uint8Array(await blob.arrayBuffer())
 }

@@ -23,7 +23,7 @@ import { AliasChips } from '../components/AliasChips'
 
 type SquadFilter = 'all' | 'striker' | 'special'
 type OwnedFilter = 'all' | 'owned' | 'missing'
-const SQUAD_LABEL: Record<SquadFilter, string> = { all: '전체', striker: 'STRIKER', special: 'SPECIAL' }
+const SQUAD_LABEL: Record<SquadFilter, string> = { all: '全部', striker: 'STRIKER', special: 'SPECIAL' }
 const schoolOf = (s: RosterStudent) => {
   const school = s.forms?.[0]?.school ?? null
   return school ? label(SCHOOL_LABEL, school) : null
@@ -50,8 +50,8 @@ function AliasEditor({
   return (
     <div className="alias-editor">
       {inherited && student.aliases.length > 0 && (
-        <span className="alias-origin caption" title="관리자가 정해 둔 기본 별칭이에요. 고치면 이 학생은 내 별칭을 써요.">
-          기본
+        <span className="alias-origin caption" title="这是管理员设置的默认别名；修改后会使用你自己的别名。">
+          默认
         </span>
       )}
       <AliasChips id={student.key} name={student.name} aliases={student.aliases} muted={inherited} onSave={onSave} />
@@ -60,11 +60,11 @@ function AliasEditor({
           type="button"
           className="btn btn-ghost btn-sm"
           onClick={() => void onReset()}
-          aria-label={`${student.name} 별칭을 기본값으로 되돌리기`}
-          title={`기본 별칭: ${preset.join(', ')}`}
+          aria-label={`将${student.name}的别名恢复为默认值`}
+          title={`默认别名：${preset.join('、')}`}
         >
           <RotateCcw size={12} aria-hidden />
-          기본값으로
+          恢复默认
         </button>
       )}
     </div>
@@ -135,7 +135,7 @@ export function RosterPage() {
     [roster, owned, used],
   )
   const profile = sel && (
-    <section className="card roster-profile" aria-label="프로필 · 스킬">
+    <section className="card roster-profile" aria-label="档案 · 技能">
       <StudentProfile key={sel.key} student={sel} />
     </section>
   )
@@ -145,23 +145,23 @@ export function RosterPage() {
     <>
       {syncing && progress && progress.total > 0 ? (
         <span className="status-note num" role="status">
-          아이콘 {progress.done}/{progress.total}
+          图标 {progress.done}/{progress.total}
         </span>
       ) : (
         <span
           className="status-note"
           title={
             roster.syncedAt
-              ? `마지막 동기화 ${new Date(roster.syncedAt).toLocaleString('ko-KR')} · 데이터 출처 SchaleDB${roster.source === 'mirror' ? ' (BA Plana Report 미러 경유)' : roster.source === 'schaledb' ? ' (직접)' : ''} · 인식 대상: ${settings.server === 'jp' ? '일본 서버' : '글로벌(한국) 서버'}에 출시된 학생`
+              ? `上次同步 ${new Date(roster.syncedAt).toLocaleString('zh-CN')} · 数据来源 SchaleDB${roster.source === 'mirror' ? '（经由 BA Plana Report 镜像）' : roster.source === 'schaledb' ? '（直连）' : ''} · 识别范围：${settings.server === 'jp' ? '日服' : '国际服（含韩服）'}已实装的学生`
               : undefined
           }
         >
-          {roster.syncedAt ? `${shortDateTime(roster.syncedAt)} 동기화` : '아직 동기화하지 않았어요'}
+          {roster.syncedAt ? `${shortDateTime(roster.syncedAt)} 同步` : '尚未同步'}
         </span>
       )}
       <button type="button" className="btn btn-primary btn-sm" onClick={() => void syncRoster()} disabled={syncing}>
         {syncing ? <Spinner /> : <RefreshCw size={14} aria-hidden />}
-        학생 명부 동기화
+        同步学生名册
       </button>
     </>
   )
@@ -173,7 +173,7 @@ export function RosterPage() {
       checked={used.has(s.key) || !!owned?.has(s.key)}
       disabled={used.has(s.key)}
       onChange={() => toggle(s.key)}
-      aria-label={used.has(s.key) ? `${s.name} 보유 (내 기록에 나옴)` : `${s.name} 보유`}
+      aria-label={used.has(s.key) ? `${s.name} 已拥有（出现在我的记录中）` : `${s.name} 已拥有`}
     />
   )
   /** 기준 이미지 (지우기 버튼과 함께). overlay: 휴대폰은 이미지 위 오른쪽 위에 작은 × */
@@ -182,11 +182,11 @@ export function RosterPage() {
       <ul className="ref-grid">
         {s.refs.map((rel) => (
           <li key={rel}>
-            <img src={dataUrl(rel)} width={64} height={64} alt={`${s.name} 기준 이미지`} />
+            <img src={dataUrl(rel)} width={64} height={64} alt={`${s.name} 基准图像`} />
             <button
               type="button"
               className={overlay ? 'ref-del' : 'btn btn-ghost btn-icon btn-sm danger-text'}
-              aria-label="이 기준 이미지 지우기"
+              aria-label="删除该基准图像"
               onClick={async () => {
                 try {
                   await window.api.removeStudentRef(s.key, rel)
@@ -202,10 +202,10 @@ export function RosterPage() {
         ))}
       </ul>
     ) : (
-      <span className="caption">가져오기에서 이 학생을 직접 고르면 그 초상화가 기준 이미지로 남아요.</span>
+      <span className="caption">在导入页面手动选择该学生后，其头像会保留为基准图像。</span>
     )
   const ownedBox = (s: RosterStudent) => (
-    <label className="owned-hit" title={used.has(s.key) ? '내 기록에 나온 학생이라 보유로 쳐요' : '보유'}>
+    <label className="owned-hit" title={used.has(s.key) ? '出现在我的记录中，视为已拥有' : '已拥有'}>
       {ownedInput(s)}
     </label>
   )
@@ -218,25 +218,25 @@ export function RosterPage() {
       const form = s.forms?.[0] ?? null
       return (
         <div className="page">
-          <h1 className="visually-hidden">학생 명부</h1>
+          <h1 className="visually-hidden">学生名册</h1>
           <div className="pscreen psub">
             <SubHead
-              title="학생 정보"
+              title="学生信息"
               sub={
                 <>
-                  목록 <span className="num">{rows.length}</span>명 중 <span className="num">{phoneIndex + 1}</span>번째
+                  共 <span className="num">{rows.length}</span> 人中的第 <span className="num">{phoneIndex + 1}</span> 位
                 </>
               }
               onBack={() => setPhonePick(null)}
               action={
                 <span className="psub-nav">
-                  <button type="button" className="btn btn-ghost btn-icon" aria-label="이전 학생" disabled={phoneIndex <= 0} onClick={() => setPhonePick(rows[phoneIndex - 1].key)}>
+                  <button type="button" className="btn btn-ghost btn-icon" aria-label="上一名学生" disabled={phoneIndex <= 0} onClick={() => setPhonePick(rows[phoneIndex - 1].key)}>
                     <ChevronUp size={20} aria-hidden />
                   </button>
                   <button
                     type="button"
                     className="btn btn-ghost btn-icon"
-                    aria-label="다음 학생"
+                    aria-label="下一名学生"
                     disabled={phoneIndex >= rows.length - 1}
                     onClick={() => setPhonePick(rows[phoneIndex + 1].key)}
                   >
@@ -256,21 +256,21 @@ export function RosterPage() {
                 {form && (
                   <p className="proster-types">
                     <span className="ptype">
-                      <TypeChip text={`공격 ${label(BULLET_LABEL, form.bullet)}`} tone={form.bullet ? BULLET_TONE[form.bullet] : undefined} />
+                      <TypeChip text={`进攻 ${label(BULLET_LABEL, form.bullet)}`} tone={form.bullet ? BULLET_TONE[form.bullet] : undefined} />
                     </span>
                     <span className="ptype">
-                      <TypeChip text={`방어 ${label(ARMOR_LABEL, form.armor)}`} tone={form.armor ? ARMOR_TONE[form.armor] : undefined} />
+                      <TypeChip text={`防守 ${label(ARMOR_LABEL, form.armor)}`} tone={form.armor ? ARMOR_TONE[form.armor] : undefined} />
                     </span>
                   </p>
                 )}
-                {!s.released.global && <span className="caption">{s.released.jp ? '일본 서버에만 출시' : '아직 출시 전'}</span>}
+                {!s.released.global && <span className="caption">{s.released.jp ? '仅日服实装' : '尚未实装'}</span>}
               </div>
             </section>
             <section className="card">
               <label className="pfilter-line">
                 <span className="pfilter-line-text">
-                  <span className="pfilter-label">보유</span>
-                  <span className="caption">{mine ? '내 기록에 나온 학생이라 보유로 쳐요' : '매치업 찾기 "보유 학생으로 짤 수 있는 덱만"에 써요'}</span>
+                  <span className="pfilter-label">已拥有</span>
+                  <span className="caption">{mine ? '出现在我的记录中，视为已拥有' : '用于编成匹配的“仅显示用已拥有学生能组成的编成”'}</span>
                 </span>
                 <input
                   type="checkbox"
@@ -279,13 +279,13 @@ export function RosterPage() {
                   checked={isOwned(s)}
                   disabled={mine}
                   onChange={() => toggle(s.key)}
-                  aria-label={mine ? `${s.name} 보유 (내 기록에 나옴)` : `${s.name} 보유`}
+                  aria-label={mine ? `${s.name} 已拥有（出现在我的记录中）` : `${s.name} 已拥有`}
                 />
               </label>
               <label className="pfilter-line">
                 <span className="pfilter-line-text">
-                  <span className="pfilter-label">즐겨찾기</span>
-                  <span className="caption">즐겨찾기한 학생이 있으면 당번은 그중에서 서요</span>
+                  <span className="pfilter-label">收藏</span>
+                  <span className="caption">设置了收藏学生时，值日会从收藏学生中抽取</span>
                 </span>
                 <input
                   type="checkbox"
@@ -293,23 +293,23 @@ export function RosterPage() {
                   className="pswitch"
                   checked={!!favorites?.has(s.key)}
                   onChange={() => toggleFavorite(s.key)}
-                  aria-label={`${s.name} 즐겨찾기`}
+                  aria-label={`${s.name} 收藏`}
                 />
               </label>
             </section>
             <section className="proster-sec" aria-labelledby="proster-alias">
               <h3 id="proster-alias">
-                별칭 <span className="caption">학생 찾기에 써요</span>
+                别名 <span className="caption">用于查找学生</span>
               </h3>
               <AliasEditor student={s} preset={aliasPresets?.presets[s.key] ?? []} onSave={(a) => saveAliases(s.key, a)} onReset={() => resetAliases(s.key)} />
             </section>
             <section className="proster-sec" aria-labelledby="proster-refs">
               <h3 id="proster-refs">
-                기준 이미지 <span className="num">{s.refs.length}</span>
+                基准图像 <span className="num">{s.refs.length}</span>
               </h3>
               <div className="proster-refs">
                 {refsOf(s, true)}
-                {s.refs.length > 0 && <span className="caption">가져오기에서 직접 고른 초상화예요. 인식할 때 함께 비교해요.</span>}
+                {s.refs.length > 0 && <span className="caption">这是在导入页面手动选择的头像，识别时会一并比对。</span>}
               </div>
             </section>
             {/* 전투 정보 · 스킬: 요약 한 줄로 접어 두고 누르면 펼친다 */}
@@ -319,19 +319,19 @@ export function RosterPage() {
                   {
                     id: 'info' as const,
                     icon: <Crosshair size={18} aria-hidden />,
-                    title: '전투 정보',
+                    title: '战斗信息',
                     sub: form
                       ? [
                           form.weapon ? `${form.weapon} ${WEAPON_LABEL[form.weapon] ?? ''}`.trim() : null,
-                          form.range ? `사거리 ${form.range}` : null,
-                          form.cover === null ? null : form.cover ? '엄폐 가능' : '엄폐 불가',
-                          '지형 적성',
+                          form.range ? `射程 ${form.range}` : null,
+                          form.cover === null ? null : form.cover ? '可用掩体' : '不可用掩体',
+                          '地形适应性',
                         ]
                           .filter(Boolean)
                           .join(' · ')
-                      : '명부를 동기화하면 보여요',
+                      : '同步名册后显示',
                   },
-                  { id: 'skills' as const, icon: <Zap size={18} aria-hidden />, title: '스킬', sub: 'EX · 기본 · 강화 · 서브' },
+                  { id: 'skills' as const, icon: <Zap size={18} aria-hidden />, title: '技能', sub: 'EX · 普通 · 强化 · 辅助' },
                 ]
               ).map((f) => (
                 <section key={f.id} className="proster-fold">
@@ -359,13 +359,13 @@ export function RosterPage() {
     }
     return (
       <div className="page">
-        <h1 className="visually-hidden">학생 명부</h1>
+        <h1 className="visually-hidden">学生名册</h1>
         <div className="pscreen">
           <div className="input-with-icon">
             <Search size={16} aria-hidden />
-            <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="학생 찾기 · 이름 또는 별칭" aria-label="학생 찾기" />
+            <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="查找学生 · 名字或别名" aria-label="查找学生" />
           </div>
-          <div className="chips-row" role="group" aria-label="거르기">
+          <div className="chips-row" role="group" aria-label="筛选">
             {(Object.keys(SQUAD_LABEL) as SquadFilter[]).map((v) => (
               <button key={v} type="button" className={`chip-btn ${squad === v ? 'active' : ''}`} aria-pressed={squad === v} onClick={() => setSquad(v)}>
                 {SQUAD_LABEL[v]} <span className="num chip-count">{counts[v]}</span>
@@ -378,7 +378,7 @@ export function RosterPage() {
               aria-pressed={ownedFilter === 'owned'}
               onClick={() => setOwnedFilter(ownedFilter === 'owned' ? 'all' : 'owned')}
             >
-              보유 <span className="num chip-count">{counts.owned}</span>
+              已拥有 <span className="num chip-count">{counts.owned}</span>
             </button>
             <button
               type="button"
@@ -386,36 +386,35 @@ export function RosterPage() {
               aria-pressed={ownedFilter === 'missing'}
               onClick={() => setOwnedFilter(ownedFilter === 'missing' ? 'all' : 'missing')}
             >
-              미보유 <span className="num chip-count">{counts.all - counts.owned}</span>
+              未拥有 <span className="num chip-count">{counts.all - counts.owned}</span>
             </button>
           </div>
           <div className="psec-head">
             <h2>
-              학생 <span className="num">{rows.length}</span>
+              学生 <span className="num">{rows.length}</span>
             </h2>
             <span className="caption">
-              보유 <span className="num">{counts.owned}</span>
-              <InfoTip label="보유">
-                줄 끝 칸을 누르면 보유를 켜고 꺼요. 내 기록에서 내 편으로 쓴 학생은 저장할 때 자동으로 보유가 돼요(흐린 체크). 매치업 찾기는 보유 학생으로 짤 수 있는 편성만 골라 볼 수
-                있어요.
+              已拥有 <span className="num">{counts.owned}</span>
+              <InfoTip label="已拥有">
+                点击行末勾选框可切换是否拥有。在我方记录中使用过的学生，保存时会自动标记为已拥有（浅色勾选）。编成匹配中可只显示用已拥有学生能组成的编成。
               </InfoTip>
             </span>
             <span className="proster-sync">
               {syncing && progress && progress.total > 0 ? (
                 <span className="caption num" role="status">
-                  아이콘 {progress.done}/{progress.total}
+                  图标 {progress.done}/{progress.total}
                 </span>
               ) : (
-                <span className="caption">{roster.syncedAt ? shortDateTime(roster.syncedAt) : '동기화 전'}</span>
+                <span className="caption">{roster.syncedAt ? shortDateTime(roster.syncedAt) : '未同步'}</span>
               )}
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => void syncRoster()} disabled={syncing}>
                 {syncing ? <Spinner /> : <RefreshCw size={14} aria-hidden />}
-                동기화
+                同步
               </button>
             </span>
           </div>
           {rows.length ? (
-            <ul className="card prows" id="roster-phone" aria-label="학생 목록">
+            <ul className="card prows" id="roster-phone" aria-label="学生列表">
               {paged.rows.map((s) => (
                 <li key={s.key} className="proster">
                   <button type="button" className="proster-main" onClick={() => setPhonePick(s.key)}>
@@ -423,24 +422,24 @@ export function RosterPage() {
                     <span className="proster-text">
                       <strong>
                         {s.name}
-                        {!s.released.global && <span className="badge badge-neutral">{s.released.jp ? '일본만' : '미출시'}</span>}
+                        {!s.released.global && <span className="badge badge-neutral">{s.released.jp ? '仅日服' : '未实装'}</span>}
                       </strong>
                       <span className="caption">
                         <span className={`slot-name ${s.squad}`}>{s.squad === 'striker' ? 'STRIKER' : 'SPECIAL'}</span>
-                        {used.has(s.key) ? ' · 기록에서 자동 보유' : schoolOf(s) ? ` · ${schoolOf(s)}` : ''}
+                        {used.has(s.key) ? ' · 记录中自动视为拥有' : schoolOf(s) ? ` · ${schoolOf(s)}` : ''}
                       </span>
                     </span>
                   </button>
-                  <label className="proster-own" title={used.has(s.key) ? '내 기록에 나온 학생이라 보유로 쳐요' : '보유'}>
+                  <label className="proster-own" title={used.has(s.key) ? '出现在我的记录中，视为已拥有' : '已拥有'}>
                     {ownedInput(s)}
                   </label>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="caption">조건에 맞는 학생이 없어요.</p>
+            <p className="caption">没有符合条件的学生。</p>
           )}
-          <Pager {...paged} label="학생" targetId="roster-phone" />
+          <Pager {...paged} label="学生" targetId="roster-phone" />
         </div>
       </div>
     )
@@ -448,14 +447,14 @@ export function RosterPage() {
 
   return (
     <div className="page fill">
-      <h1 className="visually-hidden">학생 명부</h1>
+      <h1 className="visually-hidden">学生名册</h1>
       {!roster.students.length ? (
         <>
           <div className="toolbar">
             <div className="toolbar-actions">{syncActions}</div>
           </div>
-          <EmptyState icon={<BookUser size={40} />} title="학생 명부가 비어 있어요">
-            학생 목록과 아이콘(SchaleDB 데이터)을 받아 와야 스크린샷의 초상화를 알아볼 수 있어요. 위의 동기화 버튼을 눌러 주세요.
+          <EmptyState icon={<BookUser size={40} />} title="学生名册为空">
+            需要先获取学生列表和图标（SchaleDB 数据），才能识别截图中的头像。请点击上方的“同步”按钮。
           </EmptyState>
         </>
       ) : (
@@ -463,42 +462,42 @@ export function RosterPage() {
           <div className="toolbar">
             <div className="field toolbar-search">
               <label htmlFor="roster-search" className="visually-hidden">
-                학생 찾기
+                查找学生
               </label>
               <div className="input-with-icon">
                 <Search size={16} aria-hidden />
-                <input id="roster-search" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="학생 찾기 · 이름 또는 별칭" />
+                <input id="roster-search" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="查找学生 · 名字或别名" />
               </div>
             </div>
             <div className="field">
-              <label htmlFor="roster-squad">구분</label>
+              <label htmlFor="roster-squad">类型</label>
               <select id="roster-squad" className="select" value={squad} onChange={(e) => setSquad(e.target.value as SquadFilter)}>
-                <option value="all">전체</option>
+                <option value="all">全部</option>
                 <option value="striker">STRIKER</option>
                 <option value="special">SPECIAL</option>
               </select>
             </div>
             <div className="field">
-              <label htmlFor="roster-owned">보유</label>
+              <label htmlFor="roster-owned">拥有情况</label>
               <select id="roster-owned" className="select" value={ownedFilter} onChange={(e) => setOwnedFilter(e.target.value as OwnedFilter)}>
-                <option value="all">전체</option>
-                <option value="owned">보유</option>
-                <option value="missing">미보유</option>
+                <option value="all">全部</option>
+                <option value="owned">已拥有</option>
+                <option value="missing">未拥有</option>
               </select>
             </div>
             <div className="toolbar-actions">{syncActions}</div>
           </div>
           <div className="md-layout slim">
-            <section className="card md-list" aria-label="학생 목록">
+            <section className="card md-list" aria-label="学生列表">
               <div className="md-list-head">
                 <span className="strong">
-                  학생 <span className="num th-count">{rows.length}</span>
+                  学生 <span className="num th-count">{rows.length}</span>
                 </span>
                 <span className="caption">
-                  보유 <span className="num">{owned?.size ?? 0}</span> · 즐겨찾기 <span className="num">{favorites?.size ?? 0}</span>
-                  <InfoTip label="보유 · 즐겨찾기">
-                    내 기록에서 내 편으로 쓴 학생은 저장할 때 자동으로 보유가 돼요(흐린 체크). 대전 분석의 매치업 찾기는 보유 학생으로 짤 수 있는 편성만 골라 보여 줄 수 있어요.
-                    별을 누른 즐겨찾기 학생이 있으면 당번은 그 학생들 중에서 서요.
+                  已拥有 <span className="num">{owned?.size ?? 0}</span> · 收藏 <span className="num">{favorites?.size ?? 0}</span>
+                  <InfoTip label="已拥有 · 收藏">
+                    在我的记录中作为我方使用过的学生，保存时会自动标记为已拥有（浅色勾选）。“对战分析”的编成匹配可以只显示用已拥有学生能组成的编成。
+                    点击星标收藏学生后，值日会从收藏的学生中抽取。
                   </InfoTip>
                 </span>
               </div>
@@ -510,44 +509,44 @@ export function RosterPage() {
                         <StudentIcon student={s} size={32} />
                         <span className="student-chip-name">{s.name}</span>
                       </span>
-                      {!s.released.global && <span className="badge badge-neutral">{s.released.jp ? '일본만' : '미출시'}</span>}
+                      {!s.released.global && <span className="badge badge-neutral">{s.released.jp ? '仅日服' : '未实装'}</span>}
                     </button>
                     <FavoriteStar student={s} on={!!favorites?.has(s.key)} onToggle={() => toggleFavorite(s.key)} />
                     {ownedBox(s)}
                   </li>
                 ))}
               </ul>
-              {!rows.length && <p className="caption md-empty">조건에 맞는 학생이 없어요.</p>}
+              {!rows.length && <p className="caption md-empty">没有符合条件的学生。</p>}
             </section>
             {sel && (
-              <div id="roster-detail" className="md-detail roster-detail" aria-label={`${sel.name} 사전`}>
+              <div id="roster-detail" className="md-detail roster-detail" aria-label={`${sel.name} 图鉴`}>
                 {wide && profile}
-                <section className="card roster-manage" aria-label="보유 · 별칭 · 기준 이미지">
+                <section className="card roster-manage" aria-label="已拥有 · 别名 · 基准图像">
                   <div className="roster-manage-head">
                     <span className="roster-manage-marks">
-                      <label className="check" title={used.has(sel.key) ? '내 기록에 나온 학생이라 보유로 쳐요' : undefined}>
+                      <label className="check" title={used.has(sel.key) ? '出现在我的记录中，视为已拥有' : undefined}>
                         {ownedInput(sel)}
-                        보유{used.has(sel.key) && <span className="caption"> (내 기록에 나옴)</span>}
+                        已拥有{used.has(sel.key) && <span className="caption">（出现在我的记录中）</span>}
                       </label>
-                      <label className="check" title="즐겨찾기한 학생이 있으면 당번은 그중에서 서요">
+                      <label className="check" title="设置了收藏学生时，值日会从收藏学生中抽取">
                         <input type="checkbox" checked={!!favorites?.has(sel.key)} onChange={() => toggleFavorite(sel.key)} />
-                        즐겨찾기
+                        收藏
                       </label>
                     </span>
                     <span className="caption">
-                      {sel.squad === 'striker' ? 'STRIKER' : 'SPECIAL'} · {sel.released.global ? '글로벌 출시' : sel.released.jp ? '일본만 출시' : '미출시'}
-                      {sel.ids.length > 1 && <> · {sel.ids.length}개 형태를 하나로 합침</>}
+                      {sel.squad === 'striker' ? 'STRIKER' : 'SPECIAL'} · {sel.released.global ? '国际服已实装' : sel.released.jp ? '仅日服实装' : '未实装'}
+                      {sel.ids.length > 1 && <> · 已合并 {sel.ids.length} 种形态</>}
                     </span>
                   </div>
                   <ProfileSummary student={sel} />
                   <div className="stack-tight">
-                    <h3>별칭</h3>
+                    <h3>别名</h3>
                     <AliasEditor student={sel} preset={aliasPresets?.presets[sel.key] ?? []} onSave={(a) => saveAliases(sel.key, a)} onReset={() => resetAliases(sel.key)} />
-                    <span className="caption">별칭은 학생 찾기에만 써요.</span>
+                    <span className="caption">别名仅用于查找学生。</span>
                   </div>
                   <div className="stack-tight">
                     <h3>
-                      기준 이미지 <span className="num th-count">{sel.refs.length}</span>
+                      基准图像 <span className="num th-count">{sel.refs.length}</span>
                     </h3>
                     {refsOf(sel)}
                   </div>

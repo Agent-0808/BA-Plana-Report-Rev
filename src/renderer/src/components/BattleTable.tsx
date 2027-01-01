@@ -62,11 +62,11 @@ export function OpponentCell({ battle }: { battle: BattleRecord }) {
     return (
       <span className="opponent-tag muted">
         <UserRound size={12} aria-hidden />
-        익명 · 뺌
+        匿名 · 已排除
       </span>
     )
   return (
-    <span className="caption" aria-label="상대를 정하지 않음">
+    <span className="caption" aria-label="未指定对手">
       –
     </span>
   )
@@ -117,10 +117,10 @@ export function useBattleActions() {
       // 학생을 바꾼 칸의 기준 이미지가 철회됐을 수 있으니 명부(인식 후보)도 다시 읽는다
       await Promise.all([refreshData(), refreshRoster()])
       setEditing(null)
-      notify('기록을 고쳤어요.', 'success')
+      notify('记录已修改。', 'success')
     } catch (e) {
       // 대화상자가 토스트를 가리므로 오류는 대화상자 안에 보여 준다
-      setEditError(`고치지 못했어요: ${(e as Error).message}`)
+      setEditError(`修改失败：${(e as Error).message}`)
     } finally {
       setEditSaving(false)
     }
@@ -130,32 +130,32 @@ export function useBattleActions() {
     try {
       await window.api.deleteBattle(b.id)
       await Promise.all([refreshData(), refreshRoster()])
-      notify('기록을 삭제했어요.', 'success')
+      notify('记录已删除。', 'success')
     } catch (e) {
-      notify(`삭제하지 못했어요: ${(e as Error).message}`, 'error')
+      notify(`删除失败：${(e as Error).message}`, 'error')
     }
   }
 
   const dialogs = (
     <>
-      <Dialog open={!!viewing} title="전투 리포트 원본" wide onClose={() => setViewing(null)}>
-        {viewing?.image && <img className="full-image" src={dataUrl(viewing.image)} alt="저장된 전투 리포트" />}
+      <Dialog open={!!viewing} title="战斗报告原图" wide onClose={() => setViewing(null)}>
+        {viewing?.image && <img className="full-image" src={dataUrl(viewing.image)} alt="已保存的战斗报告" />}
       </Dialog>
 
       <Dialog
         open={!!editing}
-        title="기록 수정"
+        title="修改记录"
         wide
         busy={editSaving}
         onClose={() => setEditing(null)}
         footer={
           <>
             <button type="button" className="btn btn-secondary" onClick={() => setEditing(null)} disabled={editSaving}>
-              취소
+              取消
             </button>
             <button type="button" className="btn btn-primary" onClick={() => void saveEdit()} disabled={editSaving}>
               {editSaving ? <Spinner /> : <Save size={16} aria-hidden />}
-              저장
+              保存
             </button>
           </>
         }
@@ -169,7 +169,7 @@ export function useBattleActions() {
               </p>
             )}
             <div className="field narrow-field">
-              <label htmlFor="edit-season">시즌</label>
+              <label htmlFor="edit-season">赛季</label>
               <select
                 id="edit-season"
                 className="select"
@@ -186,7 +186,7 @@ export function useBattleActions() {
               </select>
             </div>
             <div className="field narrow-field">
-              <label htmlFor="edit-played-at">전투 시각</label>
+              <label htmlFor="edit-played-at">战斗时间</label>
               <input
                 id="edit-played-at"
                 className="input"
@@ -195,7 +195,7 @@ export function useBattleActions() {
                 disabled={editSaving}
                 onChange={(e) => setEditing({ ...editing, playedAt: e.target.value })}
               />
-              <p className="caption">비워 두면 가져온 시각({shortDateTime(editing.record.createdAt)})으로 정렬해요.</p>
+              <p className="caption">留空则按导入时间（{shortDateTime(editing.record.createdAt)}）排序。</p>
             </div>
             <BattleEditor
               draft={editing.draft}
@@ -215,10 +215,10 @@ export function useBattleActions() {
 
       <ConfirmDialog
         open={!!deleting}
-        title="기록 삭제"
+        title="删除记录"
         danger
-        confirmLabel="삭제"
-        message="이 전투 기록을 삭제할까요? 되돌릴 수 없어요."
+        confirmLabel="删除"
+        message="要删除这条战斗记录吗？此操作无法撤销。"
         onConfirm={() => deleting && void remove(deleting)}
         onClose={() => setDeleting(null)}
       />
@@ -231,10 +231,10 @@ export function BattleTable({
   rows,
   renderOpponent,
   extraActions,
-  label = '전투 기록',
+  label = '战斗记录',
   portrait = 32,
   showOpponent = true,
-  firstHeader = '시각',
+  firstHeader = '时间',
   pageKey = null,
   resetKey = '',
   scrollRef,
@@ -272,19 +272,19 @@ export function BattleTable({
               <th>{firstHeader}</th>
               {showOpponent && (
                 <th>
-                  상대
-                  <InfoTip label="상대">
-                    <p>상대 이름은 내가 직접 붙인 이름이에요. 이 기기에만 저장하고 서버로 보내지 않아요.</p>
-                    <p>&quot;익명 · 뺌&quot;은 익명이라 상대 분석에서 뺀 전투예요. 편성·승패는 통계에 그대로 써요.</p>
+                  对手
+                  <InfoTip label="对手">
+                    <p>对手名称是你自己设置的，仅保存在本机，不会发送到服务器。</p>
+                    <p>&quot;匿名 · 已排除&quot;表示因对手匿名而从对手分析中排除的战斗；编成与胜负仍计入统计。</p>
                   </InfoTip>
                 </th>
               )}
-              <th className="bt-mine-head">내 편성</th>
+              <th className="bt-mine-head">我方编成</th>
               {/* 게임 리포트처럼 두 편성이 가운데 VS를 보고 마주 선다 (넓은 표에서만, 장식이라 화면 읽기에서는 뺀다) */}
               <th className="bt-vs" aria-hidden="true" />
-              <th>상대 편성</th>
+              <th>对手编成</th>
               <th>
-                <span className="visually-hidden">작업</span>
+                <span className="visually-hidden">操作</span>
               </th>
             </tr>
           </thead>
@@ -292,31 +292,31 @@ export function BattleTable({
             {paged.rows.map((b) => (
               <tr key={b.id} className="battle-item" data-battle={b.id}>
                 <td className="bt-time">
-                  <span className="num bt-when" title={b.playedAt ? '전투 시각' : '전투 시각을 몰라 가져온 시각을 보여 줘요'}>
+                  <span className="num bt-when" title={b.playedAt ? '战斗时间' : '不知道战斗时间，显示导入时间'}>
                     {shortDateTime(battleTime(b))}
                   </span>
-                  {(!b.playedAt || b.playedAtSource === 'file') && <span className="time-source">{!b.playedAt ? '가져온 시각' : '파일 시각'}</span>}
+                  {(!b.playedAt || b.playedAtSource === 'file') && <span className="time-source">{!b.playedAt ? '导入时间' : '文件时间'}</span>}
                 </td>
                 {showOpponent && <td className="bt-opp">{renderOpponent ? renderOpponent(b) : <OpponentCell battle={b} />}</td>}
                 <td className="bt-mine">
-                  <SideSummary side={b.left} label="나" portrait={portrait} />
+                  <SideSummary side={b.left} label="我方" portrait={portrait} />
                 </td>
                 <td className="bt-vs" aria-hidden="true">
                   <span>VS</span>
                 </td>
                 <td className="bt-theirs">
-                  <SideSummary side={b.right} label="상대" portrait={portrait} />
+                  <SideSummary side={b.right} label="对手" portrait={portrait} />
                 </td>
                 <td className="bt-actions">
                   <div className="battle-actions">
                     {extraActions?.(b)}
-                    <button type="button" className="btn btn-ghost btn-icon" aria-label="원본 보기" title="원본 보기" disabled={!b.image} onClick={() => actions.view(b)}>
+                    <button type="button" className="btn btn-ghost btn-icon" aria-label="查看原图" title="查看原图" disabled={!b.image} onClick={() => actions.view(b)}>
                       <Eye size={16} aria-hidden />
                     </button>
-                    <button type="button" className="btn btn-ghost btn-icon" aria-label="수정" title="수정" onClick={() => actions.edit(b)}>
+                    <button type="button" className="btn btn-ghost btn-icon" aria-label="编辑" title="编辑" onClick={() => actions.edit(b)}>
                       <Pencil size={16} aria-hidden />
                     </button>
-                    <button type="button" className="btn btn-ghost btn-icon danger-text" aria-label="삭제" title="삭제" onClick={() => actions.askDelete(b)}>
+                    <button type="button" className="btn btn-ghost btn-icon danger-text" aria-label="删除" title="删除" onClick={() => actions.askDelete(b)}>
                       <Trash2 size={16} aria-hidden />
                     </button>
                   </div>

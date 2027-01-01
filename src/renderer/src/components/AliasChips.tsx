@@ -50,7 +50,7 @@ export function AliasChips({
           <button
             type="button"
             className="alias-remove"
-            aria-label={`별칭 ${a} 지우기`}
+            aria-label={`删除别名 ${a}`}
             disabled={saving}
             onClick={() => void save(aliases.filter((x) => x !== a))}
           >
@@ -61,7 +61,7 @@ export function AliasChips({
       {adding ? (
         <>
           <label className="visually-hidden" htmlFor={`alias-${id}`}>
-            {name} 새 별칭
+            {name} 新别名
           </label>
           <input
             id={`alias-${id}`}
@@ -81,9 +81,9 @@ export function AliasChips({
           />
         </>
       ) : (
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAdding(true)} aria-label={`${name} 별칭 추가`} disabled={saving}>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAdding(true)} aria-label={`为${name}添加别名`} disabled={saving}>
           <Plus size={12} aria-hidden />
-          별칭
+          别名
         </button>
       )}
     </>

@@ -14,7 +14,7 @@
   --radius-lg: 12px;
 
   --sidebar-width: 208px;
-  --font-sans: 'Pretendard Variable', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  --font-sans: 'Pretendard Variable', Pretendard, 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Noto Sans CJK SC', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
   /* 움직임 (MASTER Motion): 빠르게 들어오고 부드럽게 멈춘다. 들어올 때 ease-in을 쓰지 않는다 */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --transition: 150ms var(--ease-out);

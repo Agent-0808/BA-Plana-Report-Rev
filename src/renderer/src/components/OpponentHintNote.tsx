@@ -53,32 +53,32 @@ export function OpponentHintNote({
     <>
       <p className="caption opponent-hint" role="status">
         {hint.kind === 'reading' ? (
-          '상대 닉네임을 읽는 중이에요…'
+          '正在识别对手昵称…'
         ) : (
           <>
             {hint.auto ? (
               <span>
-                <span className="badge badge-win">자동 선택</span> 닉네임과 프로필이 <strong>{hint.auto}</strong>와 맞아 골라 두었어요.
-                {!hint.read && ' 다르면 바꿔 주세요.'}
+                <span className="badge badge-win">自动选择</span> 昵称与档案匹配 <strong>{hint.auto}</strong>，已为您选好。
+                {!hint.read && ' 如有不符请修改。'}
               </span>
             ) : (
               <span>{hint.reason}:</span>
             )}
             {hint.picks.map((p) => (
               <button key={p.id} type="button" className="btn btn-secondary btn-sm" onClick={() => onChange(p.id)} disabled={off}>
-                {p.name}로 고르기
+                选择「{p.name}」
               </button>
             ))}
             {hint.read &&
               (hint.read.taken || hint.read.confirm ? (
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => onPrefill(hint.read!.name)} disabled={off}>
                   <UserPlus size={14} aria-hidden />
-                  {hint.read.taken ? '다른 사람이면 새 상대로' : '이름 확인하고 새 상대로'}
+                  {hint.read.taken ? '如果是其他人，作为新对手' : '确认名称并作为新对手'}
                 </button>
               ) : (
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => void create(hint.read!.name)} disabled={off}>
                   <UserPlus size={14} aria-hidden />
-                  새 상대 "{hint.read.name}"로 고르기
+                  选择新对手「{hint.read.name}」
                 </button>
               ))}
           </>

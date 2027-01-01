@@ -60,23 +60,23 @@ function SeasonDialogs({
     <>
       <Dialog
         open={nameDlg !== null}
-        title={nameDlg?.mode === 'rename' ? '시즌 이름 바꾸기' : '새 시즌 만들기'}
+        title={nameDlg?.mode === 'rename' ? '重命名赛季' : '新建赛季'}
         onClose={onCloseName}
         busy={busy}
         footer={
           <>
             <button type="button" className="btn btn-secondary" onClick={onCloseName} disabled={busy}>
-              취소
+              取消
             </button>
             <button type="button" className="btn btn-primary" onClick={() => void submitName()} disabled={busy || !valid}>
-              {busy ? <Spinner /> : nameDlg?.mode === 'rename' ? '바꾸기' : '만들기'}
+              {busy ? <Spinner /> : nameDlg?.mode === 'rename' ? '重命名' : '创建'}
             </button>
           </>
         }
       >
         <div className="dialog-stack">
           <div className="field">
-            <label htmlFor="season-name-input">시즌 이름</label>
+            <label htmlFor="season-name-input">赛季名称</label>
             <input
               id="season-name-input"
               className="input"
@@ -84,7 +84,7 @@ function SeasonDialogs({
               maxLength={40}
               autoFocus
               disabled={busy}
-              placeholder="예: 第 3 赛季"
+              placeholder="例如：第 3 赛季"
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
@@ -93,23 +93,23 @@ function SeasonDialogs({
                 }
               }}
             />
-            <p className="caption">40자까지 쓸 수 있어요.</p>
+            <p className="caption">最多可输入 40 个字符。</p>
           </div>
         </div>
       </Dialog>
       {active && <MoveDialog open={moving} from={active} onClose={onCloseMove} />}
       <ConfirmDialog
         open={confirmDelete && !!active && seasons.length > 1}
-        title="시즌 삭제"
+        title="删除赛季"
         danger
-        confirmLabel="삭제"
+        confirmLabel="删除"
         message={
           active ? (
             <>
               <p>
-                <strong>{active.name}</strong>의 기록 <strong className="num">{active.count}</strong>건을 함께 삭제할까요? 되돌릴 수 없어요.
+                要连同《<strong>{active.name}</strong>》的 <strong className="num">{active.count}</strong> 条记录一起删除吗？此操作无法撤销。
               </p>
-              {active.count > 0 && seasons.length > 1 && <p className="caption">기록을 남기려면 삭제 대신 옮기기로 다른 시즌에 옮겨 주세요.</p>}
+              {active.count > 0 && seasons.length > 1 && <p className="caption">如果想保留记录，请改用“迁移”把它们移到其他赛季。</p>}
             </>
           ) : null
         }
@@ -146,7 +146,7 @@ export function SeasonTabs() {
   return (
     <div className="season-bar">
       {seasons.length ? (
-        <div className="season-tabs" role="tablist" aria-label="시즌">
+        <div className="season-tabs" role="tablist" aria-label="赛季">
           {seasons.map((x, i) => (
             <div key={x.id} className="season-tab-wrap">
               <button
@@ -169,7 +169,7 @@ export function SeasonTabs() {
         </div>
       ) : (
         <p className="season-empty caption" role="status">
-          시즌이 아직 없어요. 새 시즌을 만들어 주세요.
+          还没有赛季，请先新建一个赛季。
         </p>
       )}
       <div className="season-actions">
@@ -177,18 +177,18 @@ export function SeasonTabs() {
           type="button"
           className="btn btn-secondary btn-sm"
           onClick={() => s.setNameDlg({ mode: 'create', initial: `赛季 ${seasons.length + 1}` })}
-          title="새 시즌 만들기"
+          title="新建赛季"
         >
           <Plus size={14} aria-hidden />
-          <span className="label-long">새 시즌</span>
+          <span className="label-long">新建赛季</span>
         </button>
         {active && (
           <>
             <button
               type="button"
               className="btn btn-ghost btn-icon btn-sm"
-              aria-label={`${active.name} 이름 바꾸기`}
-              title="시즌 이름 바꾸기"
+              aria-label={`${active.name} 重命名`}
+              title="重命名赛季"
               onClick={() => s.setNameDlg({ mode: 'rename', initial: active.name })}
             >
               <Pencil size={15} aria-hidden />
@@ -196,8 +196,8 @@ export function SeasonTabs() {
             <button
               type="button"
               className="btn btn-ghost btn-icon btn-sm"
-              aria-label={`${active.name} 기록을 다른 시즌으로 옮기기`}
-              title={seasons.length > 1 ? '기록을 다른 시즌으로 옮기기' : '옮길 다른 시즌이 없어요'}
+              aria-label={`${active.name} 的记录迁移到其他赛季`}
+              title={seasons.length > 1 ? '将记录迁移到其他赛季' : '没有其他赛季可迁移'}
               onClick={() => s.setMoving(true)}
               disabled={seasons.length <= 1 || active.count === 0}
             >
@@ -206,8 +206,8 @@ export function SeasonTabs() {
             <button
               type="button"
               className="btn btn-ghost btn-icon btn-sm danger-text"
-              aria-label={`${active.name} 삭제`}
-              title={seasons.length > 1 ? '시즌 삭제' : '마지막 시즌은 삭제할 수 없어요. 새 시즌을 먼저 만들어 주세요.'}
+              aria-label={`${active.name} 删除`}
+              title={seasons.length > 1 ? '删除赛季' : '最后一个赛季不能删除，请先新建赛季。'}
               onClick={() => s.setConfirmDelete(true)}
               disabled={seasons.length <= 1}
             >
@@ -216,9 +216,9 @@ export function SeasonTabs() {
           </>
         )}
         {active && active.count > 0 && (
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => openRecap(active.id)} title="이 시즌의 결산">
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => openRecap(active.id)} title="本赛季回顾">
             <Trophy size={14} aria-hidden />
-            결산
+            回顾
           </button>
         )}
       </div>
@@ -240,13 +240,13 @@ export function OfficialSeasonPicker() {
   const { seasons, setActiveSeasonId } = useApp()
   if (!seasons.length) return null
   return (
-    <ul className="card season-choices" aria-label="시즌">
+    <ul className="card season-choices" aria-label="赛季">
       {seasons.map((s) => (
         <li key={s.id}>
           <button type="button" className="season-choice" onClick={() => setActiveSeasonId(s.id)}>
             <span className="season-choice-name">{s.name}</span>
             <span className="caption">
-              내 기록 <span className="num">{s.count}</span>판
+              我的记录 <span className="num">{s.count}</span> 场
             </span>
             <ChevronRight size={18} aria-hidden className="season-choice-check" />
           </button>
@@ -266,11 +266,11 @@ export function SeasonSheet({ open, onClose }: { open: boolean; onClose: () => v
   const active = seasons.find((x) => x.id === activeSeasonId) ?? null
   return (
     <>
-      <Dialog open={open} title="시즌" onClose={onClose}>
+      <Dialog open={open} title="赛季" onClose={onClose}>
         <div className="season-sheet">
-          <p className="caption">기록을 저장하고 통계를 볼 시즌이에요.</p>
+          <p className="caption">保存记录、查看统计所使用的赛季。</p>
           {seasons.length > 0 && (
-            <section className="season-sheet-group" aria-label="시즌">
+            <section className="season-sheet-group" aria-label="赛季">
               <ul className="season-choices">
                 {seasons.map((x) => (
                   <li key={x.id}>
@@ -285,7 +285,7 @@ export function SeasonSheet({ open, onClose }: { open: boolean; onClose: () => v
                     >
                       <span className="season-choice-name">{x.name}</span>
                       <span className="caption">
-                        <span className="num">{x.count}</span>판
+                        <span className="num">{x.count}</span> 场
                       </span>
                       {x.id === activeSeasonId && <Check size={18} aria-hidden className="season-choice-check" />}
                     </button>
@@ -296,7 +296,7 @@ export function SeasonSheet({ open, onClose }: { open: boolean; onClose: () => v
           )}
           {!seasons.length && (
             <p className="caption" role="status">
-              시즌이 아직 없어요. 새 시즌을 만들어 주세요.
+              还没有赛季，请先新建一个赛季。
             </p>
           )}
           <div className="season-sheet-actions">
@@ -309,7 +309,7 @@ export function SeasonSheet({ open, onClose }: { open: boolean; onClose: () => v
               }}
             >
               <Plus size={16} aria-hidden />
-              새 시즌 만들기
+              新建赛季
             </button>
             {active && active.count > 0 && (
               <button
@@ -321,7 +321,7 @@ export function SeasonSheet({ open, onClose }: { open: boolean; onClose: () => v
                 }}
               >
                 <Trophy size={16} aria-hidden />
-                {active.name} 결산
+                {active.name} 回顾
               </button>
             )}
             {active && (
@@ -335,11 +335,11 @@ export function SeasonSheet({ open, onClose }: { open: boolean; onClose: () => v
                   }}
                 >
                   <Pencil size={16} aria-hidden />
-                  {active.name} 이름 바꾸기
+                  {active.name} 重命名
                 </button>
                 <button type="button" className="btn btn-secondary" onClick={() => { onClose(); s.setMoving(true) }} disabled={seasons.length <= 1 || active.count === 0}>
                   <ArrowRightLeft size={16} aria-hidden />
-                  {active.name} 기록을 다른 시즌으로 옮기기
+                  {active.name} 记录迁移到其他赛季
                 </button>
                 <button
                   type="button"
@@ -351,7 +351,7 @@ export function SeasonSheet({ open, onClose }: { open: boolean; onClose: () => v
                   disabled={seasons.length <= 1}
                 >
                   <Trash2 size={16} aria-hidden />
-                  {active.name} 삭제
+                  {active.name} 删除
                 </button>
               </>
             )}
@@ -391,7 +391,7 @@ function MoveDialog({ open, from, onClose }: { open: boolean; from: SeasonView; 
       const n = await window.api.moveSeasonBattles(from.id, to.id)
       await refreshData()
       setActiveSeasonId(to.id)
-      notify(`${n}건을 ${to.name}(으)로 옮겼어요.`, 'success')
+      notify(`已将 ${n} 条记录迁移到《${to.name}》。`, 'success')
       close()
     } catch (e) {
       notify((e as Error).message, 'error')
@@ -403,36 +403,36 @@ function MoveDialog({ open, from, onClose }: { open: boolean; from: SeasonView; 
   return (
     <Dialog
       open={open}
-      title="기록을 다른 시즌으로 옮기기"
+      title="将记录迁移到其他赛季"
       onClose={close}
       busy={busy}
       footer={
         <>
           <button type="button" className="btn btn-secondary" onClick={close} disabled={busy}>
-            취소
+            取消
           </button>
           <button type="button" className="btn btn-primary" onClick={() => void move()} disabled={busy || !target}>
             {busy ? <Spinner /> : <ArrowRightLeft size={16} aria-hidden />}
-            옮기기
+            迁移
           </button>
         </>
       }
     >
       <div className="dialog-stack">
         <p>
-          <strong>{from.name}</strong>의 기록 <strong className="num">{from.count}</strong>건을 모두 이 시즌으로 옮겨요.
+                          将《<strong>{from.name}</strong>》的全部 <strong className="num">{from.count}</strong> 条记录迁移到下面的赛季。
         </p>
         <div className="field">
-          <label htmlFor="move-target">옮길 시즌</label>
+          <label htmlFor="move-target">目标赛季</label>
           <select id="move-target" className="select" value={target} onChange={(e) => setPicked(e.target.value)} disabled={busy}>
             {targets.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name} ({s.count}판)
+                {s.name}（{s.count} 场）
               </option>
             ))}
           </select>
         </div>
-        <p className="caption">일부만 다른 시즌으로 옮기려면, 옮긴 뒤 대전 분석의 전투 기록에서 하나씩 시즌을 바꿀 수 있어요.</p>
+        <p className="caption">如果只想迁移部分记录，可以在迁移后到“对战分析”的战斗记录中逐条修改所属赛季。</p>
       </div>
     </Dialog>
   )

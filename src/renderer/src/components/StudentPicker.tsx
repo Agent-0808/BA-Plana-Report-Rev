@@ -1,5 +1,5 @@
 // 학생 고르기 대화상자. 이격 확인이 필요하면 같은 학생의 이격을 맨 위에 보여 준다.
-// 휴대폰(시안 01 A ③): 아래 시트 — 스크린샷 조각 → 지금 학생 · 이름 글자 비교, 찾기, 후보 4열 격자(고른 학생은 체크), 머리에 "빈칸으로".
+// 휴대폰(시안 01 A ③): 아래 시트 — 스크린샷 조각 → 지금 학생 · 이름 글자 비교, 찾기, 후보 4열 격자(고른 학생은 체크), 머리에 "设为空位".
 
 import { useMemo, useState } from 'react'
 import { ArrowRight, Check, Search, TriangleAlert } from 'lucide-react'
@@ -102,7 +102,7 @@ export function StudentPicker({
         }}
         headerAction={
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => pick(null)}>
-            빈칸으로
+            设为空位
           </button>
         }
       >
@@ -111,23 +111,23 @@ export function StudentPicker({
             <div className="ppicker-cmp">
               {request.crop && (
                 <figure>
-                  <PanelCrop src={request.crop.src} rect={request.crop.rect} size={64} alt="스크린샷의 초상화" />
-                  <figcaption>스크린샷</figcaption>
+                  <PanelCrop src={request.crop.src} rect={request.crop.rect} size={64} alt="截图中的头像" />
+                  <figcaption>截图</figcaption>
                 </figure>
               )}
               <ArrowRight size={18} aria-hidden className="muted" />
               <figure>
                 <StudentIcon student={current} size={64} />
-                <figcaption>지금</figcaption>
+                <figcaption>当前</figcaption>
               </figure>
               <div className="ppicker-ocr">
                 {request.ocrText ? (
                   <>
-                    <span className="caption">이름 글자</span>
+                    <span className="caption">名字文字</span>
                     <b>{request.ocrText}</b>
                   </>
                 ) : (
-                  <b>{current?.name ?? '빈칸'}</b>
+                  <b>{current?.name ?? '空位'}</b>
                 )}
                 {request.warn && (
                   <span className="badge badge-warning">
@@ -139,21 +139,21 @@ export function StudentPicker({
             </div>
             <div className="input-with-icon psearch">
               <Search size={16} aria-hidden />
-              <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름이나 별칭 · 예: 호시노, 수영복" aria-label="이름이나 별칭으로 찾기" />
+              <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="名字或别名 · 例如：星野、泳装" aria-label="按名字或别名查找" />
             </div>
             {!query && suggestions.length > 0 && (
               <section className="ppicker-group" aria-label={request.suggestionLabel}>
                 <h3>
-                  {request.suggestionLabel} <span className="caption">스크린샷과 같은 얼굴을 골라 주세요</span>
+                  {request.suggestionLabel} <span className="caption">请选择与截图相同的头像</span>
                 </h3>
                 {tiles(suggestions)}
               </section>
             )}
-            <section className="ppicker-group" aria-label={`${request.squad === 'striker' ? 'STRIKER' : 'SPECIAL'} 전체`}>
+            <section className="ppicker-group" aria-label={`全部 ${request.squad === 'striker' ? 'STRIKER' : 'SPECIAL'}`}>
               <h3>
-                {request.squad === 'striker' ? 'STRIKER' : 'SPECIAL'} 전체 <span className="caption num">{filtered.length}</span>
+                全部 {request.squad === 'striker' ? 'STRIKER' : 'SPECIAL'} <span className="caption num">{filtered.length}</span>
               </h3>
-              {filtered.length ? tiles(filtered) : <p className="caption">찾는 학생이 없어요.</p>}
+              {filtered.length ? tiles(filtered) : <p className="caption">没有找到学生。</p>}
             </section>
           </div>
         )}
@@ -172,7 +172,7 @@ export function StudentPicker({
       }}
       footer={
         <button type="button" className="btn btn-secondary" onClick={() => pick(null)}>
-          빈칸으로 두기
+          留为空位
         </button>
       }
     >
@@ -181,12 +181,12 @@ export function StudentPicker({
           <div className="picker-head">
             {request.crop && (
               <figure className="picker-crop">
-                <PanelCrop src={request.crop.src} rect={request.crop.rect} size={72} alt="스크린샷의 초상화" />
-                <figcaption className="caption">스크린샷</figcaption>
+                <PanelCrop src={request.crop.src} rect={request.crop.rect} size={72} alt="截图中的头像" />
+                <figcaption className="caption">截图</figcaption>
               </figure>
             )}
             <div className="picker-search field">
-              <label htmlFor="picker-search">이름이나 별칭으로 찾기</label>
+              <label htmlFor="picker-search">按名字或别名查找</label>
               <div className="input-with-icon">
                 <Search size={16} aria-hidden />
                 <input
@@ -195,10 +195,10 @@ export function StudentPicker({
                   value={query}
                   autoFocus
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="예: 호시노, 수영복"
+                  placeholder="例如：星野、泳装"
                 />
               </div>
-              {request.ocrText && <p className="caption">스크린샷 이름 글자: {request.ocrText}</p>}
+              {request.ocrText && <p className="caption">截图中的名字文字：{request.ocrText}</p>}
             </div>
           </div>
           {!query && suggestions.length > 0 && (
@@ -209,9 +209,9 @@ export function StudentPicker({
           )}
           <section>
             <h3 className="picker-section-title">
-              {request.squad === 'striker' ? 'STRIKER' : 'SPECIAL'} 전체 <span className="num muted">{filtered.length}</span>
+              全部 {request.squad === 'striker' ? 'STRIKER' : 'SPECIAL'} <span className="num muted">{filtered.length}</span>
             </h3>
-            {filtered.length ? grid(filtered) : <p className="muted">찾는 학생이 없어요.</p>}
+            {filtered.length ? grid(filtered) : <p className="muted">没有找到学生。</p>}
           </section>
         </div>
       )}

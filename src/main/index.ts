@@ -135,6 +135,7 @@ function registerIpc(win: BrowserWindow): void {
 
   handle(CH.getData, () => service.getData())
   handle(CH.createSeason, (name: string) => service.createSeason(name))
+  handle(CH.adoptOrphanSeason, (id: string, name: string) => service.adoptOrphanSeason(id, name))
   handle(CH.renameSeason, (id: string, name: string) => service.renameSeason(id, name))
   handle(CH.deleteSeason, (id: string) => service.deleteSeason(id))
   handle(CH.getOfficialSeasons, () => service.getOfficialSeasons())

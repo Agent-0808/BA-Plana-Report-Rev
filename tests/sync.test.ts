@@ -107,7 +107,7 @@ describe('학생 명부 동기화 출처', () => {
   it('모두 실패하면 이유를 모아 알려 주고 기존 명부는 그대로 둔다', async () => {
     stubFetch({})
     const svc = await service()
-    await expect(svc.syncRoster(() => {})).rejects.toThrow(/학생 목록을 받지 못했어요.*raw\.githubusercontent\.com.*cdn\.jsdelivr\.net.*schaledb\.com/)
+    await expect(svc.syncRoster(() => {})).rejects.toThrow(/未能获取学生列表.*raw\.githubusercontent\.com.*cdn\.jsdelivr\.net.*schaledb\.com/)
     expect((await svc.getRoster()).students).toHaveLength(0)
   })
 })
@@ -130,7 +130,7 @@ describe('원격 응답 제한', () => {
     let n = 0
     stubFetch({ [raw]: json(students(150)) }, (init) => (++n % 2 ? hang(init) : new Response(new Uint8Array(2048))))
     const svc = await service({ iconTimeoutMs: 30, iconMaxBytes: 1024 })
-    await expect(svc.syncRoster(() => {})).rejects.toThrow(/아이콘 150개를 받지 못했어요/)
+    await expect(svc.syncRoster(() => {})).rejects.toThrow(/有 150 个图标获取失败/)
     expect((await svc.getRoster()).students).toHaveLength(150)
   })
 
@@ -139,7 +139,7 @@ describe('원격 응답 제한', () => {
     const first = stubFetch({ [raw]: json(students(150)) }, slowIcon)
     const svc = await service({ iconBudgetMs: 30 })
     const err = (await svc.syncRoster(() => {}).catch((e: Error) => e)) as Error
-    const left = Number(/아이콘 (\d+)개를 받지 못했어요/.exec(err.message)?.[1])
+    const left = Number(/有 (\d+) 个图标获取失败/.exec(err.message)?.[1])
     expect(left).toBeGreaterThan(0)
     expect(left).toBeLessThan(150)
     // 시간 제한 뒤에는 요청하지 않으므로, 요청한 아이콘은 모두 받은 것이다

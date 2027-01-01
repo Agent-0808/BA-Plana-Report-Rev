@@ -15,7 +15,7 @@ export const MAX_PNG_BYTES = 512 * 1024
 export const MAX_JPEG_BYTES = 5 * 1024 * 1024
 
 function fail(what: string): never {
-  throw new Error(`잘못된 입력이에요: ${what}`)
+  throw new Error(`输入无效：${what}`)
 }
 
 export const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID.test(v)
@@ -37,7 +37,7 @@ export function assertSides(b: { left: unknown; right: unknown }) {
   assertSide(b.right, 'right')
   const l = b.left as BattleSide
   const r = b.right as BattleSide
-  if (l.role === r.role || l.outcome === r.outcome) fail('양쪽 역할·승패가 서로 반대여야 해요')
+  if (l.role === r.role || l.outcome === r.outcome) fail('双方的攻防与胜负必须互为相反')
 }
 
 /** 전투 시각: 없거나 UTC 정규형. 출처는 시각이 있을 때만 file·manual */
@@ -70,7 +70,7 @@ export function assertRefSource(s: unknown): asserts s is RefSource {
 }
 
 export function assertStudentKey(k: unknown): asserts k is string {
-  if (typeof k !== 'string' || !STUDENT_KEY.test(k)) fail('학생 키')
+  if (typeof k !== 'string' || !STUDENT_KEY.test(k)) fail('学生键')
 }
 
 export function assertBytes(v: unknown, max: number, name: string): asserts v is Uint8Array {
@@ -95,7 +95,7 @@ export const okKeyTotal = (owned: unknown, favorites: unknown) =>
 /** 보유 학생·즐겨찾기 켜고 끄기 (updateStudentKeys) */
 export function assertKeyToggle(field: unknown, on: unknown, off: unknown): asserts field is 'owned' | 'favorites' {
   if (field !== 'owned' && field !== 'favorites') fail('field')
-  for (const list of [on, off]) if (!Array.isArray(list) || list.length > OWNED_MAX || !list.every((k) => typeof k === 'string' && STUDENT_KEY.test(k))) fail('학생 키')
+  for (const list of [on, off]) if (!Array.isArray(list) || list.length > OWNED_MAX || !list.every((k) => typeof k === 'string' && STUDENT_KEY.test(k))) fail('学生键')
 }
 
 export function assertSettings(s: unknown): asserts s is Settings {
@@ -121,19 +121,19 @@ const shortText = (v: unknown, max: number) => typeof v === 'string' && v.length
 
 /** data.json: 시즌·기록 전부. 전투는 data.json의 (예전) 시즌이나 공식 시즌(officialIds)을 가리켜야 한다 */
 export function assertDataFile(d: unknown, officialIds: ReadonlySet<string> = new Set()): asserts d is { seasons: unknown[]; battles: BattleRecord[] } {
-  if (!isPlainObject(d) || !Array.isArray(d.seasons) || !Array.isArray(d.battles)) fail('data.json 형식')
-  if (d.seasons.length > MAX_SEASONS || d.battles.length > MAX_BATTLES) fail('data.json 항목 수')
+  if (!isPlainObject(d) || !Array.isArray(d.seasons) || !Array.isArray(d.battles)) fail('data.json 格式')
+  if (d.seasons.length > MAX_SEASONS || d.battles.length > MAX_BATTLES) fail('data.json 条目数量')
   const seasonIds = new Set<string>()
   d.seasons.forEach((s, i) => {
     if (!isPlainObject(s) || !shortText(s.id, 64) || !s.id || !shortText(s.name, 40) || !shortText(s.createdAt, 40)) fail(`seasons[${i}]`)
-    if (seasonIds.has(s.id as string)) fail(`seasons[${i}] 중복 ID`)
+    if (seasonIds.has(s.id as string)) fail(`seasons[${i}] 重复 ID`)
     seasonIds.add(s.id as string)
   })
   const battleIds = new Set<string>()
   d.battles.forEach((b, i) => {
     const at = `battles[${i}]`
     if (!isPlainObject(b) || !isUuid(b.id)) fail(`${at}.id`)
-    if (battleIds.has(b.id)) fail(`${at} 중복 ID`)
+    if (battleIds.has(b.id)) fail(`${at} 重复 ID`)
     battleIds.add(b.id)
     // 예전 시즌이거나 공식 시즌. 공식 시즌은 받아 둔 목록이 오래돼 아직 모를 수 있으므로 ID 형식(UUID)만 맞으면 받는다
     if (typeof b.seasonId !== 'string' || !(seasonIds.has(b.seasonId) || officialIds.has(b.seasonId) || isUuid(b.seasonId))) fail(`${at}.seasonId`)
@@ -149,13 +149,13 @@ export function assertDataFile(d: unknown, officialIds: ReadonlySet<string> = ne
 
 /** roster.json: 학생 목록. 아이콘·기준 이미지 경로는 그 학생 것만 가리켜야 한다 */
 export function assertRosterFile(r: unknown): asserts r is { students: unknown[] } {
-  if (!isPlainObject(r) || !Array.isArray(r.students) || r.students.length > 3000) fail('roster.json 형식')
+  if (!isPlainObject(r) || !Array.isArray(r.students) || r.students.length > 3000) fail('roster.json 格式')
   if (r.syncedAt !== null && r.syncedAt !== undefined && !shortText(r.syncedAt, 40)) fail('roster.syncedAt')
   const keys = new Set<string>()
   r.students.forEach((s, i) => {
     const at = `students[${i}]`
     if (!isPlainObject(s) || typeof s.key !== 'string' || !STUDENT_KEY.test(s.key)) fail(`${at}.key`)
-    if (keys.has(s.key)) fail(`${at} 중복 키`)
+    if (keys.has(s.key)) fail(`${at} 重复键`)
     keys.add(s.key)
     if (!Array.isArray(s.ids) || !s.ids.length || s.ids.length > 20 || !s.ids.every((id) => Number.isInteger(id) && id > 0 && id < 1e7)) fail(`${at}.ids`)
     if (!shortText(s.name, 64) || !s.name || !shortText(s.baseName, 64) || !(s.variant === null || shortText(s.variant, 64))) fail(`${at}.name`)
@@ -194,7 +194,7 @@ function assertForms(forms: unknown, ids: number[], at: string): void {
 
 /** settings.json: 앱이 기본값과 합쳐 읽으므로 객체이기만 하면 되고, 들어 있는 값은 범위 안이어야 한다 */
 export function assertSettingsFile(s: unknown): void {
-  if (!isPlainObject(s)) fail('settings.json 형식')
+  if (!isPlainObject(s)) fail('settings.json 格式')
   if (s.server !== undefined && s.server !== 'global' && s.server !== 'jp') fail('settings.server')
   if (s.minGames !== undefined && !(Number.isInteger(s.minGames) && (s.minGames as number) >= 1 && (s.minGames as number) <= 999)) fail('settings.minGames')
   if (s.theme !== undefined && !isPlainObject(s.theme)) fail('settings.theme')

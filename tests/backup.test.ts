@@ -221,7 +221,7 @@ describe('해시가 맞아도 내용이 이상한 백업은 바꾸기 전에 거
     await expectRejected(withJson(zip, 'data.json', (d) => ({ ...d, battles: d.battles.map((x: any) => ({ ...x, seasonId: 'nope' })) })), /seasonId/)
     await expectRejected(
       withJson(zip, 'data.json', (d) => ({ ...d, battles: d.battles.map((x: any) => ({ ...x, right: { ...x.right, role: x.left.role } })) })),
-      /반대/,
+      /相反/,
     )
   })
 

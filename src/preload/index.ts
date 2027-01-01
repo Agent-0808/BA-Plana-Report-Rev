@@ -25,6 +25,7 @@ const api: DesktopBridge['api'] = {
 
   getData: () => call(CH.getData),
   createSeason: (name) => call(CH.createSeason, name),
+  adoptOrphanSeason: (id, name) => call(CH.adoptOrphanSeason, id, name),
   renameSeason: (id, name) => call(CH.renameSeason, id, name),
   deleteSeason: (id) => call(CH.deleteSeason, id),
   getOfficialSeasons: () => call(CH.getOfficialSeasons),

@@ -29,16 +29,16 @@ const wl = (w: { wins: number; games: number }): CsvCell[] => [w.games, w.wins, 
 
 /** 기대 승률을 셀 수 있었던 판수, 그중 근거가 충분한 판수(상대를 다른 판에서 EXPECT_SOLID번 이상 만난 판), 기대 승률, 실제와의 차이(%p) */
 const expectedCells = (e: ExpectedWL): CsvCell[] => [e.games, e.solid, e.games ? rateCell(e.expected / e.games) : null, rateCell(expectedGap(e))]
-const expectedHeader = (role: string) => [`${role} 기대 판수`, `${role} 기대 근거 판수`, `${role} 기대 승률(%)`, `${role} 기대 대비(%p)`]
+const expectedHeader = (role: string) => [`${role}预期场数`, `${role}预期依据场数`, `${role}预期胜率(%)`, `${role}与预期差(%p)`]
 
 export function myCompositionsTable(rows: CompositionStats[], students: Students): [string[], CsvCell[][]] {
   // 기대 승률 열은 뒤에 붙인다 (예전 CSV와 앞쪽 열 위치가 같게)
   const header = [
     ...TEAM_HEADER,
-    ...['공격 판수', '공격 승', '공격 승률(%)', '방어 판수', '방어 승', '방어 승률(%)', '전체 판수', '전체 승', '전체 승률(%)', '최근 전투'],
-    ...expectedHeader('공격'),
-    ...expectedHeader('방어'),
-    ...expectedHeader('전체'),
+    ...['进攻场数', '进攻胜', '进攻胜率(%)', '防守场数', '防守胜', '防守胜率(%)', '总场数', '总胜', '总胜率(%)', '最近战斗'],
+    ...expectedHeader('进攻'),
+    ...expectedHeader('防守'),
+    ...expectedHeader('总计'),
   ]
   const body = rows.map((c) => [
     ...teamCells(students, c.strikers, c.specials),
@@ -53,10 +53,10 @@ export function myCompositionsTable(rows: CompositionStats[], students: Students
   return [header, body]
 }
 export const exportMyCompositions = (rows: CompositionStats[], students: Students, seasonName: string) =>
-  save(toCsv(...myCompositionsTable(rows, students)), `조합통계-${seasonName}`)
+  save(toCsv(...myCompositionsTable(rows, students)), `编成统计-${seasonName}`)
 
 export function myStudentsTable(rows: StudentStats[], students: Students): [string[], CsvCell[][]] {
-  const header = ['학생', '구분', '공격 판수', '공격 승', '공격 승률(%)', '방어 판수', '방어 승', '방어 승률(%)', '전체 판수', '전체 승', '전체 승률(%)', '평균 딜량', '딜량 표본', '주 위치', ...[1, 2, 3, 4].map((i) => `STRIKER ${i} 등장`), 'SPECIAL 1 등장', 'SPECIAL 2 등장']
+  const header = ['学生', '类型', '进攻场数', '进攻胜', '进攻胜率(%)', '防守场数', '防守胜', '防守胜率(%)', '总场数', '总胜', '总胜率(%)', '平均伤害', '伤害样本', '主要位置', ...[1, 2, 3, 4].map((i) => `STRIKER ${i}登场`), 'SPECIAL 1 登场', 'SPECIAL 2 登场']
   const body = rows.map((s) => {
     const st = students.get(s.key)
     return [
@@ -74,7 +74,7 @@ export function myStudentsTable(rows: StudentStats[], students: Students): [stri
   return [header, body]
 }
 export const exportMyStudents = (rows: StudentStats[], students: Students, seasonName: string) =>
-  save(toCsv(...myStudentsTable(rows, students)), `학생리포트-${seasonName}`)
+  save(toCsv(...myStudentsTable(rows, students)), `学生报告-${seasonName}`)
 
 export interface SharedCompositionRow {
   role: string
@@ -87,15 +87,15 @@ export interface SharedCompositionRow {
   ownerOnly?: boolean
 }
 export function sharedCompositionsTable(rows: SharedCompositionRow[], students: Students, builtAt: string | null): [string[], CsvCell[][]] {
-  const header = ['역할', ...TEAM_HEADER, '판수(가중)', '승(가중)', '승률(%)', '기록한 사람', '집계 시각']
+  const header = ['角色', ...TEAM_HEADER, '场数(加权)', '胜(加权)', '胜率(%)', '记录者', '统计时间']
   const body = rows.map((c) => {
     const { strikers, specials } = parseCompositionKey(c.team)
-    return [c.role === 'attack' ? '공격' : '방어', ...teamCells(students, strikers, specials), c.games, c.wins, rateCell(c.rate), c.ownerOnly ? '운영자' : c.people, localDateTime(builtAt)]
+    return [c.role === 'attack' ? '进攻' : '防守', ...teamCells(students, strikers, specials), c.games, c.wins, rateCell(c.rate), c.ownerOnly ? '运营者' : c.people, localDateTime(builtAt)]
   })
   return [header, body]
 }
 export const exportSharedCompositions = (rows: SharedCompositionRow[], students: Students, seasonName: string, builtAt: string | null) =>
-  save(toCsv(...sharedCompositionsTable(rows, students, builtAt)), `공유조합-${seasonName}`)
+  save(toCsv(...sharedCompositionsTable(rows, students, builtAt)), `共享编成-${seasonName}`)
 
 export interface SharedStudentRow {
   role: string
@@ -109,22 +109,22 @@ export interface SharedStudentRow {
   ownerOnly?: boolean
 }
 export function sharedStudentsTable(rows: SharedStudentRow[], students: Students, builtAt: string | null): [string[], CsvCell[][]] {
-  const header = ['역할', '학생', '판수(가중)', '승(가중)', '승률(%)', '등장률(%)', '기록한 사람', ...[1, 2, 3, 4].map((i) => `STRIKER ${i}(가중)`), 'SPECIAL 1(가중)', 'SPECIAL 2(가중)', '집계 시각']
+  const header = ['角色', '学生', '场数(加权)', '胜(加权)', '胜率(%)', '登场率(%)', '记录者', ...[1, 2, 3, 4].map((i) => `STRIKER ${i}(加权)`), 'SPECIAL 1(加权)', 'SPECIAL 2(加权)', '统计时间']
   const body = rows.map((s) => [
-    s.role === 'attack' ? '공격' : '방어',
+    s.role === 'attack' ? '进攻' : '防守',
     nameOf(students, s.key),
     s.games,
     s.wins,
     rateCell(s.rate),
     rateCell(s.usage),
-    s.ownerOnly ? '운영자' : s.people,
+    s.ownerOnly ? '运营者' : s.people,
     ...s.slots,
     localDateTime(builtAt),
   ])
   return [header, body]
 }
 export const exportSharedStudents = (rows: SharedStudentRow[], students: Students, seasonName: string, builtAt: string | null) =>
-  save(toCsv(...sharedStudentsTable(rows, students, builtAt)), `공유학생-${seasonName}`)
+  save(toCsv(...sharedStudentsTable(rows, students, builtAt)), `共享学生-${seasonName}`)
 
 function save(bytes: Uint8Array, what: string): void {
   downloadBytes(bytes, `BA-Plana-Report-${fileSafe(what)}-${fileStamp()}.csv`, 'text/csv;charset=utf-8')

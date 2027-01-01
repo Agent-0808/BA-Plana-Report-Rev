@@ -116,17 +116,17 @@ describe('인연 지급 (서비스)', () => {
     const again = await service.grantBond({ type: 'duty', key: '10000', date: '2026-10-30' })
     expect(again.rankUp).toBeNull()
     expect(again.log.days).toHaveLength(1)
-    await expect(service.grantBond({ type: 'talk', key: '99999', date: '2026-10-30' })).rejects.toThrow(/명부/)
+    await expect(service.grantBond({ type: 'talk', key: '99999', date: '2026-10-30' })).rejects.toThrow(/名册/)
   })
 
   it('선물은 줄 수 있는 만큼만: 무료 하나 + 이긴 판 수', async () => {
     const { service, seasonId } = await setup()
-    await expect(service.grantBond({ type: 'gift', key: '10000', date: '2026-10-30', count: 2, id: GIFT(1) })).rejects.toThrow(/1개/)
+    await expect(service.grantBond({ type: 'gift', key: '10000', date: '2026-10-30', count: 2, id: GIFT(1) })).rejects.toThrow(/1 份/)
     for (const win of [true, true, false]) await service.saveBattle(battle(seasonId, win), null)
     const r = await service.grantBond({ type: 'gift', key: '10000', date: '2026-10-30', count: 3, id: GIFT(2) })
     expect(r.log.gifts).toEqual([{ id: GIFT(2), date: '2026-10-30', key: '10000', count: 3 }])
     expect(r.rankUp?.to).toBe(bondRank(9))
-    await expect(service.grantBond({ type: 'gift', key: '10000', date: '2026-10-30', count: 1, id: GIFT(3) })).rejects.toThrow(/없어요/)
+    await expect(service.grantBond({ type: 'gift', key: '10000', date: '2026-10-30', count: 1, id: GIFT(3) })).rejects.toThrow(/没有可赠送/)
     // 응답을 못 받고 같은 선물을 다시 보내면 (선물이 다 떨어졌어도) 이미 준 것으로 끝난다
     const retry = await service.grantBond({ type: 'gift', key: '10000', date: '2026-10-30', count: 3, id: GIFT(2) })
     expect(retry.log.gifts).toHaveLength(1)
@@ -134,8 +134,8 @@ describe('인연 지급 (서비스)', () => {
 
   it('생일 축하는 그 학생 생일에만', async () => {
     const { service } = await setup()
-    await expect(service.grantBond({ type: 'birthday', key: '10000', date: '2026-10-30' })).rejects.toThrow(/생일이 아니에요/)
-    await expect(service.grantBond({ type: 'birthday', key: '10001', date: '2026-03-12' })).rejects.toThrow(/생일이 아니에요/)
+    await expect(service.grantBond({ type: 'birthday', key: '10000', date: '2026-10-30' })).rejects.toThrow(/不是该学生的生日/)
+    await expect(service.grantBond({ type: 'birthday', key: '10001', date: '2026-03-12' })).rejects.toThrow(/不是该学生的生日/)
     const r = await service.grantBond({ type: 'birthday', key: '10000', date: '2027-03-12' })
     expect(r.rankUp).toEqual({ key: '10000', from: 0, to: bondRank(10) })
   })

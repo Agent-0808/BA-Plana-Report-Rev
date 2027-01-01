@@ -64,21 +64,21 @@ const scrollOf = new Map<PageId, number>()
 type NavItem = { id: PageId; label: string; icon: typeof ImagePlus; seasonal: boolean }
 
 /** 권한 목록에서 관리자로 정한 계정(과 설정의 주인)에만 보인다 */
-const ADMIN_NAV: NavItem = { id: 'admin', label: '관리', icon: CalendarCog, seasonal: false }
+const ADMIN_NAV: NavItem = { id: 'admin', label: '管理', icon: CalendarCog, seasonal: false }
 
 const NAV: NavItem[] = (
   [
-    { id: 'import', label: '가져오기', icon: ImagePlus, seasonal: true },
-    { id: 'compositions', label: '조합 통계', icon: Layers, seasonal: true },
-    { id: 'students', label: '학생 리포트', icon: Users, seasonal: true },
+    { id: 'import', label: '导入', icon: ImagePlus, seasonal: true },
+    { id: 'compositions', label: '编成统计', icon: Layers, seasonal: true },
+    { id: 'students', label: '学生报告', icon: Users, seasonal: true },
     // 상대별 방덱·카운터·내 방덱을 뚫은 덱 (내 기록만, 기기 안에서 계산)
-    { id: 'defense', label: '대전 분석', icon: ShieldHalf, seasonal: true },
+    { id: 'defense', label: '对战分析', icon: ShieldHalf, seasonal: true },
     // 여러 사람이 공유한 기록의 집계 (로그인 없이 누구나)
-    { id: 'shared', label: '공유 통계', icon: Globe, seasonal: true },
-    { id: 'roster', label: '학생 명부', icon: BookUser, seasonal: false },
+    { id: 'shared', label: '共享统计', icon: Globe, seasonal: true },
+    { id: 'roster', label: '学生名册', icon: BookUser, seasonal: false },
     // 학생 한 명을 뽑아 모집 대사와 함께 (당번으로 세울 수 있다)
-    { id: 'gacha', label: '학생 뽑기', icon: Sparkles, seasonal: false },
-    { id: 'settings', label: '설정', icon: Settings, seasonal: false },
+    { id: 'gacha', label: '学生抽取', icon: Sparkles, seasonal: false },
+    { id: 'settings', label: '设置', icon: Settings, seasonal: false },
   ] as NavItem[]
 ).filter((n) => PAGE_IDS.includes(n.id))
 
@@ -158,7 +158,7 @@ export function App() {
       <div className="boot">
         <div className="boot-error" role="alert">
           <TriangleAlert size={32} aria-hidden />
-          <h1>데이터를 불러오지 못했어요</h1>
+          <h1>未能加载数据</h1>
           <p className="muted">{loadError}</p>
           <button
             type="button"
@@ -170,7 +170,7 @@ export function App() {
             }}
           >
             {retrying ? <Spinner /> : <RefreshCw size={16} aria-hidden />}
-            다시 시도
+            重试
           </button>
         </div>
       </div>
@@ -180,7 +180,7 @@ export function App() {
   if (!ready) {
     return (
       <div className="boot">
-        <Spinner label="불러오는 중" />
+        <Spinner label="加载中" />
       </div>
     )
   }
@@ -188,14 +188,14 @@ export function App() {
   const syncLabel =
     cloud && cloud.status !== 'off'
       ? cloud.status === 'signed-out'
-        ? `로그인 안 함 · ${window.api.platform === 'web' ? '이 브라우저' : '이 PC'}에만 저장`
+        ? `未登录 · 仅保存在${window.api.platform === 'web' ? '本浏览器' : '本机'}`
         : cloud.status === 'syncing'
-          ? '동기화 중…'
+          ? '同步中…'
           : cloud.status === 'error'
-            ? '동기화 실패 · 다시 시도할게요'
+            ? '同步失败 · 稍后将重试'
             : cloud.status === 'account-mismatch'
-              ? '계정 확인이 필요해요'
-              : `동기화됨${cloud.lastSyncedAt ? ` · ${new Date(cloud.lastSyncedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}` : ''}`
+              ? '需要验证账号'
+              : `已同步${cloud.lastSyncedAt ? ` · ${new Date(cloud.lastSyncedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}` : ''}`
       : null
   const syncText =
     cloud && syncLabel ? (
@@ -211,13 +211,13 @@ export function App() {
       {phone ? (
         <PhoneBar title={current.label} seasonal={current.seasonal} menuOpen={menuOpen} onMenu={() => setMenuOpen((o) => !o)} onSeason={() => setSeasonOpen(true)} />
       ) : (
-      <nav className="sidebar" aria-label="주 메뉴">
+      <nav className="sidebar" aria-label="主菜单">
         <div className="brand">
           <span className="brand-name">
             <span className="brand-title">BA Plana Report</span>
             <BetaBadge />
           </span>
-          <span className="caption">전술대항전 분석기</span>
+          <span className="caption">战术对抗赛分析工具</span>
         </div>
         <ul>
           {nav.map((n) => (
@@ -234,7 +234,7 @@ export function App() {
                 {n.id === 'roster' && !roster.students.length && (
                   <>
                     <span className="nav-dot" aria-hidden />
-                    <span className="visually-hidden">동기화 필요</span>
+                    <span className="visually-hidden">需要同步</span>
                   </>
                 )}
               </button>
@@ -245,19 +245,19 @@ export function App() {
         <DutyCorner />
         <div className="sidebar-footer">
           {COMMUNITY_URL && (
-            <a className="sidebar-community" href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer" title="BA Plana Report Discord 서버 (새 창)">
+            <a className="sidebar-community" href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer" title="BA Plana Report Discord 服务器（新窗口）">
               <MessagesSquare size={16} aria-hidden />
-              <span className="sidebar-community-label">Discord 서버</span>
+              <span className="sidebar-community-label">Discord 服务器</span>
               <ExternalLink size={12} aria-hidden className="sidebar-community-ext" />
             </a>
           )}
-          <a className="sidebar-community" href={PROJECT_URL} target="_blank" rel="noopener noreferrer" title="BA Plana Report GitHub: 내려받기·사용 안내 (새 창)">
+          <a className="sidebar-community" href={PROJECT_URL} target="_blank" rel="noopener noreferrer" title="BA Plana Report GitHub：下载与使用说明（新窗口）">
             <GitHubMark size={16} />
             <span className="sidebar-community-label">GitHub</span>
             <ExternalLink size={12} aria-hidden className="sidebar-community-ext" />
           </a>
         {syncText && (
-          <button type="button" className="sidebar-status" onClick={() => setPage('settings')} title={`${syncLabel} · 계정과 동기화 설정`}>
+          <button type="button" className="sidebar-status" onClick={() => setPage('settings')} title={`${syncLabel} · 账号与同步设置`}>
             {syncText}
           </button>
         )}
@@ -272,7 +272,7 @@ export function App() {
           {current.id === 'students' && <StudentsPage />}
           {current.id === 'defense' && <DefensePage />}
           {current.id === 'shared' && SharedStatsPage && (
-            <Suspense fallback={<div className="page"><Spinner label="불러오는 중" /></div>}>
+            <Suspense fallback={<div className="page"><Spinner label="加载中" /></div>}>
               <SharedStatsPage />
             </Suspense>
           )}
@@ -280,7 +280,7 @@ export function App() {
           {current.id === 'gacha' && <GachaPage />}
           {current.id === 'settings' && <SettingsPage />}
           {current.id === 'admin' && AdminPage && (
-            <Suspense fallback={<div className="page"><Spinner label="불러오는 중" /></div>}>
+            <Suspense fallback={<div className="page"><Spinner label="加载中" /></div>}>
               <AdminPage />
             </Suspense>
           )}
@@ -340,34 +340,34 @@ function BetaNotice() {
   return (
     <Dialog
       open={open}
-      title="아직 베타 버전이에요"
+      title="目前仍是测试版"
       onClose={close}
       footer={
         <button type="button" className="btn btn-primary" onClick={close}>
-          확인했어요
+          知道了
         </button>
       }
     >
       <div className="beta-notice">
-        <p>BA Plana Report는 아직 베타(0.x) 버전이에요. 써 보시기 전에 아래를 알아 두세요.</p>
+        <p>BA Plana Report 目前仍是测试版（0.x），使用前请先了解以下几点。</p>
         <ul>
-          <li>기능과 화면이 자주 바뀌고, 예상하지 못한 문제가 있을 수 있어요.</li>
-          <li>공유 통계·기대 승률 같은 숫자는 기록이 쌓일수록 정확해져요. 지금은 참고로만 봐 주세요.</li>
+          <li>功能和界面可能频繁调整，也可能出现意外问题。</li>
+          <li>统计与预期胜率等数字会随着记录增多而逐渐准确，目前仅供参考。</li>
           <li>
-            기록은 이 브라우저에 저장돼요. <strong>설정 → 백업 파일 만들기</strong>로 가끔 백업해 두세요. Discord로 로그인하면 서버에도 저장돼요.
+            记录保存在本地。建议偶尔通过<strong>设置 → 创建备份文件</strong>做好备份。{!APP_CONFIG.localOnly && ' 登录 Discord 后还会同步保存到服务器。'}
           </li>
           <li>
-            문제를 발견하거나 의견이 있으면{' '}
+            发现问题或有意见，欢迎到{' '}
             {COMMUNITY_URL ? (
               <a href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer">
-                Discord 서버
+                Discord 服务器
               </a>
             ) : (
               <a href={PROJECT_URL} target="_blank" rel="noopener noreferrer">
-                GitHub 저장소
+                GitHub 仓库
               </a>
             )}
-            로 알려 주세요.
+            反馈。
           </li>
         </ul>
       </div>

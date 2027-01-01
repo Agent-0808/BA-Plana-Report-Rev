@@ -14,22 +14,22 @@ const decoder = new TextDecoder()
 function promised<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(req.error ?? new Error('IndexedDB 요청이 실패했어요.'))
+    req.onerror = () => reject(req.error ?? new Error('IndexedDB 请求失败。'))
   })
 }
 
 function done(tx: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve()
-    tx.onabort = () => reject(tx.error ?? new Error('IndexedDB 저장이 취소됐어요.'))
-    tx.onerror = () => reject(tx.error ?? new Error('IndexedDB 저장에 실패했어요.'))
+    tx.onabort = () => reject(tx.error ?? new Error('IndexedDB 保存被取消。'))
+    tx.onerror = () => reject(tx.error ?? new Error('IndexedDB 保存失败。'))
   })
 }
 
 /** 저장 공간이 모자라면 알아듣기 쉬운 말로 바꾼다 */
 function friendly(e: unknown): Error {
   const err = e instanceof Error ? e : new Error(String(e))
-  if (err.name === 'QuotaExceededError') return new Error('브라우저 저장 공간이 모자라요. 백업 파일을 만든 뒤 오래된 시즌을 지우거나, 브라우저의 저장 공간을 늘려 주세요.')
+  if (err.name === 'QuotaExceededError') return new Error('浏览器存储空间不足。请先创建备份文件，再删除旧赛季或清理浏览器存储空间。')
   return err
 }
 
@@ -55,8 +55,8 @@ export function openDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(FILES)) db.createObjectStore(FILES)
     }
     req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(req.error ?? new Error('브라우저 저장소(IndexedDB)를 열지 못했어요.'))
-    req.onblocked = () => reject(new Error('다른 탭이 옛 버전의 저장소를 쓰고 있어요. 다른 탭을 닫고 다시 시도해 주세요.'))
+    req.onerror = () => reject(req.error ?? new Error('无法打开浏览器存储（IndexedDB）。'))
+    req.onblocked = () => reject(new Error('其他标签页正在使用旧版本的存储，请关闭其他标签页后重试。'))
   })
 }
 
@@ -76,7 +76,7 @@ export class IdbStorage implements Storage {
   }
 
   private check(rel: string): void {
-    if (!isDataPath(rel)) throw new Error(`앱 데이터가 아닌 경로예요: ${rel}`)
+    if (!isDataPath(rel)) throw new Error(`不是应用数据路径：${rel}`)
   }
 
   async readFile(rel: string): Promise<Uint8Array | null> {

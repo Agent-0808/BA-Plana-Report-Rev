@@ -46,7 +46,7 @@ describe('상대 기록', () => {
   it('만들고 고치되, 같은 시즌에 같은 이름(대소문자 무시)은 거절한다', async () => {
     const { service, s1, s2 } = await setup()
     const a = await service.saveOpponent({ seasonId: s1, name: 'Alpha' })
-    await expect(service.saveOpponent({ seasonId: s1, name: ' alpha ' })).rejects.toThrow(/이미 있어요/)
+    await expect(service.saveOpponent({ seasonId: s1, name: ' alpha ' })).rejects.toThrow(/已有名为/)
     // 다른 시즌이면 같은 이름도 된다
     await service.saveOpponent({ seasonId: s2, name: 'Alpha' })
     const renamed = await service.saveOpponent({ id: a.id, seasonId: s1, name: '상대갑', note: '자주 바꿈' })
@@ -64,7 +64,7 @@ describe('상대 기록', () => {
     expect((await service.linkBattle(atk.id, opp)).links[atk.id]).toBe(opp)
     // 상대가 나를 공격한 판도 연결한다 (형식 3부터)
     expect((await service.linkBattle(def.id, opp)).links[def.id]).toBe(opp)
-    await expect(service.linkBattle(other.id, opp)).rejects.toThrow(/같은 시즌/)
+    await expect(service.linkBattle(other.id, opp)).rejects.toThrow(/同一赛季/)
     expect((await service.linkBattle(atk.id, null)).links[atk.id]).toBeUndefined()
   })
 
@@ -98,7 +98,7 @@ describe('상대 기록', () => {
     expect(await service.applyLinks([{ battleId: z.id, target: a, expect: null }])).toMatchObject({ applied: [], skipped: 1 })
     // 하나라도 안 되면 아무것도 바꾸지 않는다
     const other = await save(service, battle(s2))
-    await expect(service.applyLinks([{ battleId: x.id, target: a, expect: null }, { battleId: other.id, target: a, expect: null }])).rejects.toThrow(/같은 시즌/)
+    await expect(service.applyLinks([{ battleId: x.id, target: a, expect: null }, { battleId: other.id, target: a, expect: null }])).rejects.toThrow(/同一赛季/)
     expect((await service.getOpponents()).links[x.id]).toBeUndefined()
   })
 
@@ -164,7 +164,7 @@ describe('상대 기록', () => {
     const b = await save(service, battle(s1))
     const other = await save(service, battle(s2))
     expect(Object.keys((await service.linkBattles([a.id, b.id], opp)).links).sort()).toEqual([a.id, b.id].sort())
-    await expect(service.linkBattles([a.id, other.id], opp)).rejects.toThrow(/같은 시즌/)
+    await expect(service.linkBattles([a.id, other.id], opp)).rejects.toThrow(/同一赛季/)
     expect((await service.getOpponents()).links[other.id]).toBeUndefined()
     expect((await service.linkBattles([a.id, b.id], null)).links).toEqual({})
   })

@@ -72,9 +72,9 @@ function StatTile({ icon, title, children }: { icon: ReactNode; title: string; c
 }
 
 const TERRAINS = [
-  { key: 'street', name: '시가지', icon: <Building2 size={14} aria-hidden /> },
-  { key: 'outdoor', name: '야외', icon: <Trees size={14} aria-hidden /> },
-  { key: 'indoor', name: '실내', icon: <DoorOpen size={14} aria-hidden /> },
+  { key: 'street', name: '街区', icon: <Building2 size={14} aria-hidden /> },
+  { key: 'outdoor', name: '室外', icon: <Trees size={14} aria-hidden /> },
+  { key: 'indoor', name: '室内', icon: <DoorOpen size={14} aria-hidden /> },
 ] as const
 
 /** 형태 하나의 전투 정보: 타입 두 칸, 무기·사거리·엄폐·포지션, 지형 적성 */
@@ -82,11 +82,11 @@ function FormAttributes({ form, headingId }: { form: StudentForm; headingId: str
   return (
     <>
       <dl className="type-tiles">
-        <TypeTile title="공격 타입" value={label(BULLET_LABEL, form.bullet)} tone={form.bullet ? BULLET_TONE[form.bullet] : undefined} />
-        <TypeTile title="방어 타입" value={label(ARMOR_LABEL, form.armor)} tone={form.armor ? ARMOR_TONE[form.armor] : undefined} />
+        <TypeTile title="攻击类型" value={label(BULLET_LABEL, form.bullet)} tone={form.bullet ? BULLET_TONE[form.bullet] : undefined} />
+        <TypeTile title="防御类型" value={label(ARMOR_LABEL, form.armor)} tone={form.armor ? ARMOR_TONE[form.armor] : undefined} />
       </dl>
       <dl className="stat-tiles">
-        <StatTile icon={<Crosshair size={14} aria-hidden />} title="무기">
+        <StatTile icon={<Crosshair size={14} aria-hidden />} title="武器">
           {form.weapon ? (
             <span className="weapon-tile">
               {WEAPON_LABEL[form.weapon] && <span className="weapon-code">{form.weapon}</span>}
@@ -96,17 +96,17 @@ function FormAttributes({ form, headingId }: { form: StudentForm; headingId: str
             '–'
           )}
         </StatTile>
-        <StatTile icon={<Ruler size={14} aria-hidden />} title="사거리">
+        <StatTile icon={<Ruler size={14} aria-hidden />} title="射程">
           <span className="num">{form.range ?? '–'}</span>
         </StatTile>
-        <StatTile icon={form.cover === false ? <ShieldOff size={14} aria-hidden /> : <ShieldCheck size={14} aria-hidden />} title="엄폐">
-          {form.cover === null ? '–' : form.cover ? '가능' : '불가'}
+        <StatTile icon={form.cover === false ? <ShieldOff size={14} aria-hidden /> : <ShieldCheck size={14} aria-hidden />} title="掩体">
+          {form.cover === null ? '–' : form.cover ? '可用' : '不可用'}
         </StatTile>
-        <StatTile icon={<MapPin size={14} aria-hidden />} title="포지션">
+        <StatTile icon={<MapPin size={14} aria-hidden />} title="站位">
           {label(POSITION_LABEL, form.position)}
         </StatTile>
       </dl>
-      <h4 id={headingId}>지형 적성</h4>
+      <h4 id={headingId}>地形适应性</h4>
       {form.terrain ? (
         <dl className="terrain-tiles" aria-labelledby={headingId}>
           {TERRAINS.map((t) => {
@@ -123,21 +123,21 @@ function FormAttributes({ form, headingId }: { form: StudentForm; headingId: str
           })}
         </dl>
       ) : (
-        <p className="caption">지형 적성 정보가 없어요.</p>
+        <p className="caption">暂无地形适应性信息。</p>
       )}
     </>
   )
 }
 
 const SKILL_ROWS: Array<{ key: keyof StudentSkills; title: string; short: string; upgradedTitle?: string }> = [
-  { key: 'ex', title: 'EX 스킬', short: 'EX' },
-  { key: 'normal', title: '기본 스킬', short: '기본', upgradedTitle: '애용품 장착 시' },
-  { key: 'passive', title: '강화 스킬', short: '강화', upgradedTitle: '고유무기 2성' },
-  { key: 'sub', title: '서브 스킬', short: '서브' },
+  { key: 'ex', title: 'EX 技能', short: 'EX' },
+  { key: 'normal', title: '普通技能', short: '普通', upgradedTitle: '装备爱用品时' },
+  { key: 'passive', title: '强化技能', short: '强化', upgradedTitle: '固有武器 2 星' },
+  { key: 'sub', title: '辅助技能', short: '辅助' },
 ]
 
 /** 설명 속 수치(20%, 15초, 3회…)를 굵게: 긴 문장에서 숫자를 먼저 찾을 수 있게 */
-const NUMBER = /(\d+(?:\.\d+)?(?:%|초|회|명|개|배|칸|중첩)?)/
+const NUMBER = /(\d+(?:\.\d+)?(?:%|秒|次|人|个|倍|格|层)?)/
 function SkillText({ text }: { text: string }) {
   return (
     <p className="skill-desc">
@@ -183,14 +183,14 @@ function SkillCard({
       <div className="skill-body">
         <div className="skill-head">
           <span className="skill-kind">{title}</span>
-          {skill.cost !== null && <span className="skill-cost num">코스트 {skill.cost}</span>}
+          {skill.cost !== null && <span className="skill-cost num">费用 {skill.cost}</span>}
           {up && (
             <span className="skill-variant">
               <Segmented
-                label={`${title} 효과`}
+                label={`${title}效果`}
                 value={view}
                 options={[
-                  { value: 'base', label: '기본' },
+                  { value: 'base', label: '基础' },
                   { value: 'up', label: upgradedTitle! },
                 ]}
                 onChange={setView}
@@ -259,12 +259,12 @@ export function StudentProfile({ student, part = 'all' }: { student: RosterStude
     }
   }, [student.ids, part])
 
-  const formLabel = (f: StudentForm, i: number) => (f.role ? `${label(ROLE_LABEL, f.role)}형` : `형태 ${i + 1}`)
+  const formLabel = (f: StudentForm, i: number) => (f.role ? `${label(ROLE_LABEL, f.role)}型` : `形态 ${i + 1}`)
 
   const formSwitch = forms && forms.length > 1 && (
     <div className="profile-forms">
       <Segmented
-        label="형태"
+        label="形态"
         value={String(formIndex)}
         options={forms.map((f, i) => ({ value: String(i), label: formLabel(f, i) }))}
         onChange={(v) => setFormIndex(Number(v))}
@@ -274,17 +274,17 @@ export function StudentProfile({ student, part = 'all' }: { student: RosterStude
   const info = (
     <section className="profile-info" aria-labelledby={`${ids}-info`}>
       <h4 id={`${ids}-info`} className={part === 'all' ? undefined : 'visually-hidden'}>
-        전투 정보
+        战斗信息
       </h4>
       {form ? (
         <FormAttributes form={form} headingId={`${ids}-terrain`} />
       ) : (
         <div className="notice notice-action" role="status">
           <TriangleAlert size={14} aria-hidden />
-          <span>학생 명부를 다시 동기화하면 공격·방어 타입, 무기, 사거리 같은 정보가 보여요.</span>
+          <span>重新同步学生名册后，就会显示攻击·防御类型、武器、射程等信息。</span>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => void syncRoster()} disabled={rosterSync.running}>
             {rosterSync.running ? <Spinner /> : <RefreshCw size={14} aria-hidden />}
-            학생 명부 동기화
+            同步学生名册
           </button>
         </div>
       )}
@@ -293,7 +293,7 @@ export function StudentProfile({ student, part = 'all' }: { student: RosterStude
   const skillPart = (
     <section className="profile-skills" aria-labelledby={`${ids}-skills`}>
       <h4 id={`${ids}-skills`} className={part === 'all' ? undefined : 'visually-hidden'}>
-        스킬
+        技能
       </h4>
       {skills?.[String(id)] ? (
         <SkillList key={id} skills={skills[String(id)]} tone={tone} />
@@ -303,11 +303,11 @@ export function StudentProfile({ student, part = 'all' }: { student: RosterStude
           {skillError}
         </p>
       ) : skills ? (
-        <p className="caption">이 학생의 스킬 정보가 아직 없어요.</p>
+        <p className="caption">暂无该学生的技能信息。</p>
       ) : (
-        <Spinner label="스킬 정보를 받는 중" />
+        <Spinner label="正在获取技能信息" />
       )}
-      <p className="caption profile-source">수치는 최고 레벨 기준이에요. 데이터 출처: SchaleDB</p>
+      <p className="caption profile-source">数值以最高等级为准。数据来源：SchaleDB</p>
     </section>
   )
   if (part !== 'all')
@@ -350,7 +350,7 @@ export function ProfileSummary({ student }: { student: RosterStudent }) {
       <TypeChip text={label(ARMOR_LABEL, f.armor)} tone={f.armor ? ARMOR_TONE[f.armor] : undefined} />
       <WeaponLabel weapon={f.weapon} />
       <span>{label(POSITION_LABEL, f.position)}</span>
-      {student.forms!.length > 1 && <span className="caption">외 {student.forms!.length - 1}개 형태</span>}
+      {student.forms!.length > 1 && <span className="caption">等共 {student.forms!.length} 种形态</span>}
     </p>
   )
 }

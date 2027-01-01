@@ -18,18 +18,18 @@ export type PhoneNavItem = { id: string; label: string; icon: typeof ImagePlus; 
 
 /** 메뉴 묶음과 줄 설명 */
 const GROUPS: Array<{ title: string; ids: string[] }> = [
-  { title: '기록', ids: ['import', 'defense'] },
-  { title: '통계', ids: ['compositions', 'students', 'shared'] },
-  { title: '관리', ids: ['roster', 'gacha', 'settings', 'admin'] },
+  { title: '记录', ids: ['import', 'defense'] },
+  { title: '统计', ids: ['compositions', 'students', 'shared'] },
+  { title: '管理', ids: ['roster', 'gacha', 'settings', 'admin'] },
 ]
 const DESC: Record<string, string> = {
-  import: '리포트 스크린샷 기록',
-  defense: '상대·기록 · 매치업 찾기 · 뚫은 덱',
-  compositions: '덱별 공격·방어 승률',
-  students: '학생별 등장·승률',
-  shared: '여러 사람 기록 합계',
-  gacha: '한 명 뽑아 모집 대사 보기',
-  admin: '시즌 · 별칭 · 예산 · 공유 상한 · 권한',
+  import: '报告截图记录',
+  defense: '对手与记录 · 编成匹配 · 突破编成',
+  compositions: '各编成的进攻·防守胜率',
+  students: '各学生的登场与胜率',
+  shared: '多人的记录汇总',
+  gacha: '抽取一名学生查看招募台词',
+  admin: '赛季 · 别名 · 预算 · 共享上限 · 权限',
 }
 
 export function PhoneBar({
@@ -49,12 +49,12 @@ export function PhoneBar({
   const active = seasons.find((s) => s.id === activeSeasonId) ?? null
   return (
     <header className="phone-bar">
-      <button type="button" className="phone-switch" aria-haspopup="dialog" aria-expanded={menuOpen} aria-label={`${title}, 화면 메뉴`} onClick={onMenu}>
+      <button type="button" className="phone-switch" aria-haspopup="dialog" aria-expanded={menuOpen} aria-label={`${title}，菜单`} onClick={onMenu}>
         <span className="phone-switch-title">{title}</span>
         <ChevronDown size={18} aria-hidden className={menuOpen ? 'chev open' : 'chev'} />
       </button>
       {seasonal && active && (
-        <button type="button" className="season-pill" aria-label={`시즌 ${active.name}, ${active.count}판. 바꾸기`} onClick={onSeason}>
+        <button type="button" className="season-pill" aria-label={`赛季 ${active.name}，${active.count} 场。切换`} onClick={onSeason}>
           <CalendarDays size={14} aria-hidden />
           <span className="season-pill-name">{seasonPillLabel(active)}</span>
           <span className="num season-pill-count">{active.count}</span>
@@ -101,30 +101,30 @@ export function PhoneMenu({
     return { compositions: teams.size, students: students.size }
   }, [open, seasonBattles])
   const count = (id: string): ReactNode => {
-    if (id === 'import' && pending > 0) return <span className="badge badge-warning">확인 {pending}</span>
+    if (id === 'import' && pending > 0) return <span className="badge badge-warning">待确认 {pending}</span>
     if (id === 'compositions' && counts?.compositions) return <span className="num phone-menu-n">{counts.compositions}</span>
     if (id === 'students' && counts?.students) return <span className="num phone-menu-n">{counts.students}</span>
-    if (id === 'roster' && !roster.students.length) return <span className="badge badge-warning">동기화</span>
+    if (id === 'roster' && !roster.students.length) return <span className="badge badge-warning">同步</span>
     return null
   }
   const desc = (id: string): ReactNode => {
-    if (id === 'roster') return roster.students.length ? `보유 ${owned?.size ?? 0} / ${roster.students.length}` : '명부 동기화가 필요해요'
-    if (id === 'settings') return syncText ?? '화면 · 인식 · 백업'
+    if (id === 'roster') return roster.students.length ? `已拥有 ${owned?.size ?? 0} / ${roster.students.length}` : '需要同步名册'
+    if (id === 'settings') return syncText ?? '页面 · 识别 · 备份'
     return DESC[id]
   }
   return (
-    <Dialog open={open} title="화면 메뉴" variant="drop" hideTitle onClose={onClose}>
+    <Dialog open={open} title="菜单" variant="drop" hideTitle onClose={onClose}>
       <div className="phone-menu-bar">
-        <button type="button" className="phone-switch" aria-label={`${title}, 화면 메뉴 닫기`} onClick={onClose}>
+        <button type="button" className="phone-switch" aria-label={`${title}，关闭菜单`} onClick={onClose}>
           <span className="phone-switch-title">{title}</span>
           <ChevronUp size={18} aria-hidden className="chev" />
         </button>
       </div>
-      <nav className="phone-menu" aria-label="주 메뉴">
+      <nav className="phone-menu" aria-label="主菜单">
         {seasons.length > 0 && (
-          <section className="phone-menu-group" aria-label="시즌">
-            <h3 className="phone-menu-label">시즌</h3>
-            <div className="phone-menu-seasons" role="group" aria-label="시즌">
+          <section className="phone-menu-group" aria-label="赛季">
+            <h3 className="phone-menu-label">赛季</h3>
+            <div className="phone-menu-seasons" role="group" aria-label="赛季">
               {seasons.map((s) => (
                 <button
                   key={s.id}
@@ -135,7 +135,7 @@ export function PhoneMenu({
                 >
                   <span className="phone-season-name">{seasonPillLabel(s)}</span>
                   <span className="caption num">
-                    {s.count}판{s.id === activeSeasonId ? ' · 지금' : ''}
+                    {s.count} 场{s.id === activeSeasonId ? ' · 当前' : ''}
                   </span>
                 </button>
               ))}
@@ -182,7 +182,7 @@ export function ImportFab({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" className="phone-fab" onClick={onClick}>
       <ImagePlus size={20} aria-hidden />
-      가져오기
+      导入
     </button>
   )
 }

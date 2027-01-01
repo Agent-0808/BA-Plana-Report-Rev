@@ -274,7 +274,7 @@ export class AppService {
       const d = await this.store.readJson<Partial<DataFile> | null>(DATA, null)
       // 형태가 깨진 파일을 빈 기록으로 읽어 들이면 다음 저장 때 기존 기록을 덮어 버린다. 아예 멈춘다
       if (d !== null && !isDataShape(d)) {
-        throw new Error('기록(data.json) 형식이 올바르지 않아요. 백업에서 복구해 주세요.')
+        throw new Error('记录文件（data.json）格式不正确，请通过备份恢复。')
       }
       // 시즌은 서버의 공식 시즌을 쓰므로 기본 시즌을 따로 만들지 않는다. data.json의 seasons는 예전에 직접 만든 시즌만
       this.data = {
@@ -356,7 +356,7 @@ export class AppService {
         return { list: next, error: null }
       })
     } catch (e) {
-      return { list: await this.getOfficialSeasons(), error: `시즌 목록을 받지 못했어요: ${(e as Error).message}` }
+      return { list: await this.getOfficialSeasons(), error: `未能获取赛季列表：${(e as Error).message}` }
     }
   }
 
@@ -365,8 +365,8 @@ export class AppService {
    * fresh: 직접 새로고침 (HTTP 캐시를 건너뜀)
    */
   async fetchSharedStats(seasonId: string, fresh = false): Promise<SharedStats> {
-    assertText(seasonId, 64, '시즌')
-    if (!this.opts.seasonsUrl) throw new Error('공유 통계를 받을 서버가 없어요.')
+    assertText(seasonId, 64, '赛季')
+    if (!this.opts.seasonsUrl) throw new Error('没有可用于获取共享统计的服务器。')
     const url = new URL(`stats/${encodeURIComponent(seasonId)}`, new URL('./', this.opts.seasonsUrl))
     if (fresh) url.searchParams.set('fresh', String(Date.now()))
     return normalizeSharedStats(await fetchJson(url.href, { timeoutMs: 15_000, maxBytes: 1024 * 1024 }))
@@ -377,7 +377,7 @@ export class AppService {
    * 찾는 학생이 없을 때는 받은 지 한 시간이 지났을 때만 다시 받는다. 받지 못하면 받아 둔 것과 이유를 돌려준다
    */
   async getStudentSkills(ids: number[]): Promise<{ skills: Record<string, StudentSkills>; error: string | null }> {
-    if (!Array.isArray(ids) || ids.length > 20 || !ids.every((id) => Number.isInteger(id) && id > 0 && id < 1e7)) throw new Error('잘못된 학생이에요.')
+    if (!Array.isArray(ids) || ids.length > 20 || !ids.every((id) => Number.isInteger(id) && id > 0 && id < 1e7)) throw new Error('学生参数无效。')
     const pick = (c: SkillsCache | null) =>
       Object.fromEntries(ids.flatMap((id) => (c?.students[String(id)] ? [[String(id), c.students[String(id)]]] : [])))
     const cached = await this.exclusive(async () => {
@@ -397,7 +397,7 @@ export class AppService {
       })
       return { skills: pick(await this.skillsFetch), error: null }
     } catch (e) {
-      return { skills: pick(cached), error: `스킬 정보를 받지 못했어요: ${(e as Error).message}` }
+      return { skills: pick(cached), error: `未能获取技能信息：${(e as Error).message}` }
     }
   }
 
@@ -409,9 +409,9 @@ export class AppService {
         let students: Record<string, StudentSkills>
         if (src.kind !== 'schaledb') {
           const v = (await fetchJson(src.url, { timeoutMs: this.opts.listTimeoutMs, maxBytes: 8 * 1024 * 1024 })) as { schema?: unknown; terms?: unknown; students?: unknown }
-          if (v?.schema !== 1) throw new Error('형식이 달라요')
+          if (v?.schema !== 1) throw new Error('格式不一致')
           students = buildSkills(v.students, toTerms(v.terms))
-          if (!hasSkillIcons(students)) throw new Error('아이콘 정보가 없는 옛 형식이에요')
+          if (!hasSkillIcons(students)) throw new Error('这是缺少图标信息的旧格式')
         } else {
           const [raw, loc] = await Promise.all([
             fetchJson(src.url, { timeoutMs: this.opts.listTimeoutMs, maxBytes: 32 * 1024 * 1024 }),
@@ -434,7 +434,7 @@ export class AppService {
    * 받지 못한 아이콘은 화면이 대신 스킬 종류 글자를 보여 주므로 오류로 보지 않는다
    */
   async ensureSkillIcons(names: string[]): Promise<string[]> {
-    if (!Array.isArray(names) || names.length > 12 || !names.every(isSkillIconName)) throw new Error('잘못된 스킬 아이콘이에요.')
+    if (!Array.isArray(names) || names.length > 12 || !names.every(isSkillIconName)) throw new Error('技能图标无效。')
     const skip = new Set<string>()
     const ok = await Promise.all(
       [...new Set(names)].map(async (name) => {
@@ -461,7 +461,7 @@ export class AppService {
    * 다시 동기화했거나, 찾는 학생이 없고 받은 지 한 시간이 지났을 때. 받지 못하면 받아 둔 것과 이유를 돌려준다
    */
   async getStudentBond(ids: number[]): Promise<{ bonds: Record<string, StudentBond>; error: string | null }> {
-    if (!Array.isArray(ids) || ids.length > 20 || !ids.every((id) => Number.isInteger(id) && id > 0 && id < 1e7)) throw new Error('잘못된 학생이에요.')
+    if (!Array.isArray(ids) || ids.length > 20 || !ids.every((id) => Number.isInteger(id) && id > 0 && id < 1e7)) throw new Error('学生参数无效。')
     const pick = (c: BondCache | null) => Object.fromEntries(ids.flatMap((id) => (c?.students[String(id)] ? [[String(id), c.students[String(id)]]] : [])))
     const cached = await this.exclusive(async () => normalizeBondCache(await this.store.readJson<unknown>(BOND, null)))
     const syncedAt = (await this.getRoster()).syncedAt
@@ -476,7 +476,7 @@ export class AppService {
       })
       return { bonds: pick(await this.bondFetch), error: null }
     } catch (e) {
-      return { bonds: pick(cached), error: `학생 프로필을 받지 못했어요: ${(e as Error).message}` }
+      return { bonds: pick(cached), error: `未能获取学生档案：${(e as Error).message}` }
     }
   }
 
@@ -514,7 +514,7 @@ export class AppService {
           const [raw, voice, terms] = await Promise.all([fetchJson(src.url, limits), fetchJson(src.voice, limits), fetchJson(src.terms, { ...limits, maxBytes: 4 * 1024 * 1024 })])
           students = buildBondFromSchale(raw, voice, terms)
         }
-        if (Object.keys(students).length < 100) throw new Error('학생이 너무 적어요')
+        if (Object.keys(students).length < 100) throw new Error('学生数量过少')
         const cache: BondCache = { schema: 1, fetchedAt: new Date().toISOString(), source: src.kind, students }
         await this.exclusive(() => this.store.writeJson(BOND, cache))
         return cache
@@ -530,7 +530,7 @@ export class AppService {
    * 받지 못한 그림은 화면이 그 학생을 아이콘으로 대신하므로 오류로 보지 않는다
    */
   async ensurePortraits(ids: number[]): Promise<number[]> {
-    if (!Array.isArray(ids) || ids.length > 400 || !ids.every((id) => Number.isInteger(id) && id > 0 && id < 1e7)) throw new Error('잘못된 학생이에요.')
+    if (!Array.isArray(ids) || ids.length > 400 || !ids.every((id) => Number.isInteger(id) && id > 0 && id < 1e7)) throw new Error('学生参数无效。')
     const skip = new Set<string>()
     const todo = [...new Set(ids)]
     const ok = new Set<number>()
@@ -579,10 +579,10 @@ export class AppService {
         ...(p.key !== undefined ? { key: p.key } : {}),
         last: p.last !== undefined ? p.last : cur.last,
       })
-      if (p.mode !== undefined && next.mode !== p.mode) throw new Error('잘못된 당번 설정이에요.')
-      if (p.pool !== undefined && next.pool !== p.pool) throw new Error('잘못된 당번 설정이에요.')
-      if (p.key !== undefined && p.key !== null && next.key !== p.key) throw new Error('잘못된 학생이에요.')
-      if (p.last && (next.last?.key !== p.last.key || next.last.date !== p.last.date)) throw new Error('잘못된 당번 설정이에요.')
+      if (p.mode !== undefined && next.mode !== p.mode) throw new Error('值日设置无效。')
+      if (p.pool !== undefined && next.pool !== p.pool) throw new Error('值日设置无效。')
+      if (p.key !== undefined && p.key !== null && next.key !== p.key) throw new Error('学生参数无效。')
+      if (p.last && (next.last?.key !== p.last.key || next.last.date !== p.last.date)) throw new Error('值日设置无效。')
       await this.store.writeJson(DUTY, next)
       return next
     })
@@ -602,16 +602,37 @@ export class AppService {
   }
 
   /**
+   * 기록·상대에만 남아 있는 옛 시즌 ID(예전 공식 시즌)를 그대로 ID로 써서 로컬 시즌으로 받아들인다.
+   * 새 UUID를 만들지 않으므로 전투를 옮길 필요가 없고, 상대 기록의 시즌과 연결도 그대로 유지된다. 멱등.
+   */
+  adoptOrphanSeason(id: string, name: string): Promise<Season> {
+    return this.exclusive(async () => {
+      assertText(id, 64, '赛季 ID')
+      assertText(name, 40, '赛季名称')
+      if (!id.trim()) throw new Error('赛季 ID 无效。')
+      const trimmed = name.trim()
+      if (!trimmed) throw new Error('请输入赛季名称。')
+      const d = await this.draft()
+      const found = d.seasons.find((x) => x.id === id)
+      if (found) return found
+      const season: Season = { id, name: trimmed, createdAt: new Date().toISOString() }
+      d.seasons.push(season)
+      await this.commitData(d)
+      return season
+    })
+  }
+
+  /**
    * 한 시즌의 기록을 모두 다른 로컬 시즌으로 옮긴다 (전투 ID·이미지·기준 이미지는 그대로). 옮긴 수를 돌려준다.
-   * from은 로컬 시즌이거나 기록에만 남은 옛 시즌 ID(예전 공식 시즌)여도 된다: 그런 기록을 "역사 시즌"으로 옮길 때 쓴다.
-   * 옮겨 받는 to는 반드시 로컬 시즌이어야 한다.
+   * 전투와 같은 시즌의 상대·연결도 함께 옮겨, 옮긴 뒤에도 전투↔상대 연결이 유지되게 한다.
+   * from은 로컬 시즌이거나 기록에만 남은 옛 시즌 ID여도 되고, 옮겨 받는 to는 반드시 로컬 시즌이어야 한다.
    */
   moveSeasonBattles(fromSeasonId: string, toSeasonId: string): Promise<number> {
     return this.exclusive(async () => {
       const d = await this.draft()
       const hasFrom = d.seasons.some((s) => s.id === fromSeasonId) || d.battles.some((b) => b.seasonId === fromSeasonId)
-      if (!hasFrom) throw new Error('옮길 시즌을 찾지 못했어요.')
-      if (!d.seasons.some((s) => s.id === toSeasonId)) throw new Error('옮겨 받을 시즌을 찾지 못했어요.')
+      if (!hasFrom) throw new Error('找不到要迁移的赛季。')
+      if (!d.seasons.some((s) => s.id === toSeasonId)) throw new Error('找不到目标赛季。')
       let moved = 0
       for (const b of d.battles) {
         if (b.seasonId !== fromSeasonId) continue
@@ -619,6 +640,27 @@ export class AppService {
         moved++
       }
       if (moved) await this.commitData(d)
+      // 상대 기록을 못 읽으면 전투 이동은 이미 끝났으므로 그대로 둔다 (삭제·동기화의 정리와 같은 방식)
+      const o = await this.loadOpponents().catch(() => null)
+      if (o) {
+        const moving = o.opponents.filter((x) => x.seasonId === fromSeasonId)
+        if (moving.length) {
+          const rest = o.opponents.filter((x) => x.seasonId !== fromSeasonId)
+          const remap = new Map<string, string>()
+          for (const opp of moving) {
+            // 대상 시즌에 같은 이름이 있으면 새로 만들지 않고 그 상대로 연결을 합친다 (시즌 내 이름 중복 금지)
+            const dup = rest.find((x) => x.seasonId === toSeasonId && x.name.toLowerCase() === opp.name.toLowerCase())
+            remap.set(opp.id, dup ? dup.id : opp.id)
+            if (!dup) rest.push({ ...opp, seasonId: toSeasonId })
+          }
+          const links = { ...o.links }
+          for (const [battleId, opponentId] of Object.entries(links)) {
+            const targetId = remap.get(opponentId)
+            if (targetId) links[battleId] = targetId
+          }
+          await this.commitOpponents({ ...o, opponents: rest, links })
+        }
+      }
       return moved
     })
   }
@@ -638,9 +680,9 @@ export class AppService {
   // ── 시즌 ─────────────────────────────────────────────
   createSeason(name: string): Promise<Season> {
     return this.exclusive(async () => {
-      assertText(name, 40, '시즌 이름')
+      assertText(name, 40, '赛季名称')
       const d = await this.draft()
-      const season = { id: crypto.randomUUID(), name: name.trim() || `시즌 ${d.seasons.length + 1}`, createdAt: new Date().toISOString() }
+      const season = { id: crypto.randomUUID(), name: name.trim() || `赛季 ${d.seasons.length + 1}`, createdAt: new Date().toISOString() }
       d.seasons.push(season)
       await this.commitData(d)
       return season
@@ -649,12 +691,12 @@ export class AppService {
 
   renameSeason(id: string, name: string): Promise<void> {
     return this.exclusive(async () => {
-      assertText(name, 40, '시즌 이름')
+      assertText(name, 40, '赛季名称')
       const d = await this.draft()
       const s = d.seasons.find((x) => x.id === id)
-      if (!s) throw new Error('시즌을 찾지 못했어요.')
+      if (!s) throw new Error('找不到赛季。')
       const trimmed = name.trim()
-      if (!trimmed) throw new Error('시즌 이름을 입력해 주세요.')
+      if (!trimmed) throw new Error('请输入赛季名称。')
       s.name = trimmed
       await this.commitData(d)
     })
@@ -664,7 +706,7 @@ export class AppService {
   deleteSeason(id: string): Promise<void> {
     return this.exclusive(async () => {
       const d = await this.draft()
-      if (!d.seasons.some((s) => s.id === id)) throw new Error('시즌을 찾지 못했어요.')
+      if (!d.seasons.some((s) => s.id === id)) throw new Error('找不到赛季。')
       const removed = d.battles.filter((b) => b.seasonId === id)
       d.seasons = d.seasons.filter((s) => s.id !== id)
       d.battles = d.battles.filter((b) => b.seasonId !== id)
@@ -682,7 +724,7 @@ export class AppService {
       try {
         this.squads = raw === null ? emptySquads() : normalizeSquads(raw)
       } catch (e) {
-        throw new Error(`내 부대 파일을 읽지 못했어요. 백업에서 복원하거나 파일을 지워 주세요. (${(e as Error).message})`)
+        throw new Error(`无法读取我的队伍文件，请从备份恢复或删除该文件。（${(e as Error).message}）`)
       }
     }
     return this.squads
@@ -705,16 +747,16 @@ export class AppService {
    */
   saveSquad(input: { id?: string; name: string; role: Role; slots: Array<string | null> }): Promise<{ file: SquadsFile; id: string }> {
     return this.exclusive(async () => {
-      if (!input || typeof input.name !== 'string') throw new Error('잘못된 부대예요.')
+      if (!input || typeof input.name !== 'string') throw new Error('队伍无效。')
       const f = await this.loadSquads()
       const cur = input.id ? f.squads.find((s) => s.id === input.id) : undefined
-      if (input.id && !cur) throw new Error('부대를 찾지 못했어요.')
-      if (!cur && f.squads.length >= SQUAD_LIMITS.create) throw new Error(`내 부대는 ${SQUAD_LIMITS.create}개까지 만들 수 있어요. 쓰지 않는 부대를 지워 주세요.`)
+      if (input.id && !cur) throw new Error('找不到队伍。')
+      if (!cur && f.squads.length >= SQUAD_LIMITS.create) throw new Error(`最多只能创建 ${SQUAD_LIMITS.create} 个队伍，请删除不再使用的队伍。`)
       const name = input.name.trim()
-      if (!name) throw new Error('부대 이름을 적어 주세요.')
-      if (name.length > SQUAD_LIMITS.name) throw new Error(`부대 이름은 ${SQUAD_LIMITS.name}자까지예요.`)
+      if (!name) throw new Error('请输入队伍名称。')
+      if (name.length > SQUAD_LIMITS.name) throw new Error(`队伍名称最多 ${SQUAD_LIMITS.name} 个字符。`)
       const same = f.squads.find((s) => s.id !== cur?.id && s.name.toLowerCase() === name.toLowerCase())
-      if (same) throw new Error(`"${same.name}" 부대가 이미 있어요. 다른 이름을 붙여 주세요.`)
+      if (same) throw new Error(`队伍「${same.name}」已存在，请换一个名称。`)
       const id = cur?.id ?? crypto.randomUUID()
       // 형식 검사는 normalizeSquad가 한다 (6칸, 학생 키, 빈 부대·같은 학생 둘 금지)
       const next = normalizeSquad({ id, name, role: input.role, slots: input.slots, updatedAt: new Date().toISOString() })
@@ -738,7 +780,7 @@ export class AppService {
       try {
         this.bondLog = raw === null ? emptyBondLog() : normalizeBondLog(raw)
       } catch (e) {
-        throw new Error(`인연 기록 파일을 읽지 못했어요. 백업에서 복원하거나 파일을 지워 주세요. (${(e as Error).message})`)
+        throw new Error(`无法读取羁绊记录文件，请从备份恢复或删除该文件。（${(e as Error).message}）`)
       }
     }
     return this.bondLog
@@ -761,18 +803,18 @@ export class AppService {
    */
   grantBond(g: BondGrant): Promise<BondGrantResult> {
     return this.exclusive(async () => {
-      if (!g || !['duty', 'talk', 'birthday', 'gift'].includes(g.type) || typeof g.key !== 'string' || typeof g.date !== 'string') throw new Error('잘못된 요청이에요.')
+      if (!g || !['duty', 'talk', 'birthday', 'gift'].includes(g.type) || typeof g.key !== 'string' || typeof g.date !== 'string') throw new Error('请求无效。')
       const log = await this.loadBondLog()
       const roster = await this.loadRoster()
       const student = roster.students.find((s) => s.key === g.key)
-      if (!student) throw new Error('학생 명부에 없는 학생이에요.')
+      if (!student) throw new Error('该学生不在学生名册中。')
       const battles = (await this.loadData()).battles
       // 같은 선물을 다시 보냈으면(응답을 못 받고 다시 누름) 이미 준 것으로 끝낸다 (선물 수 검사보다 먼저)
       if (g.type === 'gift' && log.gifts.some((x) => x.id === g.id)) return { log, rankUp: null }
       if (g.type === 'gift') {
         const available = giftState(log, winsOf(battles), g.date).available
-        if (!Number.isInteger(g.count) || g.count < 1) throw new Error('선물 수가 잘못됐어요.')
-        if (g.count > available) throw new Error(available ? `지금 줄 수 있는 선물은 ${available}개예요.` : '지금 줄 수 있는 선물이 없어요. 전투에서 이기거나 내일 무료 선물을 받아 주세요.')
+        if (!Number.isInteger(g.count) || g.count < 1) throw new Error('礼物数量无效。')
+        if (g.count > available) throw new Error(available ? `现在最多只能赠送 ${available} 份礼物。` : '现在没有可赠送的礼物，请赢得战斗或等待明天的免费礼物。')
       }
       if (g.type === 'birthday') {
         const bd = normalizeBondCache(await this.store.readJson<unknown>(BOND, null))
@@ -781,7 +823,7 @@ export class AppService {
           const md = bd?.students[String(id)]?.profile.birthMonthDay
           return !!md && md[0] === m && md[1] === d
         })
-        if (!today) throw new Error('오늘은 이 학생의 생일이 아니에요.')
+        if (!today) throw new Error('今天不是该学生的生日。')
       }
       const next = applyGrant(log, g)
       if (!next) return { log, rankUp: null }
@@ -799,7 +841,7 @@ export class AppService {
       try {
         this.opponents = raw === null ? emptyOpponents() : normalizeOpponents(raw)
       } catch (e) {
-        throw new Error(`상대 기록 파일을 읽지 못했어요. 백업에서 복원하거나 파일을 지워 주세요. (${(e as Error).message})`)
+        throw new Error(`无法读取对手记录文件，请从备份恢复或删除该文件。（${(e as Error).message}）`)
       }
       // 옛 판 파일은 읽자마자 지금 판으로 다시 쓴다 (백업은 파일을 그대로 담으므로, 옛 앱이 복원하며 새 필드를 버리지 않게)
       if (raw !== null && (raw as { schema?: unknown }).schema !== OPPONENTS_SCHEMA) await this.store.writeJson(OPPONENTS, this.opponents)
@@ -843,20 +885,20 @@ export class AppService {
   /** 상대 만들기·고치기 (id가 없으면 새로). 같은 시즌에 같은 이름은 둘 수 없다 */
   saveOpponent(input: { id?: string; seasonId: string; name: string; note?: string }): Promise<{ file: OpponentsFile; id: string }> {
     return this.exclusive(async () => {
-      if (!input || typeof input.seasonId !== 'string') throw new Error('잘못된 상대예요.')
-      assertText(input.name, OPPONENT_LIMITS.name, '상대 이름')
-      assertText(input.note ?? '', OPPONENT_LIMITS.note, '메모')
+      if (!input || typeof input.seasonId !== 'string') throw new Error('对手参数无效。')
+      assertText(input.name, OPPONENT_LIMITS.name, '对手名称')
+      assertText(input.note ?? '', OPPONENT_LIMITS.note, '备注')
       const name = input.name.trim()
-      if (!name) throw new Error('상대 이름을 적어 주세요.')
+      if (!name) throw new Error('请输入对手名称。')
       const o = await this.loadOpponents()
       const cur = input.id ? o.opponents.find((x) => x.id === input.id) : undefined
-      if (input.id && !cur) throw new Error('상대를 찾지 못했어요.')
+      if (input.id && !cur) throw new Error('找不到对手。')
       // 이 규칙 전에 만든 "익명" 상대는 메모만 고칠 수 있게 (이름을 바꾸는 것은 된다)
       if (isAnonymousName(name) && name !== cur?.name) throw new Error(ANONYMOUS_NAME_MESSAGE)
       const seasonId = cur?.seasonId ?? input.seasonId
-      if (!cur && !(await this.seasonExists(await this.loadData(), seasonId))) throw new Error('시즌을 찾지 못했어요.')
+      if (!cur && !(await this.seasonExists(await this.loadData(), seasonId))) throw new Error('找不到赛季。')
       const same = o.opponents.find((x) => x.seasonId === seasonId && x.id !== cur?.id && x.name.toLowerCase() === name.toLowerCase())
-      if (same) throw new Error(`이 시즌에 "${same.name}" 상대가 이미 있어요. 같은 상대라면 합치기를 써 주세요.`)
+      if (same) throw new Error(`本赛季已有名为「${same.name}」的对手。如果是同一人，请使用合并功能。`)
       const id = cur?.id ?? crypto.randomUUID()
       const next: Opponent = { id, seasonId, name, note: input.note ?? cur?.note ?? '', createdAt: cur?.createdAt ?? new Date().toISOString() }
       const file = await this.commitOpponents({ ...o, opponents: cur ? o.opponents.map((x) => (x.id === id ? next : x)) : [...o.opponents, next] })
@@ -868,7 +910,7 @@ export class AppService {
   deleteOpponent(id: string): Promise<OpponentsFile> {
     return this.exclusive(async () => {
       const o = await this.loadOpponents()
-      if (!o.opponents.some((x) => x.id === id)) throw new Error('상대를 찾지 못했어요.')
+      if (!o.opponents.some((x) => x.id === id)) throw new Error('找不到对手。')
       return this.commitOpponents({
         ...o,
         opponents: o.opponents.filter((x) => x.id !== id),
@@ -883,8 +925,8 @@ export class AppService {
       const o = await this.loadOpponents()
       const from = o.opponents.find((x) => x.id === fromId)
       const into = o.opponents.find((x) => x.id === intoId)
-      if (!from || !into || from.id === into.id) throw new Error('합칠 상대를 찾지 못했어요.')
-      if (from.seasonId !== into.seasonId) throw new Error('같은 시즌의 상대끼리만 합칠 수 있어요.')
+      if (!from || !into || from.id === into.id) throw new Error('找不到要合并的对手。')
+      if (from.seasonId !== into.seasonId) throw new Error('只能合并同一赛季内的对手。')
       if (isAnonymousName(into.name)) throw new Error(ANONYMOUS_LINK_MESSAGE)
       const note = [into.note, from.note].filter(Boolean).join(' / ').slice(0, OPPONENT_LIMITS.note)
       return this.commitOpponents({
@@ -909,19 +951,19 @@ export class AppService {
    */
   linkBattles(battleIds: string[], target: OpponentTarget): Promise<OpponentsFile> {
     return this.exclusive(async () => {
-      if (!Array.isArray(battleIds) || !battleIds.length || battleIds.length > OPPONENT_LIMITS.links) throw new Error('연결할 전투가 없어요.')
-      if (target !== null && typeof target !== 'string') throw new Error('상대를 찾지 못했어요.')
+      if (!Array.isArray(battleIds) || !battleIds.length || battleIds.length > OPPONENT_LIMITS.links) throw new Error('没有要关联的战斗。')
+      if (target !== null && typeof target !== 'string') throw new Error('找不到对手。')
       const all = new Map((await this.loadData()).battles.map((b) => [b.id, b]))
       const o = await this.loadOpponents()
       const opponent = target === null || target === EXCLUDED ? null : o.opponents.find((x) => x.id === target)
-      if (target !== null && target !== EXCLUDED && !opponent) throw new Error('상대를 찾지 못했어요.')
+      if (target !== null && target !== EXCLUDED && !opponent) throw new Error('找不到对手。')
       // 이 규칙 전에 만든 "익명" 상대에는 더 연결하지 않는다 (여러 사람이 더 섞이지 않게)
       if (opponent && isAnonymousName(opponent.name)) throw new Error(ANONYMOUS_LINK_MESSAGE)
       const links = { ...o.links }
       const excluded = new Set(o.excluded)
       for (const id of new Set(battleIds)) {
         const battle = all.get(id)
-        if (!battle) throw new Error('전투 기록을 찾지 못했어요.')
+        if (!battle) throw new Error('找不到战斗记录。')
         delete links[id]
         excluded.delete(id)
         if (target === null) continue
@@ -929,7 +971,7 @@ export class AppService {
           excluded.add(id)
           continue
         }
-        if (opponent.seasonId !== battle.seasonId) throw new Error('전투와 같은 시즌의 상대만 연결할 수 있어요.')
+        if (opponent.seasonId !== battle.seasonId) throw new Error('只能关联与战斗属于同一赛季的对手。')
         links[id] = opponent.id
       }
       return this.commitOpponents({ ...o, links, excluded: [...excluded] })
@@ -943,7 +985,7 @@ export class AppService {
    */
   applyLinks(changes: LinkChange[]): Promise<{ file: OpponentsFile; applied: string[]; skipped: number }> {
     return this.exclusive(async () => {
-      if (!Array.isArray(changes) || !changes.length || changes.length > OPPONENT_LIMITS.links) throw new Error('바꿀 전투가 없어요.')
+      if (!Array.isArray(changes) || !changes.length || changes.length > OPPONENT_LIMITS.links) throw new Error('没有要修改的战斗。')
       const all = new Map((await this.loadData()).battles.map((b) => [b.id, b]))
       const o = await this.loadOpponents()
       const byId = new Map(o.opponents.map((x) => [x.id, x]))
@@ -953,9 +995,9 @@ export class AppService {
       const applied: string[] = []
       let skipped = 0
       for (const c of changes) {
-        if (!c || typeof c.battleId !== 'string' || seen.has(c.battleId)) throw new Error('바꿀 전투 목록이 잘못됐어요.')
+        if (!c || typeof c.battleId !== 'string' || seen.has(c.battleId)) throw new Error('要修改的战斗列表无效。')
         seen.add(c.battleId)
-        for (const t of [c.target, c.expect]) if (t !== null && typeof t !== 'string') throw new Error('상대를 찾지 못했어요.')
+        for (const t of [c.target, c.expect]) if (t !== null && typeof t !== 'string') throw new Error('找不到对手。')
         const battle = all.get(c.battleId)
         if (!battle || targetOf(o, c.battleId) !== c.expect) {
           skipped++
@@ -970,9 +1012,9 @@ export class AppService {
           continue
         }
         const opponent = byId.get(c.target)
-        if (!opponent) throw new Error('상대를 찾지 못했어요.')
+        if (!opponent) throw new Error('找不到对手。')
         if (isAnonymousName(opponent.name)) throw new Error(ANONYMOUS_LINK_MESSAGE)
-        if (opponent.seasonId !== battle.seasonId) throw new Error('전투와 같은 시즌의 상대만 연결할 수 있어요.')
+        if (opponent.seasonId !== battle.seasonId) throw new Error('只能关联与战斗属于同一赛季的对手。')
         links[c.battleId] = opponent.id
       }
       const file = applied.length ? await this.commitOpponents({ ...o, links, excluded: [...excluded] }) : o
@@ -1062,9 +1104,9 @@ export class AppService {
   saveBattle(input: NewBattle, imageJpeg: Uint8Array | null, force = false): Promise<SaveResult> {
     return this.exclusive(async () => {
       assertNewBattle(input)
-      if (imageJpeg !== null) assertBytes(imageJpeg, MAX_JPEG_BYTES, '리포트 이미지')
+      if (imageJpeg !== null) assertBytes(imageJpeg, MAX_JPEG_BYTES, '报告图片')
       const d = await this.draft()
-      if (!(await this.seasonExists(d, input.seasonId))) throw new Error('시즌을 찾지 못했어요. 시즌 목록을 새로 받아 주세요.')
+      if (!(await this.seasonExists(d, input.seasonId))) throw new Error('找不到赛季，请重新获取赛季列表。')
       const sameFile = d.battles.find((b) => b.fileHash === input.fileHash)
       if (sameFile) return { record: null, duplicate: 'file', existing: sameFile }
       const key = contentKey(input)
@@ -1105,15 +1147,15 @@ export class AppService {
   attachBattleImage(battleId: string, match: { fileHash: string; contentKey: string }, imageJpeg: Uint8Array): Promise<BattleRecord> {
     return this.exclusive(async () => {
       if (typeof battleId !== 'string' || typeof match?.fileHash !== 'string' || typeof match.contentKey !== 'string' || match.contentKey.length > 4000) {
-        throw new Error('형식이 틀렸어요.')
+        throw new Error('格式不正确。')
       }
-      assertBytes(imageJpeg, MAX_JPEG_BYTES, '리포트 이미지')
+      assertBytes(imageJpeg, MAX_JPEG_BYTES, '报告图片')
       const d = await this.draft()
       const i = d.battles.findIndex((b) => b.id === battleId)
-      if (i < 0) throw new Error('기록을 찾지 못했어요.')
+      if (i < 0) throw new Error('找不到记录。')
       const b = d.battles[i]
       if (b.image) return b
-      if (b.fileHash !== match.fileHash && b.contentKey !== match.contentKey) throw new Error('같은 전투의 스크린샷이 아니에요.')
+      if (b.fileHash !== match.fileHash && b.contentKey !== match.contentKey) throw new Error('这不是该战斗的截图。')
       const image = `battles/${b.id}.jpg`
       await this.store.writeFile(image, imageJpeg)
       d.battles[i] = { ...b, image }
@@ -1127,9 +1169,9 @@ export class AppService {
       assertRecordEdit(next)
       const d = await this.draft()
       const i = d.battles.findIndex((b) => b.id === next.id)
-      if (i < 0) throw new Error('기록을 찾지 못했어요.')
+      if (i < 0) throw new Error('找不到记录。')
       // 시즌을 바꿀 때만 확인한다 (받아 둔 목록에 아직 없는 시즌의 기록도 내용은 고칠 수 있게)
-      if (next.seasonId !== d.battles[i].seasonId && !(await this.seasonExists(d, next.seasonId))) throw new Error('시즌을 찾지 못했어요.')
+      if (next.seasonId !== d.battles[i].seasonId && !(await this.seasonExists(d, next.seasonId))) throw new Error('找不到赛季。')
       const record: BattleRecord = { ...d.battles[i], seasonId: next.seasonId, left: next.left, right: next.right }
       // 전투 시각: 보낸 값으로 (null이면 지운다, 안 보냈으면 그대로)
       if (next.playedAt !== undefined) {
@@ -1203,10 +1245,10 @@ export class AppService {
         try {
           const raw = await fetchJson(src.url, { timeoutMs: this.opts.listTimeoutMs, maxBytes: this.opts.listMaxBytes })
           const built = buildRoster(raw, prev.students)
-          if (built.length < MIN_STUDENTS) throw new Error(`학생이 ${built.length}명뿐이에요`)
+          if (built.length < MIN_STUDENTS) throw new Error(`学生只有 ${built.length} 名`)
           if (!hasProfileAttributes(raw)) {
             outdated ??= { students: built, source: src.kind }
-            sourceErrors.push(`${new URL(src.url).host}: 학생 속성이 없는 옛 데이터`)
+            sourceErrors.push(`${new URL(src.url).host}：缺少学生字段的旧数据`)
             continue
           }
           students = built
@@ -1217,7 +1259,7 @@ export class AppService {
         }
       }
       if (!students && outdated) ({ students, source } = outdated)
-      if (!students) throw new Error(`학생 목록을 받지 못했어요. 인터넷 연결을 확인해 주세요. (${sourceErrors.join(' / ')})`)
+      if (!students) throw new Error(`未能获取学生列表，请检查网络连接。（${sourceErrors.join(' / ')}）`)
 
       const missing: number[] = []
       for (const s of students) for (const id of s.ids) if (!(await this.store.fileExists(iconPath(id)))) missing.push(id)
@@ -1231,7 +1273,7 @@ export class AppService {
       const worker = async () => {
         for (let id = missing.shift(); id !== undefined; id = missing.shift()) {
           try {
-            if (Date.now() > deadline) throw new Error('시간 초과')
+            if (Date.now() > deadline) throw new Error('超时')
             const bytes = await fetchBytesFirst(studentIconUrls(id, dataBase), { timeoutMs: this.opts.iconTimeoutMs, maxBytes: this.opts.iconMaxBytes }, { skip, accept: isWebp })
             await this.store.writeFile(iconPath(id), bytes)
           } catch {
@@ -1244,7 +1286,7 @@ export class AppService {
 
       const next: Roster = { syncedAt: new Date().toISOString(), source, students }
       await this.commitRoster(next)
-      if (failures.length) throw new Error(`아이콘 ${failures.length}개를 받지 못했어요. 다시 동기화하면 빠진 것만 받아요.`)
+      if (failures.length) throw new Error(`有 ${failures.length} 个图标获取失败，重新同步时只会补全缺失的部分。`)
       return next
     })
   }
@@ -1252,7 +1294,7 @@ export class AppService {
   private async editStudent(key: string, edit: (s: RosterStudent) => void): Promise<RosterStudent> {
     const next = structuredClone(await this.loadRoster())
     const s = next.students.find((x) => x.key === key)
-    if (!s) throw new Error('학생을 찾지 못했어요.')
+    if (!s) throw new Error('找不到学生。')
     edit(s)
     await this.commitRoster(next)
     return s
@@ -1261,8 +1303,8 @@ export class AppService {
   updateStudent(key: string, patch: Pick<RosterStudent, 'aliases'>): Promise<RosterStudent> {
     return this.exclusive(() => {
       assertStudentKey(key)
-      if (!Array.isArray(patch?.aliases) || patch.aliases.length > 20) throw new Error('별칭은 20개까지 붙일 수 있어요.')
-      for (const a of patch.aliases) assertText(a, 30, '별칭')
+      if (!Array.isArray(patch?.aliases) || patch.aliases.length > 20) throw new Error('最多只能添加 20 个别名。')
+      for (const a of patch.aliases) assertText(a, 30, '别名')
       return this.loadPresets().then((presets) =>
         this.editStudent(key, (s) => {
           const next = [...new Set(patch.aliases.map((a) => a.trim()).filter(Boolean))]
@@ -1320,7 +1362,7 @@ export class AppService {
           return { presets: next, error: null }
         })
       } catch (e) {
-        return { presets: await this.getAliasPresets(), error: `별칭 프리셋을 받지 못했어요: ${(e as Error).message}` }
+        return { presets: await this.getAliasPresets(), error: `未能获取别名预设：${(e as Error).message}` }
       }
     })
     this.presetsRefresh = run.then(
@@ -1337,12 +1379,12 @@ export class AppService {
   addStudentRef(key: string, png: Uint8Array, source: RefSource): Promise<RosterStudent> {
     return this.exclusive(async () => {
       assertStudentKey(key)
-      assertBytes(png, MAX_PNG_BYTES, '초상화 이미지')
+      assertBytes(png, MAX_PNG_BYTES, '头像图片')
       assertRefSource(source)
       const roster = await this.loadRoster()
-      if (!roster.students.some((s) => s.key === key)) throw new Error('학생을 찾지 못했어요.')
+      if (!roster.students.some((s) => s.key === key)) throw new Error('找不到学生。')
       const battle = (await this.loadData()).battles.find((b) => b.id === source.battleId)
-      if (battle?.[source.side].slots[source.slot]?.studentKey !== key) throw new Error('기록의 그 칸이 이 학생이 아니에요.')
+      if (battle?.[source.side].slots[source.slot]?.studentKey !== key) throw new Error('记录中的该位置并不是这名学生。')
       const rel = refPath(key, source)
       await this.store.writeFile(rel, png)
       let dropped: string[] = []
@@ -1362,8 +1404,8 @@ export class AppService {
       assertStudentKey(key)
       const roster = await this.loadRoster()
       const student = roster.students.find((s) => s.key === key)
-      if (!student) throw new Error('학생을 찾지 못했어요.')
-      if (!student.refs.includes(rel)) throw new Error('이 학생의 기준 이미지가 아니에요.')
+      if (!student) throw new Error('找不到学生。')
+      if (!student.refs.includes(rel)) throw new Error('这不是该学生的基准图像。')
       const s = await this.editStudent(key, (st) => {
         st.refs = st.refs.filter((r) => r !== rel)
       })
@@ -1692,7 +1734,7 @@ export class AppService {
   /** 백업으로 지금 데이터를 통째로 바꾼다. 검증에 실패하면 아무것도 바꾸지 않는다 */
   importBackup(bytes: Uint8Array): Promise<ImportResult> {
     return this.exclusive(async () => {
-      if (!(bytes instanceof Uint8Array) || bytes.length === 0) throw new Error('백업 파일이 비어 있어요.')
+      if (!(bytes instanceof Uint8Array) || bytes.length === 0) throw new Error('备份文件为空。')
       // 내용 검사까지 모두 통과한 뒤에만 지금 데이터를 바꾼다
       const { files, battles } = await readBackup(bytes)
       // 별칭 프리셋은 백업에 넣지 않는 캐시라 복원하면 사라진다: 오프라인에서도 기본 별칭이 남도록 다시 써 둔다
