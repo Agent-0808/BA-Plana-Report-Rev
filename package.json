@@ -13,7 +13,7 @@
     "preview": "electron-vite preview",
     "dev:web": "vite --config vite.web.config.ts",
     "build:web": "vite build --config vite.web.config.ts",
-    "build:web:desktop": "vite build --config vite.web.config.ts",
+    "build:web:desktop": "vite build --config vite.web.config.ts --mode desktop",
     "desktop:build": "tauri build --no-bundle",
     "preview:web": "vite preview --config vite.web.config.ts",
     "deploy:web": "node scripts/check-owner.mjs && npm run build:web && wrangler d1 migrations apply DB --remote && wrangler deploy",

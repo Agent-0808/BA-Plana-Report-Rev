@@ -3,6 +3,7 @@
 // 그림은 /ba-data/·badata://에서 바이트로 받아 그린다 (캔버스가 오염되지 않아 PNG로 내보낼 수 있다, lib/slot.ts와 같다).
 
 import { dataUrl } from '../../../preload/api'
+import { APP_CONFIG } from '../../../shared/config'
 import { faceAnchor, placePortrait } from '../../../shared/portrait'
 import { type SeasonRecap, winRate } from '../../../shared/recap'
 import { parseCompositionKey } from '../../../shared/stats'
@@ -364,7 +365,7 @@ export async function loadRecapImages(
     }),
   )
   let face: ImageBitmap | null = null
-  if (duty) {
+  if (duty && APP_CONFIG.includePortraits) {
     const ok = await window.api.ensurePortraits([duty.id]).catch(() => [] as number[])
     if (ok.includes(duty.id)) face = await loadPortrait(duty.id).catch(() => null)
   }

@@ -41,8 +41,9 @@ import { GiftDialog } from './components/GiftDialog'
 type PageId = 'import' | 'compositions' | 'students' | 'defense' | 'shared' | 'roster' | 'gacha' | 'settings' | 'admin'
 /** 로컬 모드에서는 서버가 있어야 하는 화면(공유 통계·관리)을 숨긴다 (소스는 유지, M4에서 정리) */
 const SERVER_PAGES: readonly PageId[] = ['shared', 'admin']
+// 桌面便携版不打包立绘：抽卡页强依赖立绘，直接隐藏
 const PAGE_IDS: PageId[] = (['import', 'compositions', 'students', 'defense', 'shared', 'roster', 'gacha', 'settings', 'admin'] as PageId[]).filter(
-  (id) => !APP_CONFIG.localOnly || !SERVER_PAGES.includes(id),
+  (id) => (!APP_CONFIG.localOnly || !SERVER_PAGES.includes(id)) && (APP_CONFIG.includePortraits || id !== 'gacha'),
 )
 
 // 서버 화면은 따로 받아 온다 (로컬 모드에서는 아예 불러오지 않고, 첫 번들에도 넣지 않는다)

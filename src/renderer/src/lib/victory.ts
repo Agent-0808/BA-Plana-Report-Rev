@@ -7,6 +7,7 @@
 
 import { useEffect, useRef } from 'react'
 import { VICTORY_KINDS, pickLine, victorySpeakers, type StudentBond } from '../../../shared/bond'
+import { APP_CONFIG } from '../../../shared/config'
 import { bondLineTier, bondRankUp, bondTallies } from '../../../shared/bondRank'
 import { momoSummary, seasonRecap } from '../../../shared/recap'
 import type { BattleRecord, RosterStudent } from '../../../shared/types'
@@ -39,7 +40,7 @@ async function prepare(student: RosterStudent, choose: (bond: StudentBond) => st
   const b = student.ids.map((x) => bond.bonds[String(x)]).find(Boolean) ?? null
   const parts = b ? choose(b) : null
   if (!b || !parts?.length) return null
-  const portraits = await window.api.ensurePortraits([id]).catch(() => [] as number[])
+  const portraits = APP_CONFIG.includePortraits ? await window.api.ensurePortraits([id]).catch(() => [] as number[]) : []
   const joined = parts.join(' ')
   return { id, name: student.name, club: b.profile.club, line: joined.length > MAX_LINE ? parts[0] : joined, portrait: portraits.includes(id), ...extra }
 }

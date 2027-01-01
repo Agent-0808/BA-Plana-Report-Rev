@@ -8,6 +8,7 @@ import { type DutyFile, type DutyPatch, dutyCandidates, localDate, pickDuty } fr
 import type { StudentBond } from '../../../shared/bond'
 import type { RosterStudent } from '../../../shared/types'
 import { currentDataVersion } from '../../../preload/api'
+import { APP_CONFIG } from '../../../shared/config'
 import { creditBond } from './bond'
 
 let file: DutyFile | null = null
@@ -150,10 +151,12 @@ const portraitCache = new Map<string, boolean>()
 export function usePortrait(id: number | null): boolean | undefined {
   const version = currentDataVersion()
   const key = `${version}:${id}`
+  // 当前构建不含立绘时直接返回 false，避免对不存在的文件发请求
+  const enabled = APP_CONFIG.includePortraits
   // 어느 학생·판의 답인지 함께 둔다: 학생이나 판이 바뀐 첫 렌더에 옛 답(준비됨)으로 없는 파일을 부르지 않게
-  const [state, setState] = useState<{ key: string; ready: boolean | undefined }>(() => ({ key, ready: id === null ? false : portraitCache.get(key) }))
+  const [state, setState] = useState<{ key: string; ready: boolean | undefined }>(() => ({ key, ready: enabled && id !== null ? portraitCache.get(key) : false }))
   useEffect(() => {
-    if (id === null) {
+    if (!enabled || id === null) {
       setState({ key, ready: false })
       return
     }
@@ -174,8 +177,8 @@ export function usePortrait(id: number | null): boolean | undefined {
     return () => {
       alive = false
     }
-  }, [id, key])
-  if (id === null) return false
+  }, [id, key, enabled])
+  if (!enabled || id === null) return false
   return state.key === key ? state.ready : portraitCache.get(key)
 }
 
@@ -183,13 +186,14 @@ export function usePortrait(id: number | null): boolean | undefined {
 export function usePortraits(ids: number[]): Set<number> {
   const version = currentDataVersion()
   const key = `${version}:${ids.join(',')}`
+  const enabled = APP_CONFIG.includePortraits
   // 받아 둔 것 중 이 판에서 준비된 Id (판이 바뀐 첫 렌더에 옛 판의 준비됨으로 지워진 파일을 부르지 않게, usePortrait와 같다)
-  const cached = useMemo(() => new Set(ids.filter((id) => portraitCache.get(`${version}:${id}`))), [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  const cached = useMemo(() => new Set(enabled ? ids.filter((id) => portraitCache.get(`${version}:${id}`)) : []), [key, enabled]) // eslint-disable-line react-hooks/exhaustive-deps
   const [state, setState] = useState<{ key: string; ready: Set<number> }>(() => ({ key, ready: cached }))
   useEffect(() => {
     let alive = true
     setState({ key, ready: cached })
-    const todo = ids.filter((id) => !cached.has(id))
+    const todo = enabled ? ids.filter((id) => !cached.has(id)) : []
     if (!todo.length) return
     window.api
       .ensurePortraits(todo)
@@ -201,7 +205,7 @@ export function usePortraits(ids: number[]): Set<number> {
     return () => {
       alive = false
     }
-  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, enabled]) // eslint-disable-line react-hooks/exhaustive-deps
   return state.key === key ? state.ready : cached
 }
 
