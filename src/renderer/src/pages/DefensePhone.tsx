@@ -2,7 +2,7 @@
 // - 상대·기록: 보기 전환 A(상대 목록 → 상대 화면) / C(상대 카드 → 시간순 타임라인). 상태·계산은 DefensePage의 OpponentsTab이 갖고
 //   여기서는 그리기만 한다(폭을 바꿔도 고른 상대·검색어가 이어진다). 상대 화면·모든 전투 화면은 뒤로가기 층(lib/backLayers)
 // - 내 방덱을 뚫은 덱: B(내 방덱 목록 → 상세 화면)
-// 상대 이름·메모·연결은 이 기기에만 저장한다(서버 X).
+// 상대 이름·메모·연결은 仅保存在本机한다(서버 X).
 
 import { useMemo, useState, type ReactNode } from 'react'
 import { ArrowUpDown, Check, ChevronDown, ChevronRight, Crosshair, Image as ImageIcon, Images, Info, LayoutList, Lock, MoreHorizontal, Pencil, Search, Shield, SlidersHorizontal, Swords, TriangleAlert, UserPlus, Users, WalletCards } from 'lucide-react'
@@ -23,7 +23,7 @@ import { Dialog, InfoTip, Pager, Segmented, TeamStrip } from '../components/ui'
 
 type OpponentView = 'all' | 'attack' | 'defense'
 type OpponentSort = 'recent' | 'games' | 'changes' | 'name'
-const SORT_LABEL: Record<OpponentSort, string> = { recent: '최근 순', games: '관측 많은 순', changes: '변경 많은 순', name: '이름순' }
+const SORT_LABEL: Record<OpponentSort, string> = { recent: '最近', games: '观测最多', changes: '变化最多', name: '按名称' }
 const PHONE_OPPONENT_VIEWS = ['list', 'cards'] as const
 
 const Team = ({ teamKey, size = 24 }: { teamKey: string; size?: number }) => <TeamStrip {...teamOf(teamKey)} size={size} />
@@ -91,11 +91,11 @@ export function OpponentsPhone({ ctl }: { ctl: OpponentsPhoneCtl }) {
   }
   const viewSwitch = (
     <Segmented
-      label="보기"
+      label="视图"
       value={style}
       options={[
-        { value: 'list', label: '목록', icon: <LayoutList size={16} aria-hidden />, iconOnly: true },
-        { value: 'cards', label: '카드', icon: <WalletCards size={16} aria-hidden />, iconOnly: true },
+        { value: 'list', label: '列表', icon: <LayoutList size={16} aria-hidden />, iconOnly: true },
+        { value: 'cards', label: '卡片', icon: <WalletCards size={16} aria-hidden />, iconOnly: true },
       ]}
       onChange={setStyle}
     />
@@ -103,7 +103,7 @@ export function OpponentsPhone({ ctl }: { ctl: OpponentsPhoneCtl }) {
   const findInput = (
     <div className="input-with-icon phead-search">
       <Search size={16} aria-hidden />
-      <input className="input" value={ctl.query} onChange={(e) => ctl.setQuery(e.target.value)} placeholder="상대 찾기 · 이름 또는 메모" aria-label="상대 찾기" />
+      <input className="input" value={ctl.query} onChange={(e) => ctl.setQuery(e.target.value)} placeholder="查找对手 · 名称或备注" aria-label="查找对手" />
     </div>
   )
   return (
@@ -114,24 +114,24 @@ export function OpponentsPhone({ ctl }: { ctl: OpponentsPhoneCtl }) {
           {/* 시안 A: 찾기 칸 + 정렬 + 새 상대, 미정 배너, 모든 전투 줄, 상대 목록 */}
           <div className="phead">
             {findInput}
-            <button type="button" className="btn btn-secondary btn-icon" aria-label={`정렬: ${SORT_LABEL[ctl.sort]}`} onClick={() => setSortOpen(true)}>
+            <button type="button" className="btn btn-secondary btn-icon" aria-label={`排序：${SORT_LABEL[ctl.sort]}`} onClick={() => setSortOpen(true)}>
               <ArrowUpDown size={18} aria-hidden />
             </button>
-            <button type="button" className="btn btn-secondary btn-icon" aria-label="새 상대" onClick={ctl.onNew}>
+            <button type="button" className="btn btn-secondary btn-icon" aria-label="新对手" onClick={ctl.onNew}>
               <UserPlus size={18} aria-hidden />
             </button>
           </div>
           {ctl.unlinked.length > 0 && (
-            <div className="ppending" role="group" aria-label="상대를 정하지 않은 전투">
+            <div className="ppending" role="group" aria-label="未指定对手的战斗">
               <TriangleAlert size={18} aria-hidden />
               <span className="ppending-txt">
                 <strong>
-                  상대를 정하지 않은 전투 <span className="num">{ctl.unlinked.length}</span>건
+                  未指定对手的战斗 <span className="num">{ctl.unlinked.length}</span> 条
                 </strong>
-                {withImages > 0 && <span>이미지가 있는 {withImages}건은 보며 정리할 수 있어요</span>}
+                {withImages > 0 && <span>有图片的 {withImages} 条可以对照图片整理</span>}
               </span>
               <button type="button" className="btn btn-secondary btn-sm" onClick={tidy}>
-                정리
+                整理
               </button>
             </div>
           )}
@@ -147,20 +147,20 @@ export function OpponentsPhone({ ctl }: { ctl: OpponentsPhoneCtl }) {
               <LayoutList size={18} />
             </span>
             <span className="pall-text">
-              <span className="strong">이 시즌 모든 전투</span>
+              <span className="strong">本赛季全部战斗</span>
               <span className="caption">
-                <span className="num">{ctl.seasonFights.length}</span>판 · 내가 공격 <span className="num">{counts.attack}</span> · 내가 방어 <span className="num">{counts.defense}</span>
+                <span className="num">{ctl.seasonFights.length}</span> 场 · 我方进攻 <span className="num">{counts.attack}</span> · 我方防守 <span className="num">{counts.defense}</span>
               </span>
             </span>
             <ChevronRight size={18} aria-hidden className="pall-chev" />
           </button>
           <div className="psec-head">
             <h2>
-              상대 <span className="num">{ctl.rows.length}</span>
+              对手 <span className="num">{ctl.rows.length}</span>
             </h2>
             <span className="caption">{SORT_LABEL[ctl.sort]}</span>
             <span className="psec-note caption">
-              <Lock size={12} aria-hidden /> 이 기기에만 저장
+              <Lock size={12} aria-hidden /> 仅保存在本机
             </span>
             {viewSwitch}
           </div>
@@ -170,17 +170,17 @@ export function OpponentsPhone({ ctl }: { ctl: OpponentsPhoneCtl }) {
           {/* 시안 C: 머리 한 줄(상대 n · 정렬 · 찾기·정렬·새 상대 아이콘), 미정 한 줄, 상대 카드 */}
           <div className="psec-head plh">
             <h2>
-              상대 <span className="num">{ctl.rows.length}</span>
+              对手 <span className="num">{ctl.rows.length}</span>
             </h2>
             <span className="caption">{SORT_LABEL[ctl.sort]}</span>
             <span className="plh-icons">
-              <button type="button" className={`btn btn-ghost btn-icon ${findOpen || ctl.query ? 'is-active' : ''}`} aria-label="상대 찾기" aria-expanded={findOpen} onClick={() => setFindOpen(!findOpen)}>
+              <button type="button" className={`btn btn-ghost btn-icon ${findOpen || ctl.query ? 'is-active' : ''}`} aria-label="查找对手" aria-expanded={findOpen} onClick={() => setFindOpen(!findOpen)}>
                 <Search size={18} aria-hidden />
               </button>
-              <button type="button" className="btn btn-ghost btn-icon" aria-label={`정렬: ${SORT_LABEL[ctl.sort]}`} onClick={() => setSortOpen(true)}>
+              <button type="button" className="btn btn-ghost btn-icon" aria-label={`排序：${SORT_LABEL[ctl.sort]}`} onClick={() => setSortOpen(true)}>
                 <ArrowUpDown size={18} aria-hidden />
               </button>
-              <button type="button" className="btn btn-ghost btn-icon" aria-label="새 상대" onClick={ctl.onNew}>
+              <button type="button" className="btn btn-ghost btn-icon" aria-label="新对手" onClick={ctl.onNew}>
                 <UserPlus size={18} aria-hidden />
               </button>
             </span>
@@ -191,11 +191,11 @@ export function OpponentsPhone({ ctl }: { ctl: OpponentsPhoneCtl }) {
             <button type="button" className="ptodo" onClick={tidy}>
               <TriangleAlert size={14} aria-hidden />
               <span>
-                상대 미정 전투 <strong className="num">{ctl.unlinked.length}건</strong>
-                {withImages > 0 && <> · 이미지 {withImages}건</>}
+                未定对手的战斗 <strong className="num">{ctl.unlinked.length} 条</strong>
+                {withImages > 0 && <> · 图片 {withImages} 条</>}
               </span>
               <span className="ptodo-go">
-                정리
+                整理
                 <ChevronRight size={14} aria-hidden />
               </span>
             </button>
@@ -226,12 +226,12 @@ export function OpponentsPhone({ ctl }: { ctl: OpponentsPhoneCtl }) {
           </ul>
         )
       ) : (
-        <p className="caption">{ctl.summaries.length ? '찾는 상대가 없어요.' : '아직 상대가 없어요. 전투의 상대를 고르거나 "새 상대"로 이름을 적어 보세요.'}</p>
+        <p className="caption">{ctl.summaries.length ? '没有找到对手。' : '还没有对手。请在战斗中指定对手，或点击“新对手”添加名称。'}</p>
       )}
-      <Pager {...ctl.oppPaged} label="상대 목록" targetId="phone-opponents" />
+      <Pager {...ctl.oppPaged} label="对手列表" targetId="phone-opponents" />
 
-      <Dialog open={sortOpen} title="상대 정렬" onClose={() => setSortOpen(false)}>
-        <div className="pchoices" role="radiogroup" aria-label="상대 정렬">
+      <Dialog open={sortOpen} title="对手排序" onClose={() => setSortOpen(false)}>
+        <div className="pchoices" role="radiogroup" aria-label="对手排序">
           {(Object.keys(SORT_LABEL) as OpponentSort[]).map((s) => (
             <button
               key={s}
@@ -258,8 +258,8 @@ export function OpponentsPhone({ ctl }: { ctl: OpponentsPhoneCtl }) {
 function Counts({ attack, defense }: { attack: number; defense: number }) {
   return (
     <span className="pcnts">
-      <span className={`num ${attack ? 'atk' : 'zero'}`}>공격 {attack}</span>
-      <span className={`num ${defense ? 'def' : 'zero'}`}>방어 {defense}</span>
+      <span className={`num ${attack ? 'atk' : 'zero'}`}>进攻 {attack}</span>
+      <span className={`num ${defense ? 'def' : 'zero'}`}>防守 {defense}</span>
     </span>
   )
 }
@@ -277,11 +277,11 @@ function OpponentRow({ summary: s, onOpen }: { summary: OpponentSummary; onOpen:
         <span className="popp-bottom">
           {latest ? (
             <>
-              <span className="popp-kind">{latest.myRole === 'attack' ? '방덱' : '공덱'}</span>
+              <span className="popp-kind">{latest.myRole === 'attack' ? '防守编成' : '进攻编成'}</span>
               <Team teamKey={latest.theirKey} size={22} />
             </>
           ) : (
-            <span className="caption">연결한 전투 없음</span>
+            <span className="caption">尚无关联战斗</span>
           )}
           <Counts attack={s.attack.games} defense={s.defense.games} />
         </span>
@@ -291,7 +291,7 @@ function OpponentRow({ summary: s, onOpen }: { summary: OpponentSummary; onOpen:
   )
 }
 
-/** 시안 C: 이름·시각·… / 최근 방덱(폭 가득) / 내 공격·방어 승패 / 이 방덱 매치업 찾기 · 기록 n */
+/** 시안 C: 이름·시각·… / 최근 방덱(폭 가득) / 내 공격·방어 승패 / 查找克制此防守编成的编成 · 기록 n */
 function OpponentCard({ summary: s, onOpen, onEdit, onMatchup }: { summary: OpponentSummary; onOpen: () => void; onEdit: () => void; onMatchup: (defenseKey: string) => void }) {
   const lastDefense = s.attack.observations[0]
   const latest = lastDefense ?? s.observations[0]
@@ -304,18 +304,18 @@ function OpponentCard({ summary: s, onOpen, onEdit, onMatchup }: { summary: Oppo
       <div className="pcard-head">
         <strong className="pcard-name">{s.opponent.name}</strong>
         {s.lastSeen && <span className="caption num">{shortDateTime(s.lastSeen)}</span>}
-        <button type="button" className="btn btn-ghost btn-icon pcard-more" aria-label={`${s.opponent.name} 고치기·합치기·지우기`} onClick={onEdit}>
+        <button type="button" className="btn btn-ghost btn-icon pcard-more" aria-label={`${s.opponent.name} 编辑·合并·删除`} onClick={onEdit}>
           <MoreHorizontal size={18} aria-hidden />
         </button>
       </div>
       {latest ? (
         <>
           <p className="pcard-kind">
-            <span className={`badge ${latest.myRole === 'attack' ? 'badge-defense' : 'badge-attack'}`}>{latest.myRole === 'attack' ? '방덱' : '공덱'}</span>
-            <strong>{latest.myRole === 'attack' ? '최근 방덱' : '최근 공덱'}</strong>
+            <span className={`badge ${latest.myRole === 'attack' ? 'badge-defense' : 'badge-attack'}`}>{latest.myRole === 'attack' ? '防守编成' : '进攻编成'}</span>
+            <strong>{latest.myRole === 'attack' ? '最近防守编成' : '最近进攻编成'}</strong>
             <span className="caption num">
-              {since && run > 1 ? `${shortDateTime(since.time).split(' ')[0]}부터 ${run}판째` : shortDateTime(latest.time)}
-              {latest.myRole === 'attack' && s.attack.games > 1 && ` · 바뀜 ${s.attack.changes}번`}
+              {since && run > 1 ? `自 ${shortDateTime(since.time).split(' ')[0]} 起第 ${run} 场` : shortDateTime(latest.time)}
+              {latest.myRole === 'attack' && s.attack.games > 1 && ` · 变化 ${s.attack.changes} 次`}
             </span>
           </p>
           <span className="fluid-team pcard-team">
@@ -323,36 +323,36 @@ function OpponentCard({ summary: s, onOpen, onEdit, onMatchup }: { summary: Oppo
           </span>
         </>
       ) : (
-        <p className="caption">연결한 전투가 아직 없어요.</p>
+        <p className="caption">还没有关联的战斗。</p>
       )}
       <div className="pcard-st">
         <div>
-          <span className="caption">내 공격</span>
+          <span className="caption">我方进攻</span>
           <span className="num pcard-v">
             {s.attack.wins}
-            <small>승</small>
+            <small>胜</small>
             {s.attack.games - s.attack.wins}
-            <small>패</small>
+            <small>负</small>
           </span>
         </div>
         <div>
-          <span className="caption">내 방어</span>
+          <span className="caption">我方防守</span>
           <span className="num pcard-v">
             {s.defense.wins}
-            <small>승</small>
+            <small>胜</small>
             {s.defense.games - s.defense.wins}
-            <small>패</small>
+            <small>负</small>
           </span>
         </div>
       </div>
       <div className="pcard-acts">
         {lastDefense && (
           <button type="button" className="btn btn-primary" onClick={() => onMatchup(lastDefense.theirKey)}>
-            <Crosshair size={16} aria-hidden />이 방덱 매치업 찾기
+            <Crosshair size={16} aria-hidden />查找克制此防守编成的编成
           </button>
         )}
         <button type="button" className="btn btn-secondary" onClick={onOpen}>
-          기록 <span className="num">{s.games}</span>
+          记录 <span className="num">{s.games}</span>
           <ChevronRight size={16} aria-hidden />
         </button>
       </div>
@@ -367,12 +367,12 @@ function FightControls({ ctl, counts, chips = false }: { ctl: OpponentsPhoneCtl;
   return (
     <>
       {chips ? (
-        <div className="chips-row" role="group" aria-label="볼 판">
+        <div className="chips-row" role="group" aria-label="查看场次">
           {(
             [
-              ['all', '전체', null, counts.all],
-              ['attack', '내가 공격', <Swords key="a" size={14} aria-hidden />, counts.attack],
-              ['defense', '내가 방어', <Shield key="d" size={14} aria-hidden />, counts.defense],
+              ['all', '全部', null, counts.all],
+              ['attack', '我方进攻', <Swords key="a" size={14} aria-hidden />, counts.attack],
+              ['defense', '我方防守', <Shield key="d" size={14} aria-hidden />, counts.defense],
             ] as const
           ).map(([v, l, icon, n]) => (
             <button key={v} type="button" role="radio" aria-checked={ctl.view === v} className={`chip-btn ${ctl.view === v ? 'active' : ''}`} onClick={() => ctl.setView(v)}>
@@ -382,22 +382,22 @@ function FightControls({ ctl, counts, chips = false }: { ctl: OpponentsPhoneCtl;
           ))}
           <button type="button" className={`chip-btn ${active ? 'active' : ''}`} onClick={() => setFilterOpen(true)}>
             <SlidersHorizontal size={14} aria-hidden />
-            거르기
+            筛选
           </button>
         </div>
       ) : (
         <div className="pfight-controls">
           <Segmented
-            label="볼 판"
+            label="查看场次"
             value={ctl.view}
             options={[
-              { value: 'all', label: '전체', count: counts.all },
-              { value: 'attack', label: '내가 공격', count: counts.attack },
-              { value: 'defense', label: '내가 방어', count: counts.defense },
+              { value: 'all', label: '全部', count: counts.all },
+              { value: 'attack', label: '我方进攻', count: counts.attack },
+              { value: 'defense', label: '我方防守', count: counts.defense },
             ]}
             onChange={ctl.setView}
           />
-          <button type="button" className={`btn btn-secondary btn-icon ${active ? 'is-active' : ''}`} aria-label={active ? '전투 거르기 (조건 있음)' : '전투 거르기'} onClick={() => setFilterOpen(true)}>
+          <button type="button" className={`btn btn-secondary btn-icon ${active ? 'is-active' : ''}`} aria-label={active ? '筛选战斗（已设条件）' : '筛选战斗'} onClick={() => setFilterOpen(true)}>
             <SlidersHorizontal size={18} aria-hidden />
             {active && <span className="dot-badge" aria-hidden />}
           </button>
@@ -405,16 +405,16 @@ function FightControls({ ctl, counts, chips = false }: { ctl: OpponentsPhoneCtl;
       )}
       {active && (
         <p className="caption pfilter-note">
-          거르기 조건이 있어요 · <span className="num">{ctl.fightsBeforeFilter}</span>건 중 <span className="num">{ctl.fights.length}</span>건
+          已应用筛选条件 · <span className="num">{ctl.fightsBeforeFilter}</span> 条中显示 <span className="num">{ctl.fights.length}</span> 条
         </p>
       )}
       <Dialog
         open={filterOpen}
-        title="전투 거르기"
+        title="筛选战斗"
         onClose={() => setFilterOpen(false)}
         footer={
           <button type="button" className="btn btn-primary pfilter-go" onClick={() => setFilterOpen(false)}>
-            전투 <span className="num">{ctl.fights.length}</span>건 보기
+            查看 <span className="num">{ctl.fights.length}</span> 条战斗
           </button>
         }
       >
@@ -434,30 +434,30 @@ function OpponentKpis({ summary }: { summary: OpponentSummary }) {
   return (
     <dl className="pkpis">
       <div>
-        <dt>내가 공격</dt>
+        <dt>我方进攻</dt>
         <dd>
           <span className="num">{attack.wins}</span>
-          <small>승</small>
+          <small>胜</small>
           <span className="num">{attack.games - attack.wins}</span>
-          <small>패</small>
+          <small>负</small>
         </dd>
       </div>
       <div>
-        <dt>내가 방어</dt>
+        <dt>我方防守</dt>
         <dd>
           <span className="num">{defense.wins}</span>
-          <small>승</small>
+          <small>胜</small>
           <span className="num">{defense.games - defense.wins}</span>
-          <small>패</small>
+          <small>负</small>
         </dd>
       </div>
       <div>
         <dt>
-          방덱 바뀜{attack.orderUncertain && attack.games > 1 && <span className="qualifier"> 추정</span>}
+          防守编成变化{attack.orderUncertain && attack.games > 1 && <span className="qualifier"> 估算</span>}
         </dt>
         <dd>
           <span className="num">{attack.games > 1 ? attack.changes : '–'}</span>
-          <small>번</small>
+          <small>次</small>
         </dd>
       </div>
     </dl>
@@ -482,7 +482,7 @@ function PhoneOpponentScreen({ ctl, summary, timeline }: { ctl: OpponentsPhoneCt
   const list = ctl.fights.length ? (
     <PhoneBattleList
       rows={ctl.fights}
-      label={`${summary.opponent.name}와의 전투`}
+      label={`与${summary.opponent.name}的战斗`}
       showOpponent={false}
       opponentOf={() => summary.opponent.name}
       onPickOpponent={ctl.pickOpponent}
@@ -492,22 +492,22 @@ function PhoneOpponentScreen({ ctl, summary, timeline }: { ctl: OpponentsPhoneCt
       timeline={timeline}
     />
   ) : (
-    <p className="caption">이 상대와 이 조건에 맞는 전투가 없어요.</p>
+    <p className="caption">没有与该对手及条件相符的战斗。</p>
   )
   return (
     <div className="pscreen psub">
       <SubHead
         title={summary.opponent.name}
-        sub={timeline ? [summary.opponent.note, first ? `${shortDateTime(first.time).split(' ')[0]}부터 ${summary.games}판` : null].filter(Boolean).join(' · ') || undefined : summary.opponent.note ? `메모 · ${summary.opponent.note}` : undefined}
+        sub={timeline ? [summary.opponent.note, first ? `自 ${shortDateTime(first.time).split(' ')[0]} 起 ${summary.games} 场` : null].filter(Boolean).join(' · ') || undefined : summary.opponent.note ? `备注 · ${summary.opponent.note}` : undefined}
         onBack={() => ctl.select(null)}
         action={
-          <button type="button" className="btn btn-ghost btn-icon" aria-label="상대 고치기" onClick={() => ctl.onEdit(summary)}>
+          <button type="button" className="btn btn-ghost btn-icon" aria-label="编辑对手" onClick={() => ctl.onEdit(summary)}>
             <Pencil size={18} aria-hidden />
           </button>
         }
       />
       {ctl.anonNotice(summary)}
-      {summary.games === 0 && <p className="notice">이 상대에게 연결한 전투가 아직 없어요. 상대를 정하지 않은 전투에서 이 상대를 고르면 연결돼요.</p>}
+      {summary.games === 0 && <p className="notice">还没有关联到该对手的战斗。在未指定对手的战斗中选择该对手即可关联。</p>}
       {timeline ? (
         <>
           <div className="card">
@@ -519,21 +519,21 @@ function PhoneOpponentScreen({ ctl, summary, timeline }: { ctl: OpponentsPhoneCt
         </>
       ) : (
         <>
-          <section className="card psum" aria-label={`${summary.opponent.name} 요약`}>
+          <section className="card psum" aria-label={`${summary.opponent.name} 摘要`}>
             <OpponentKpis summary={summary} />
             {lastDefense && (
               <div className="psum-blk">
                 <p className="psum-h">
-                  <span className="badge badge-defense">방덱</span>
-                  <strong>최근 방덱</strong>
+                  <span className="badge badge-defense">防守编成</span>
+                  <strong>最近防守编成</strong>
                   <span className="caption num">
-                    {shortDateTime(lastDefense.time)} · 이 방덱 {lastRun}판
+                    {shortDateTime(lastDefense.time)} · 此防守编成 {lastRun} 场
                   </span>
                 </p>
-                <button type="button" className="psum-team" aria-label="이 방덱을 뚫은 공덱 찾기" onClick={() => ctl.onCounter(lastDefense.theirKey, 'beatDefense', summary.opponent.id)}>
+                <button type="button" className="psum-team" aria-label="查找突破此防守编成的进攻编成" onClick={() => ctl.onCounter(lastDefense.theirKey, 'beatDefense', summary.opponent.id)}>
                   <Team teamKey={lastDefense.theirKey} size={32} />
                   <span className="caption psum-team-go">
-                    매치업
+                    匹配
                     <ChevronRight size={14} aria-hidden />
                   </span>
                 </button>
@@ -543,9 +543,9 @@ function PhoneOpponentScreen({ ctl, summary, timeline }: { ctl: OpponentsPhoneCt
             {defense.games > 0 && (
               <div className="psum-blk">
                 <button type="button" className="psum-fold" aria-expanded={decksOpen} onClick={() => setDecksOpen(!decksOpen)}>
-                  <span className="badge badge-attack">공덱</span>
-                  <strong>나를 공격한 공덱 {new Set(defense.observations.map((o) => o.theirKey)).size}종</strong>
-                  <span className="caption">내 방어</span>
+                  <span className="badge badge-attack">进攻编成</span>
+                  <strong>进攻我方的进攻编成 {new Set(defense.observations.map((o) => o.theirKey)).size} 种</strong>
+                  <span className="caption">我方防守</span>
                   <span className="num strong">
                     {defense.wins}/{defense.games}
                   </span>
@@ -572,19 +572,19 @@ function PhonePicks({ summary, full, top1 = false }: { summary: OpponentSummary;
   const usable = picks.filter((p) => p.coverage > 0).filter((p) => !owned || missingStudents(p.key, owned).length === 0)
   const decks = new Set(summary.attack.observations.map((o) => o.theirKey)).size
   const sheet = (
-    <Dialog open={open} title="이 상대에게 쓸 덱" onClose={() => setOpen(false)}>
+    <Dialog open={open} title="对阵该对手可用的编成" onClose={() => setOpen(false)}>
       {full}
     </Dialog>
   )
   if (top1) {
     const p = usable[0]
     return (
-      <section className="card ppick1" aria-label="이 상대에게 쓸 덱">
+      <section className="card ppick1" aria-label="对阵该对手可用的编成">
         <button type="button" className="ppick1-h" onClick={() => setOpen(true)}>
-          <strong>이 상대에게 쓸 덱</strong>
-          <span className="caption">1위 · 점수, 승률 아님</span>
+          <strong>对阵该对手可用的编成</strong>
+          <span className="caption">第 1 名 · 分数，非胜率</span>
           <span className="ppick1-more">
-            <span className="num">{usable.length}</span>개
+            <span className="num">{usable.length}</span> 个
             <ChevronRight size={14} aria-hidden />
           </span>
         </button>
@@ -592,7 +592,7 @@ function PhonePicks({ summary, full, top1 = false }: { summary: OpponentSummary;
           <div className="ppick1-r">
             <Team teamKey={p.key} size={24} />
             <span className="caption num">
-              근거 {p.battles}판 {p.wins}승
+              依据 {p.battles} 场 {p.wins} 胜
             </span>
             <span className="ppick-score num">
               <strong>{Math.round(p.index * 100)}</strong>
@@ -600,7 +600,7 @@ function PhonePicks({ summary, full, top1 = false }: { summary: OpponentSummary;
             </span>
           </div>
         ) : (
-          <p className="caption">이 시즌에 이 상대의 방덱을 상대로 한 기록{owned ? '(보유 학생으로 짤 수 있는 덱)' : ''}이 아직 없어요.</p>
+          <p className="caption">本赛季还没有与对手防守编成交手的记录{owned ? '（仅统计用已拥有学生能组成的编成）' : ''}。</p>
         )}
         {sheet}
       </section>
@@ -609,10 +609,10 @@ function PhonePicks({ summary, full, top1 = false }: { summary: OpponentSummary;
   return (
     <div className="psum-blk">
       <div className="psum-h">
-        <strong>이 상대에게 쓸 덱</strong>
-        <span className="caption">점수 · 승률 아님</span>
+        <strong>对阵该对手可用的编成</strong>
+        <span className="caption">分数 · 非胜率</span>
         <button type="button" className="btn btn-ghost btn-sm psum-scope" onClick={() => setOpen(true)}>
-          {owned ? '이 시즌 · 보유만' : '이 시즌'}
+          {owned ? '本赛季 · 仅已拥有' : '本赛季'}
           <ChevronDown size={14} aria-hidden />
         </button>
       </div>
@@ -627,13 +627,13 @@ function PhonePicks({ summary, full, top1 = false }: { summary: OpponentSummary;
                 <small>/100</small>
               </span>
               <span className="caption num ppick-ev">
-                근거 {p.battles}판 {p.wins}승 {p.battles - p.wins}패 · 검증 {p.perDeck.filter((d) => d.games > 0).length}/{decks}종
+                依据 {p.battles} 场 {p.wins} 胜 {p.battles - p.wins} 负 · 已验证 {p.perDeck.filter((d) => d.games > 0).length}/{decks} 种
               </span>
             </li>
           ))}
         </ol>
       ) : (
-        <p className="caption">이 시즌에 이 상대의 방덱과 똑같은 방덱을 상대로 한 기록{owned ? '(보유 학생으로 짤 수 있는 덱)' : ''}이 아직 없어요.</p>
+        <p className="caption">本赛季还没有与对手完全相同的防守编成交手的记录{owned ? '（仅统计用已拥有学生能组成的编成）' : ''}。</p>
       )}
       {sheet}
     </div>
@@ -645,29 +645,29 @@ function PhoneAllBattles({ ctl, onClose }: { ctl: OpponentsPhoneCtl; onClose: ()
   return (
     <div className="pscreen psub">
       <SubHead
-        title={ctl.onlyUnlinked ? `상대 미정 ${ctl.unlinked.length}` : '이 시즌 모든 전투'}
+        title={ctl.onlyUnlinked ? `未定对手 ${ctl.unlinked.length}` : '本赛季全部战斗'}
         sub={
           ctl.onlyUnlinked ? undefined : (
             <>
-              <span className="num">{ctl.seasonFights.length}</span>판 · 상대 미정 <span className="num">{ctl.unlinked.length}</span>
+              <span className="num">{ctl.seasonFights.length}</span> 场 · 未定对手 <span className="num">{ctl.unlinked.length}</span>
             </>
           )
         }
         onBack={onClose}
       />
-      <div className="chips-row" role="group" aria-label="상대">
+      <div className="chips-row" role="group" aria-label="对手">
         <button type="button" className={`chip-btn ${!ctl.onlyUnlinked ? 'active' : ''}`} aria-pressed={!ctl.onlyUnlinked} onClick={() => ctl.setOnlyUnlinked(false)}>
           <Users size={14} aria-hidden />
-          모든 상대
+          全部对手
         </button>
         <button type="button" className={`chip-btn warn ${ctl.onlyUnlinked ? 'active' : ''}`} aria-pressed={ctl.onlyUnlinked} onClick={() => ctl.setOnlyUnlinked(true)}>
           <TriangleAlert size={14} aria-hidden />
-          상대 미정 <span className="num chip-count">{ctl.unlinked.length}</span>
+          未定对手 <span className="num chip-count">{ctl.unlinked.length}</span>
         </button>
         {ctl.unlinked.some((b) => b.image) && (
           <button type="button" className="chip-btn" onClick={ctl.onSortImages}>
             <Images size={14} aria-hidden />
-            이미지 보며 상대 정리 <span className="num chip-count">{ctl.unlinked.filter((b) => b.image).length}</span>
+            对照图片整理对手 <span className="num chip-count">{ctl.unlinked.filter((b) => b.image).length}</span>
           </button>
         )}
       </div>
@@ -675,7 +675,7 @@ function PhoneAllBattles({ ctl, onClose }: { ctl: OpponentsPhoneCtl; onClose: ()
       {ctl.fights.length ? (
         <PhoneBattleList
           rows={ctl.fights}
-          label="이 시즌 전투 기록"
+          label="本赛季战斗记录"
           opponentOf={ctl.opponentName}
           onPickOpponent={ctl.pickOpponent}
           matchup={matchupOf(ctl)}
@@ -685,10 +685,10 @@ function PhoneAllBattles({ ctl, onClose }: { ctl: OpponentsPhoneCtl; onClose: ()
       ) : (
         <p className="caption">
           {battleFilterActive(ctl.filter) && ctl.fightsBeforeFilter > 0
-            ? '거르기 조건에 맞는 전투가 없어요.'
+            ? '没有符合筛选条件的战斗。'
             : ctl.onlyUnlinked
-              ? '상대를 정하지 않은 전투가 없어요.'
-              : '이 시즌에 저장한 전투가 아직 없어요. 가져오기에서 스크린샷을 저장해 보세요.'}
+              ? '没有未指定对手的战斗。'
+              : '本赛季还没有保存的战斗。请在“导入”中保存截图。'}
         </p>
       )}
     </div>
@@ -696,7 +696,7 @@ function PhoneAllBattles({ ctl, onClose }: { ctl: OpponentsPhoneCtl; onClose: ()
 }
 
 /**
- * 상대 고르기 시트 (시안 04 C ③): 전투 두 줄 · 원본 보기, 상대 고르기(찾기·새 상대·익명이라 빼기), 이 기기에만 저장 안내,
+ * 상대 고르기 시트 (시안 04 C ③): 전투 두 줄 · 원본 보기, 상대 고르기(찾기·새 상대·익명이라 빼기), 仅保存在本机 안내,
  * 아래 "건너뛰기 · 다음 전투"로 미정 전투를 한 판씩 이어서 고른다
  */
 export function OpponentPickSheet({
@@ -720,7 +720,7 @@ export function OpponentPickSheet({
   return (
     <Dialog
       open={!!battle}
-      title="상대 고르기"
+      title="选择对手"
       headerAction={
         battle ? (
           <span className="caption num">
@@ -733,10 +733,10 @@ export function OpponentPickSheet({
       footer={
         <>
           <button type="button" className="btn btn-secondary" onClick={() => (next ? onMove(next) : onClose())}>
-            {next ? '건너뛰기' : '닫기'}
+            {next ? '跳过' : '关闭'}
           </button>
           <button type="button" className="btn btn-primary pfilter-go" onClick={() => (next ? onMove(next) : onClose())}>
-            {next ? '다음 전투' : '마치기'}
+            {next ? '下一场战斗' : '完成'}
             <ChevronRight size={16} aria-hidden />
           </button>
         </>
@@ -746,18 +746,18 @@ export function OpponentPickSheet({
         <div className="pfilter-form">
           <div className="pmini prow-mini">
             <div className="pmini-lines">
-              <PhoneSide who="나" side={battle.left} size={22} />
-              <PhoneSide who="상대" side={battle.right} size={22} />
+              <PhoneSide who="我方" side={battle.left} size={22} />
+              <PhoneSide who="对手" side={battle.right} size={22} />
             </div>
             {battle.image && (
-              <button type="button" className="btn btn-secondary btn-icon pmini-thumb" aria-label="원본 보기" onClick={() => onView(battle)}>
+              <button type="button" className="btn btn-secondary btn-icon pmini-thumb" aria-label="查看原图" onClick={() => onView(battle)}>
                 <ImageIcon size={18} aria-hidden />
               </button>
             )}
           </div>
           {picker(battle)}
           <p className="caption plock">
-            <Lock size={12} aria-hidden /> 상대 이름과 연결은 이 기기에만 저장해요. 서버로 보내지 않아요.
+            <Lock size={12} aria-hidden /> 对手名称及关联仅保存在本机，不会发送到服务器。
           </p>
         </div>
       )}
@@ -767,7 +767,7 @@ export function OpponentPickSheet({
 
 // ── 내 방덱을 뚫은 덱 (시안 06 B) ─────────────────────
 type DeckSort = 'rate' | 'games'
-const DECK_SORT: Record<DeckSort, string> = { rate: '승률 낮은 순', games: '판수 많은 순' }
+const DECK_SORT: Record<DeckSort, string> = { rate: '胜率从低到高', games: '场数最多' }
 /** 휴대폰 큰 승률은 정수 % (시안) */
 const pct0 = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%`)
 
@@ -787,18 +787,18 @@ export function BreakersPhone({ decks }: { decks: DefenseDeck[] }) {
   useSubScreenScroll(deck ? `deck:${deck.key}` : null)
   const total = decks.reduce((a, d) => ({ games: a.games + d.games, wins: a.wins + d.wins }), { games: 0, wins: 0 })
   // 방덱 이름은 판수 많은 순 번호 (정렬을 바꿔도 그대로)
-  const names = useMemo(() => new Map(decks.map((d, i) => [d.key, `방덱 ${i + 1}`])), [decks])
+  const names = useMemo(() => new Map(decks.map((d, i) => [d.key, `防守编成 ${i + 1}`])), [decks])
   const sorted = useMemo(
     () => [...decks].sort((a, b) => (sort === 'rate' ? a.wins / a.games - b.wins / b.games || b.games - a.games : b.games - a.games)),
     [decks, sort],
   )
-  if (deck) return <BreakerDetail deck={deck} name={names.get(deck.key) ?? '방덱'} onBack={() => setPick(null)} minGames={settings.minGames} />
+  if (deck) return <BreakerDetail deck={deck} name={names.get(deck.key) ?? '防守编成'} onBack={() => setPick(null)} minGames={settings.minGames} />
   const next: DeckSort = sort === 'rate' ? 'games' : 'rate'
   return (
     <div className="pscreen">
       <dl className="card pkpis">
         <div>
-          <dt>이 시즌 방어 승률</dt>
+          <dt>本赛季防守胜率</dt>
           <dd>
             <span className="num">{pct0(total.games ? total.wins / total.games : null)}</span>
             <small className="num">
@@ -807,20 +807,20 @@ export function BreakersPhone({ decks }: { decks: DefenseDeck[] }) {
           </dd>
         </div>
         <div>
-          <dt>뚫린 판</dt>
+          <dt>被突破场数</dt>
           <dd className="num">{total.games - total.wins}</dd>
         </div>
         <div>
-          <dt>내 방덱</dt>
+          <dt>我方防守编成</dt>
           <dd className="num">{decks.length}</dd>
         </div>
       </dl>
       <div className="psec-head">
         <h2>
-          내 방덱 <span className="num">{decks.length}</span>
+          我方防守编成 <span className="num">{decks.length}</span>
         </h2>
-        <span className="caption">내 입장</span>
-        <button type="button" className="btn btn-ghost btn-sm psort-btn" aria-label={`정렬: ${DECK_SORT[sort]}. 눌러서 ${DECK_SORT[next]}으로`} onClick={() => setSort(next)}>
+        <span className="caption">我方视角</span>
+        <button type="button" className="btn btn-ghost btn-sm psort-btn" aria-label={`排序：${DECK_SORT[sort]}。点击切换为${DECK_SORT[next]}`} onClick={() => setSort(next)}>
           <ArrowUpDown size={14} aria-hidden />
           {DECK_SORT[sort]}
         </button>
@@ -841,10 +841,10 @@ export function BreakersPhone({ decks }: { decks: DefenseDeck[] }) {
                     <span className="num pdr-v">{pct0(d.games ? d.wins / d.games : null)}</span>
                     <span className="num pdr-ev">
                       {d.wins}/{d.games}
-                      {low && <span className="plow"> 적음</span>}
+                      {low && <span className="plow"> 偏少</span>}
                     </span>
                     <RateBar wins={d.wins} games={d.games} low={low} />
-                    <span className={`num pdr-lost ${lost ? '' : 'none'}`}>{lost ? `${lost}판 뚫림` : '다 막음'}</span>
+                    <span className={`num pdr-lost ${lost ? '' : 'none'}`}>{lost ? `被突破 ${lost} 场` : '全部拦下'}</span>
                   </span>
                 </span>
                 <ChevronRight size={18} aria-hidden className="pdr-chev" />
@@ -856,7 +856,7 @@ export function BreakersPhone({ decks }: { decks: DefenseDeck[] }) {
       <p className="caption pfoot-note">
         <Info size={14} aria-hidden />
         <span>
-          방어 승률은 그 방덱으로 막은 비율이에요. 최소 판수({settings.minGames}판)보다 적으면 &quot;적음&quot;, 막대도 흐리게.
+          防守胜率是用该防守编成成功拦截的比例。少于最少场数（{settings.minGames} 场）时标记为“偏少”，进度条也会变淡。
         </span>
       </p>
     </div>
@@ -876,7 +876,7 @@ function BreakerDetail({ deck, name, onBack, minGames }: { deck: DefenseDeck; na
         title={name}
         sub={
           <>
-            내 방덱 · 이 시즌 방어 <span className="num">{deck.games}</span>판
+            我方防守编成 · 本赛季防守 <span className="num">{deck.games}</span> 场
           </>
         }
         onBack={onBack}
@@ -887,7 +887,7 @@ function BreakerDetail({ deck, name, onBack, minGames }: { deck: DefenseDeck; na
         </span>
         <dl className="pkpis">
           <div>
-            <dt>내 방어 승률</dt>
+            <dt>我方防守胜率</dt>
             <dd>
               <span className="num">{pct0(deck.games ? deck.wins / deck.games : null)}</span>
               <small className="num">
@@ -896,19 +896,19 @@ function BreakerDetail({ deck, name, onBack, minGames }: { deck: DefenseDeck; na
             </dd>
           </div>
           <div>
-            <dt>뚫린 판</dt>
+            <dt>被突破场数</dt>
             <dd className={`num ${lost ? 'lose-text' : ''}`}>{lost}</dd>
           </div>
           <div>
-            <dt>만난 공덱</dt>
+            <dt>遇到的进攻编成</dt>
             <dd className="num">{deck.attackers.length}</dd>
           </div>
         </dl>
       </div>
       <div className="psec-head">
-        <h2>뚫은 공덱 순위</h2>
-        <span className="caption">그쪽 승률 = 내가 뚫린 비율</span>
-        <InfoTip label="그쪽 승률">이 방덱과 만난 판 중 공격한 쪽이 이긴 비율이에요. 위에 있을수록 이 방덱을 잘 뚫었어요.</InfoTip>
+        <h2>突破此防守的进攻编成排行</h2>
+        <span className="caption">对方胜率 = 我方被突破比例</span>
+        <InfoTip label="对方胜率">与该防守编成交手的对局中进攻方获胜的比例。越靠上表示越容易突破此防守编成。</InfoTip>
       </div>
       <ol className="card pranks" id="phone-breakers">
         {paged.rows.map((a, i) => {
@@ -918,7 +918,7 @@ function BreakerDetail({ deck, name, onBack, minGames }: { deck: DefenseDeck; na
             <li key={a.key}>
               {rank === solid.length && thin.length > 0 && (
                 <p className="plow-h">
-                  판수가 적은 공덱 · {minGames}판 미만
+                  场数较少的进攻编成 · 少于 {minGames} 场
                 </p>
               )}
               <div className="prk">
@@ -926,14 +926,14 @@ function BreakerDetail({ deck, name, onBack, minGames }: { deck: DefenseDeck; na
                 <span className="prk-mid">
                   <Team teamKey={a.key} size={22} />
                   <span className="caption num">
-                    마지막 {shortDateTime(a.lastSeen)} · {a.wins ? `${a.wins}판 뚫림` : '다 막음'}
+                    最后 {shortDateTime(a.lastSeen)} · {a.wins ? `被突破 ${a.wins} 场` : '全部拦下'}
                   </span>
                 </span>
                 <span className="prk-rt">
                   <span className="num prk-v">{pct0(a.games ? a.wins / a.games : null)}</span>
                   <span className="num prk-ev">
                     {a.wins}/{a.games}
-                    {low && <span className="plow"> 적음</span>}
+                    {low && <span className="plow"> 偏少</span>}
                   </span>
                 </span>
               </div>
@@ -941,7 +941,7 @@ function BreakerDetail({ deck, name, onBack, minGames }: { deck: DefenseDeck; na
           )
         })}
       </ol>
-      <Pager {...paged} label="공격덱" targetId="phone-breakers" />
+      <Pager {...paged} label="进攻编成" targetId="phone-breakers" />
     </div>
   )
 }

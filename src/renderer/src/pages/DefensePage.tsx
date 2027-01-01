@@ -43,7 +43,7 @@ type Tab = 'opponents' | 'counters' | 'breakers'
 
 const Team = ({ teamKey, size = 24 }: { teamKey: string; size?: number }) => <TeamStrip {...teamOf(teamKey)} size={size} />
 
-const timeLabel = (b: BattleRecord) => `${shortDateTime(battleTime(b))}${!b.playedAt ? ' · 가져온 시각' : b.playedAtSource === 'file' ? ' · 파일 시각' : ''}`
+const timeLabel = (b: BattleRecord) => `${shortDateTime(battleTime(b))}${!b.playedAt ? ' · 导入时间' : b.playedAtSource === 'file' ? ' · 文件时间' : ''}`
 
 export function DefensePage() {
   const { activeSeasonId, activeSeason } = useApp()
@@ -68,33 +68,33 @@ export function DefensePage() {
   const phone = usePhone()
   const tabs = phone ? (
     <ChipTabs
-      label="대전 분석 항목"
+      label="对战分析项目"
       value={tab}
       options={[
-        { value: 'opponents', label: '상대·기록' },
-        { value: 'counters', label: '매치업 찾기' },
-        { value: 'breakers', label: '내 방덱을 뚫은 덱' },
+        { value: 'opponents', label: '对手·记录' },
+        { value: 'counters', label: '编成匹配' },
+        { value: 'breakers', label: '突破我方防守的编成' },
       ]}
       onChange={setTab}
     />
   ) : (
     <Segmented
-      label="대전 분석 항목"
+      label="对战分析项目"
       value={tab}
       options={[
-        { value: 'opponents', label: '상대·기록', icon: <Users size={14} aria-hidden /> },
-        { value: 'counters', label: '매치업 찾기', icon: <Crosshair size={14} aria-hidden /> },
-        { value: 'breakers', label: '내 방덱을 뚫은 덱', icon: <ShieldHalf size={14} aria-hidden /> },
+        { value: 'opponents', label: '对手·记录', icon: <Users size={14} aria-hidden /> },
+        { value: 'counters', label: '编成匹配', icon: <Crosshair size={14} aria-hidden /> },
+        { value: 'breakers', label: '突破我方防守的编成', icon: <ShieldHalf size={14} aria-hidden /> },
       ]}
       onChange={setTab}
     />
   )
   return (
     <div className="page fill defense-page">
-      <h1 className="visually-hidden">대전 분석 · {activeSeason?.name}</h1>
+      <h1 className="visually-hidden">对战分析 · {activeSeason?.name}</h1>
       <div className="toolbar">
         {tabs}
-        {!phone && <ScopeBadge text={tab === 'counters' ? '찾은 덱 입장' : '내 입장'} detail={SCOPE_DETAIL[tab]} />}
+        {!phone && <ScopeBadge text={tab === 'counters' ? '按找到的编成视角' : '按我方视角'} detail={SCOPE_DETAIL[tab]} />}
         <div ref={setSlot} className="toolbar-slot" />
       </div>
       {tab === 'opponents' && (
@@ -132,9 +132,9 @@ export function DefensePage() {
 
 /** 대전 분석의 숫자는 모두 내 입장이다 (조합 통계·학생 리포트의 "양쪽 편성"과 다르다) */
 const SCOPE_DETAIL: Record<Tab, string> = {
-  opponents: '승패와 승률은 내가 이겼는지예요. 내가 공격한 판은 상대 방덱, 내가 방어한 판은 상대 공덱과 싸운 기록이에요.',
-  counters: '아래 표의 승률은 찾은 덱 입장이에요: 넣은 방덱을 뚫은 비율, 또는 넣은 공덱을 막은 비율. 내 편·상대 편 기록을 모두 써요.',
-  breakers: '내 방덱의 방어 승률과, 그 방덱을 공격한 덱이 이긴 비율(그쪽 승률 = 내가 뚫린 비율)이에요.',
+  opponents: '胜负与胜率均以我方为准。我方进攻的场次记录与对手防守编成交手的情况，我方防守的场次记录与对手进攻编成交手的情况。',
+  counters: '下方表格的胜率按找到的编成视角计算：突破所填防守编成的比例，或拦截所填进攻编成的比例。我方和对手的记录都会使用。',
+  breakers: '显示我方防守编成的防守胜率，以及进攻该防守编成的编成获胜的比例（对方胜率 = 我方被突破的比例）。',
 }
 
 // ── 상대·기록 ─────────────────────────────────────────
@@ -191,7 +191,7 @@ function OpponentsTab({
   const [picking, setPicking] = useState<BattleRecord | null>(null)
   const pickActions = useBattleActions()
   const { byBattle, pending } = useMemo(() => resolveLinks(opponents, battles), [opponents, battles])
-  const seasonName = (id: string) => seasons.find((s) => s.id === id)?.name ?? '다른 시즌'
+  const seasonName = (id: string) => seasons.find((s) => s.id === id)?.name ?? '其他赛季'
   const summaries = useMemo(
     () =>
       summarizeOpponents(
@@ -221,7 +221,7 @@ function OpponentsTab({
   const [sorting, setSorting] = useState(false)
   // 배치: 상대 목록 + 기록(A) / 전투 장부(B: 기록 표를 전체 폭으로, 상대는 위에서 골라 거른다). 이 기기에 기억한다
   const [layout, setLayout] = useViewMode('opponents', OPPONENT_LAYOUTS)
-  // 상대 정리를 닫으면 연 단추로 포커스를 돌려준다. 모두 연결해 단추가 사라졌으면 "새 상대"로
+  // 상대 정리를 닫으면 연 단추로 포커스를 돌려준다. 모두 연결해 단추가 사라졌으면 "新对手"로
   const sortButton = useRef<HTMLButtonElement>(null)
   const newButton = useRef<HTMLButtonElement>(null)
   const closeSorting = () => {
@@ -311,8 +311,8 @@ function OpponentsTab({
 
   if (!activeSeasonId) {
     return (
-      <EmptyState icon={<Users size={40} />} title="시즌을 골라 주세요">
-        상대는 시즌(그룹)마다 따로 기록해요.
+      <EmptyState icon={<Users size={40} />} title="请选择赛季">
+        对手会按赛季（分组）分别记录。
       </EmptyState>
     )
   }
@@ -321,8 +321,8 @@ function OpponentsTab({
     if (byBattle.has(b.id)) return <OpponentCell battle={b} />
     if (pendingIds.has(b.id))
       return (
-        <span className="opponent-tag warn" title="상대와 연결한 뒤 다른 시즌으로 옮긴 전투예요. 위의 알림에서 확인해 주세요.">
-          확인 필요
+        <span className="opponent-tag warn" title="这是关联对手后又迁移到其他赛季的战斗，请通过上方通知确认。">
+          需要确认
         </span>
       )
     // 미정이거나 익명이라 뺀 전투: 그 칸에서 바로 고른다
@@ -332,7 +332,7 @@ function OpponentsTab({
         value={excludedIds.has(b.id) ? EXCLUDED : null}
         disabled={busy === b.id}
         onChange={(id) => void link(b.id, id)}
-        label={`${shortDateTime(battleTime(b))} 전투의 상대`}
+        label={`${shortDateTime(battleTime(b))} 战斗的对手`}
         hideLabel
       />
     )
@@ -342,22 +342,22 @@ function OpponentsTab({
     <div className="notice warn pending-notice" role="status">
           <TriangleAlert size={14} aria-hidden />
           <div>
-            <p>상대와 연결한 뒤 전투를 다른 시즌으로 옮겼어요. 연결을 풀거나, 전투가 있는 시즌으로 가서 기록을 고쳐 주세요.</p>
+            <p>关联对手后又把战斗迁移到了其他赛季。请解除关联，或前往战斗所在的赛季修改记录。</p>
             <ul className="pending-list">
               {seasonPending.map((p) => (
                 <li key={p.battle.id}>
                   <span className="num">{timeLabel(p.battle)}</span>
                   <span>
-                    {p.opponent.name} · 전투는 <strong>{seasonName(p.battle.seasonId)}</strong>, 상대는 <strong>{seasonName(p.opponent.seasonId)}</strong>
+                    {p.opponent.name} · 战斗属于 <strong>{seasonName(p.battle.seasonId)}</strong>，对手属于 <strong>{seasonName(p.opponent.seasonId)}</strong>
                   </span>
                   <Team teamKey={compositionKey(p.battle.right)} size={20} />
                   <button type="button" className="btn btn-secondary btn-sm" disabled={busy === p.battle.id} onClick={() => void link(p.battle.id, null)}>
                     {busy === p.battle.id && <Spinner />}
-                    연결 풀기
+                    解除关联
                   </button>
                   {p.battle.seasonId !== activeSeasonId && (
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => setActiveSeasonId(p.battle.seasonId)}>
-                      전투가 있는 시즌으로
+                      前往战斗所在赛季
                     </button>
                   )}
                 </li>
@@ -394,7 +394,7 @@ function OpponentsTab({
             onlyUnlinked,
             setOnlyUnlinked,
             select: setSelected,
-            opponentName: (b) => byBattle.get(b.id)?.name ?? (excludedIds.has(b.id) ? '익명 · 뺌' : pendingIds.has(b.id) ? '확인 필요' : null),
+            opponentName: (b) => byBattle.get(b.id)?.name ?? (excludedIds.has(b.id) ? '匿名 · 已排除' : pendingIds.has(b.id) ? '需要确认' : null),
             pickOpponent: setPicking,
             linkedOpponentId: (b) => byBattle.get(b.id)?.id ?? null,
             onEdit: (s) => setDialog(s.opponent),
@@ -428,7 +428,7 @@ function OpponentsTab({
               value={byBattle.get(b.id)?.id ?? (excludedIds.has(b.id) ? EXCLUDED : null)}
               disabled={busy === b.id}
               onChange={(id) => void link(b.id, id)}
-              label="상대"
+              label="对手"
               inline
             />
           )}
@@ -447,22 +447,22 @@ function OpponentsTab({
           기록에만 걸리는 상대 미정 정리와 거르기는 기록 칸 위로 (사용자 결정 2026-10-20, 시안 A) */}
       <ToolbarPortal slot={toolbar}>
         <Segmented
-          label="볼 판"
+          label="查看场次"
           value={view}
           options={[
-            { value: 'all', label: '전체' },
-            { value: 'attack', label: '내가 공격', icon: <Swords size={14} aria-hidden /> },
-            { value: 'defense', label: '내가 방어', icon: <Shield size={14} aria-hidden /> },
+            { value: 'all', label: '全部' },
+            { value: 'attack', label: '我方进攻', icon: <Swords size={14} aria-hidden /> },
+            { value: 'defense', label: '我方防守', icon: <Shield size={14} aria-hidden /> },
           ]}
           onChange={setView}
         />
         <div className="toolbar-actions">
           <Segmented
-            label="배치"
+            label="布局"
             value={layout}
             options={[
-              { value: 'list', label: '상대 목록', icon: <Users size={16} aria-hidden />, iconOnly: true },
-              { value: 'ledger', label: '전투 장부', icon: <Table2 size={16} aria-hidden />, iconOnly: true },
+              { value: 'list', label: '对手列表', icon: <Users size={16} aria-hidden />, iconOnly: true },
+              { value: 'ledger', label: '战斗台账', icon: <Table2 size={16} aria-hidden />, iconOnly: true },
             ]}
             onChange={setLayout}
           />
@@ -474,31 +474,31 @@ function OpponentsTab({
       <div className="opp-records-wrap">
         <div className={`opp-records ${layout === 'ledger' ? 'ledger' : ''}`}>
           {layout === 'list' && (
-            <section className="opp-list-pane" aria-label="상대 목록">
+            <section className="opp-list-pane" aria-label="对手列表">
               <div className="opp-list-card">
                 <div className="list-head">
                   <div className="field list-search">
                     <label htmlFor="opp-search" className="visually-hidden">
-                      상대 찾기
+                      查找对手
                     </label>
                     <div className="input-with-icon">
                       <Search size={16} aria-hidden />
-                      <input id="opp-search" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="상대 찾기 · 이름 또는 메모" />
+                      <input id="opp-search" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="查找对手 · 名称或备注" />
                     </div>
                   </div>
                   <div className="field">
                     <label htmlFor="opp-sort" className="visually-hidden">
-                      정렬
+                      排序
                     </label>
                     <select id="opp-sort" className="select" value={sort} onChange={(e) => setSort(e.target.value as OpponentSort)}>
-                      <option value="recent">최근 순</option>
-                      <option value="games">관측 많은 순</option>
-                      <option value="changes">변경 많은 순</option>
-                      <option value="name">이름순</option>
+                      <option value="recent">最近</option>
+                      <option value="games">观测最多</option>
+                      <option value="changes">变化最多</option>
+                      <option value="name">按名称</option>
                     </select>
                   </div>
                   <button type="button" ref={newButton} className="btn btn-secondary" onClick={() => setDialog('new')}>
-                    <UserPlus size={16} aria-hidden />새 상대
+                    <UserPlus size={16} aria-hidden />新对手
                   </button>
                 </div>
                 <div className="table-wrap" ref={listScroll}>
@@ -506,20 +506,20 @@ function OpponentsTab({
                     <thead>
                       <tr>
                         <th className="col-name">
-                          상대 <span className="num th-count">{rows.length}</span>
+                          对手 <span className="num th-count">{rows.length}</span>
                         </th>
                         {view === 'all' ? (
                           <>
-                            <th className="right col-num">내가 공격</th>
-                            <th className="right col-num">내가 방어</th>
+                            <th className="right col-num">我方进攻</th>
+                            <th className="right col-num">我方防守</th>
                           </>
                         ) : (
                           <>
-                            <th className="right col-num">관측</th>
-                            <th className="right col-num">{view === 'attack' ? '방덱 변경' : '공덱 변경'}</th>
+                            <th className="right col-num">观测</th>
+                            <th className="right col-num">{view === 'attack' ? '防守编成变化' : '进攻编成变化'}</th>
                           </>
                         )}
-                        <th className="col-team">{view === 'attack' ? '최근 방덱' : view === 'defense' ? '최근 공덱' : '최근 편성'}</th>
+                        <th className="col-team">{view === 'attack' ? '最近防守编成' : view === 'defense' ? '最近进攻编成' : '最近编成'}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -555,7 +555,7 @@ function OpponentsTab({
                                 <td className="right num">{s[view].games}</td>
                                 <td className="right num">
                                   {s[view].games > 1 ? s[view].changes : '–'}
-                                  {s[view].orderUncertain && s[view].games > 1 && <span className="qualifier"> 추정</span>}
+                                  {s[view].orderUncertain && s[view].games > 1 && <span className="qualifier"> 估算</span>}
                                 </td>
                               </>
                             )}
@@ -570,19 +570,19 @@ function OpponentsTab({
                   {!rows.length && (
                     <p className="table-empty muted">
                       {summaries.length
-                        ? '찾는 상대가 없어요.'
+                        ? '没有找到对手。'
                         : view !== 'all'
-                          ? `${view === 'attack' ? '내가 공격한' : '상대가 나를 공격한'} 판이 연결된 상대가 아직 없어요.`
-                          : '아직 상대가 없어요. 오른쪽 전투 기록의 상대 칸에서 고르거나 새 이름을 적어 보세요.'}
+                          ? `${view === 'attack' ? '我方进攻过的' : '对手进攻过我的'}对局还没有关联对手。`
+                           : '还没有对手。请在右侧战斗记录的对手栏中选择，或新建名称。'}
                     </p>
                   )}
                 </div>
               </div>
-              <Pager {...oppPaged} label="상대 목록" targetId="opp-table" />
+              <Pager {...oppPaged} label="对手列表" targetId="opp-table" />
             </section>
           )}
 
-          <section className="opp-records-pane" aria-label={detail ? `${detail.opponent.name}와의 전투` : '이 시즌 전투 기록'}>
+          <section className="opp-records-pane" aria-label={detail ? `与${detail.opponent.name}的战斗` : '本赛季战斗记录'}>
             {/* 요약과 거르기는 위에 두고, 넓은 창에서는 아래 표만 칸 안에서 스크롤한다 */}
             <div className="opp-records-top">
               {detail ? (
@@ -611,14 +611,14 @@ function OpponentsTab({
                 />
               ) : null}
               {(unlinked.length > 0 || onlyUnlinked) && (
-                <div className="notice warn notice-action unlinked-bar" role="group" aria-label="상대를 정하지 않은 전투">
+                <div className="notice warn notice-action unlinked-bar" role="group" aria-label="未指定对手的战斗">
                   <span>
                     {unlinked.length ? (
                       <>
-                        상대를 정하지 않은 전투 <strong className="num">{unlinked.length}</strong>건
+                        未指定对手的战斗 <strong className="num">{unlinked.length}</strong> 条
                       </>
                     ) : (
-                      '상대를 정하지 않은 전투가 없어요'
+                      '没有未指定对手的战斗'
                     )}
                   </span>
                   {/* 상대를 고른 채로 누르면 고른 상대를 풀고 상대 미정 전투로 간다 */}
@@ -633,12 +633,12 @@ function OpponentsTab({
                       } else setOnlyUnlinked((v) => !v)
                     }}
                   >
-                    미정만 보기
+                    仅看未定
                   </button>
                   {unlinked.some((b) => b.image) && (
                     <button type="button" ref={sortButton} className="btn btn-secondary btn-sm" onClick={() => setSorting(true)}>
                       <Images size={14} aria-hidden />
-                      이미지 보며 상대 정리 <span className="num caption">{unlinked.filter((b) => b.image).length}</span>
+                      对照图片整理对手 <span className="num caption">{unlinked.filter((b) => b.image).length}</span>
                     </button>
                   )}
                 </div>
@@ -652,9 +652,9 @@ function OpponentsTab({
                   layout === 'ledger' && (
                     <>
                       <div className="field">
-                        <label htmlFor="opp-filter">상대</label>
+                        <label htmlFor="opp-filter">对手</label>
                         <select id="opp-filter" className="select ledger-opp" value={selected ?? ''} onChange={(e) => setSelected(e.target.value || null)}>
-                          <option value="">모든 상대</option>
+                          <option value="">全部对手</option>
                           {[...summaries].sort(byName).map((s) => (
                             <option key={s.opponent.id} value={s.opponent.id}>
                               {s.opponent.name}
@@ -663,7 +663,7 @@ function OpponentsTab({
                         </select>
                       </div>
                       <button type="button" ref={newButton} className="btn btn-secondary btn-sm" onClick={() => setDialog('new')}>
-                        <UserPlus size={14} aria-hidden />새 상대
+                        <UserPlus size={14} aria-hidden />新对手
                       </button>
                     </>
                   )
@@ -676,17 +676,17 @@ function OpponentsTab({
                 scrollRef={recordsScroll}
                 pageKey={`defense:${activeSeasonId}:fights`}
                 resetKey={`${view}|${selected ?? ''}|${onlyUnlinked}|${JSON.stringify(filter)}`}
-                label={detail ? `${detail.opponent.name}와의 전투` : '이 시즌 전투 기록'}
+                label={detail ? `与${detail.opponent.name}的战斗` : '本赛季战斗记录'}
                 portrait={28}
                 firstHeader={
                   <>
-                    전투 <span className="num th-count">{fights.length}</span>
+                    战斗 <span className="num th-count">{fights.length}</span>
                   </>
                 }
                 showOpponent={!detail}
                 renderOpponent={opponentCell}
                 extraActions={(b) => {
-                  const what = b.left.role === 'attack' ? '이 방덱을 뚫은 공덱 찾기' : '이 공덱을 막은 방덱 찾기'
+                  const what = b.left.role === 'attack' ? '查找突破此防守编成的进攻编成' : '查找拦截此进攻编成的防守编成'
                   return (
                     <button
                       type="button"
@@ -704,12 +704,12 @@ function OpponentsTab({
             ) : (
               <p className="caption">
                 {battleFilterActive(filter) && fightsBeforeFilter > 0
-                  ? '거르기 조건에 맞는 전투가 없어요. 조건을 바꾸거나 지워 보세요.'
+                  ? '没有符合筛选条件的战斗。请更改或清除条件。'
                   : detail
-                    ? '이 상대와 이 조건에 맞는 전투가 없어요.'
+                    ? '没有与该对手及条件相符的战斗。'
                     : onlyUnlinked
-                      ? '상대를 정하지 않은 전투가 없어요.'
-                      : '이 시즌에 저장한 전투가 아직 없어요. 가져오기에서 스크린샷을 저장해 보세요.'}
+                      ? '没有未指定对手的战斗。'
+                       : '本赛季还没有保存的战斗。请在“导入”中保存截图。'}
               </p>
             )}
           </section>
@@ -735,10 +735,10 @@ function OpponentsTab({
 /** 목록의 "최근 편성": 보는 판의 가장 최근 상대 편성 (전체면 공·방 표시와 함께) */
 function LatestTeam({ summary, view }: { summary: OpponentSummary; view: OpponentView }) {
   const o = view === 'all' ? summary.observations[0] : summary[view].observations[0]
-  if (!o) return <span className="caption">아직 없음</span>
+  if (!o) return <span className="caption">暂无</span>
   return (
     <span className="latest-team">
-      {view === 'all' && <span className="caption">{o.myRole === 'attack' ? '방덱' : '공덱'}</span>}
+      {view === 'all' && <span className="caption">{o.myRole === 'attack' ? '防守编成' : '进攻编成'}</span>}
       <Team teamKey={o.theirKey} size={22} />
     </span>
   )
@@ -759,44 +759,44 @@ function BattleFilterBar({
   setFilter: (f: BattleFilter) => void
   shown: number
   total: number
-  /** 거르기 앞에 둘 것 (전투 장부의 상대 고르기·새 상대) */
+  /** 거르기 앞에 둘 것 (전투 장부의 상대 고르기·新对手) */
   lead?: ReactNode
 }) {
   const active = battleFilterActive(filter)
   const set = (p: Partial<BattleFilter>) => setFilter({ ...filter, ...p })
   return (
-    <div className="battle-filter" role="group" aria-label="전투 기록 거르기">
+    <div className="battle-filter" role="group" aria-label="筛选战斗记录">
       {lead}
       <div className="field toolbar-search">
         <label htmlFor="bf-student" className="visually-hidden">
-          학생으로 거르기
+          按学生筛选
         </label>
         <div className="input-with-icon">
           <Search size={16} aria-hidden />
-          <input id="bf-student" className="input" value={filter.query} onChange={(e) => set({ query: e.target.value })} placeholder="학생으로 거르기 · 어느 편이든" />
+          <input id="bf-student" className="input" value={filter.query} onChange={(e) => set({ query: e.target.value })} placeholder="按学生筛选 · 任意阵营" />
         </div>
       </div>
       <div className="field">
-        <label htmlFor="bf-outcome">승패</label>
+        <label htmlFor="bf-outcome">胜负</label>
         <select id="bf-outcome" className="select" value={filter.outcome} onChange={(e) => set({ outcome: e.target.value as BattleFilter['outcome'] })}>
-          <option value="all">전체</option>
-          <option value="win">내가 이김</option>
-          <option value="lose">내가 짐</option>
+          <option value="all">全部</option>
+          <option value="win">我方胜利</option>
+          <option value="lose">我方失败</option>
         </select>
       </div>
       <div className="field battle-filter-dates">
-        <label htmlFor="bf-from">기간</label>
-        <input id="bf-from" className="input" type="date" value={filter.from} max={filter.to || undefined} onChange={(e) => set({ from: e.target.value })} aria-label="시작 날짜" />
+        <label htmlFor="bf-from">期间</label>
+        <input id="bf-from" className="input" type="date" value={filter.from} max={filter.to || undefined} onChange={(e) => set({ from: e.target.value })} aria-label="开始日期" />
         <span aria-hidden>–</span>
-        <input id="bf-to" className="input" type="date" value={filter.to} min={filter.from || undefined} onChange={(e) => set({ to: e.target.value })} aria-label="끝 날짜" />
+        <input id="bf-to" className="input" type="date" value={filter.to} min={filter.from || undefined} onChange={(e) => set({ to: e.target.value })} aria-label="结束日期" />
       </div>
       {active && (
         <>
           <span className="status-note" role="status">
-            <span className="num">{total}</span>건 중 <span className="num">{shown}</span>건
+            <span className="num">{total}</span> 条中显示 <span className="num">{shown}</span> 条
           </span>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setFilter(EMPTY_BATTLE_FILTER)}>
-            조건 지우기
+            清除条件
           </button>
         </>
       )}
@@ -832,9 +832,9 @@ function OpponentSummaryCard({
       {filteredOut && (
         <div className="notice notice-action" role="status">
           <Info size={14} aria-hidden />
-          <span>이 상대는 지금 검색·보기 조건에 없어요.</span>
+          <span>该对手不在当前搜索或查看条件中。</span>
           <button type="button" className="btn btn-secondary btn-sm" onClick={onShowAll}>
-            조건 지우기
+            清除条件
           </button>
         </div>
       )}
@@ -844,42 +844,42 @@ function OpponentSummaryCard({
         <div className="detail-actions">
           <button type="button" className="btn btn-ghost btn-sm" onClick={onEdit}>
             <Pencil size={14} aria-hidden />
-            고치기
+            编辑
           </button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
             <X size={14} aria-hidden />
-            모든 전투 보기
+            查看全部战斗
           </button>
         </div>
       </div>
       {summary.opponent.note && <p className="opponent-note">{summary.opponent.note}</p>}
       <p className="evidence">
-        내가 공격 <span className="num">{attack.games}</span>번 (<span className="num">{attack.wins}</span>승 <span className="num">{attack.games - attack.wins}</span>패
+        我方进攻 <span className="num">{attack.games}</span> 次（<span className="num">{attack.wins}</span> 胜 <span className="num">{attack.games - attack.wins}</span> 负
         {attack.games > 1 && (
           <>
-            , 방덱 바뀜 <span className="num">{attack.changes}</span>번{attack.orderUncertain && <span className="qualifier"> 추정</span>}
+            ，防守编成变化 <span className="num">{attack.changes}</span> 次{attack.orderUncertain && <span className="qualifier"> 估算</span>}
           </>
         )}
-        ) · 상대가 공격 <span className="num">{defense.games}</span>번 (내 방어 <span className="num">{defense.wins}</span>승{' '}
-        <span className="num">{defense.games - defense.wins}</span>패
+        ） · 对手进攻 <span className="num">{defense.games}</span> 次（我方防守 <span className="num">{defense.wins}</span> 胜{' '}
+        <span className="num">{defense.games - defense.wins}</span> 负
         {defense.games > 1 && (
           <>
-            , 공덱 바뀜 <span className="num">{defense.changes}</span>번{defense.orderUncertain && <span className="qualifier"> 추정</span>}
+            ，进攻编成变化 <span className="num">{defense.changes}</span> 次{defense.orderUncertain && <span className="qualifier"> 估算</span>}
           </>
         )}
         )
       </p>
       {summary.orderUncertain && summary.games > 1 && (
         <p className="caption">
-          <span className="qualifier">순서·변경 횟수는 추정</span> 전투 시각을 모르는(가져온 시각인) 기록이 있어요. 아래 전투 기록에서 시각을 고치면 정확해져요.
+          <span className="qualifier">顺序与变化次数为估算</span> 有部分记录不知道战斗时间（使用的是导入时间）。在下方战斗记录中修正时间后会更准确。
         </p>
       )}
       {summary.games === 0 ? (
         <div className="notice notice-action">
-          <span>이 상대에게 연결한 전투가 아직 없어요. 상대를 정하지 않은 전투의 상대 칸에서 이 상대를 고르면 연결돼요.</span>
+          <span>还没有关联到该对手的战斗。在未指定对手的战斗中于对手栏选择该对手即可关联。</span>
           {onLinkUnlinked && (
             <button type="button" className="btn btn-secondary btn-sm" onClick={onLinkUnlinked}>
-              상대 미정 전투 보기
+              查看未定对手的战斗
             </button>
           )}
         </div>
@@ -887,7 +887,7 @@ function OpponentSummaryCard({
         (showAttack || showDefense) && (
           <div className={`summary-sections${showAttack && showDefense ? ' both' : ''}`}>
             {showAttack && (
-              <section className="summary-section" aria-label="이 상대에게 쓸 덱">
+              <section className="summary-section" aria-label="对阵该对手可用的编成">
                 <OpponentPicks summary={summary} />
               </section>
             )}
@@ -917,14 +917,14 @@ function DefenseDecks({ summary }: { summary: OpponentSummary }) {
     <section className="summary-section" aria-labelledby={`${summary.opponent.id}-defense`}>
       <h3 id={`${summary.opponent.id}-defense`} className="section-title">
         <Shield size={16} aria-hidden />
-        상대 공덱 <span className="caption">상대가 나를 공격한 판</span>
+        对手进攻编成 <span className="caption">对手进攻我方的对局</span>
       </h3>
-      <p className="caption">상대는 공격할 상대(내 방덱)에 맞춰 공덱을 고르므로, 바뀐 횟수는 관측 사이의 차이예요.</p>
+      <p className="caption">对手会根据要进攻的对象（我方防守编成）选择进攻编成，因此变化次数是观测之间的差异。</p>
       <table className="data pick-decks">
         <thead>
           <tr>
-            <th>상대 공덱</th>
-            <th>내 방어 (승/판)</th>
+            <th>对手进攻编成</th>
+            <th>我方防守（胜/场）</th>
           </tr>
         </thead>
         <tbody>
@@ -971,11 +971,11 @@ function AnonymousOpponentNotice({ summary, onDone }: { summary: OpponentSummary
   return (
     <div className="notice warn anon-notice">
       <p>
-        이름이 "익명"인 상대예요. 익명은 여러 사람이 섞일 수 있어 이 상대의 방덱 기록과 추천은 믿기 어려워요. 새 공격은 이 상대에 연결하지 않아요. 누구인지
-        알면 "고치기"에서 이름을 바꾸고, 모르면 공격을 익명으로 빼고 이 상대를 지워 주세요.
+        这是名字为“匿名”的对手。匿名可能混合了多个人，因此该对手的防守编成记录与推荐不太可靠。新的进攻不会关联到该对手。如果知道是谁，
+        请在“编辑”中修改名称；如果不知道是谁，请把相关进攻作为匿名排除并删除该对手。
       </p>
       <button type="button" className="btn btn-secondary btn-sm" onClick={() => setConfirming(true)} disabled={busy}>
-        전투 {ids.length}건을 익명으로 빼고 상대 지우기
+        将 {ids.length} 条战斗作为匿名排除并删除对手
       </button>
       {error && (
         <p className="field-error" role="alert">
@@ -984,9 +984,9 @@ function AnonymousOpponentNotice({ summary, onDone }: { summary: OpponentSummary
       )}
       <ConfirmDialog
         open={confirming}
-        title="익명으로 빼고 상대 지우기"
-        message={`이 상대에 연결한 전투 ${ids.length}건을 "분석 제외"로 옮기고, 상대 "${summary.opponent.name}"과 메모를 지워요. 전투 기록은 그대로예요.`}
-        confirmLabel="빼고 지우기"
+        title="作为匿名排除并删除对手"
+        message={`将关联到该对手的 ${ids.length} 条战斗改为“排除分析”，并删除对手“${summary.opponent.name}”及其备注。战斗记录本身会保留。`}
+        confirmLabel="排除并删除"
         danger
         onConfirm={() => void convert()}
         onClose={() => setConfirming(false)}
@@ -1014,30 +1014,30 @@ function OpponentPicks({ summary }: { summary: OpponentSummary }) {
   const decks = opponentDeckWeights(summary.attack.observations)
   return (
     <section className="picks" aria-labelledby={`${summary.opponent.id}-picks`}>
-      <h4 id={`${summary.opponent.id}-picks`}>이 상대에게 쓸 덱</h4>
+      <h4 id={`${summary.opponent.id}-picks`}>对阵该对手可用的编成</h4>
       <p className="caption">
-        이 상대가 쓴 방덱 {decks.length}종과 똑같은 방덱을 상대로 한 내 공격 기록으로 매긴 순서예요. 정렬용 점수는 방덱마다 이긴 비율을 판수가 적을수록 낮게
-        잡아, 상대가 그 방덱을 쓴 비중(최근일수록 크게)대로 더한 값이에요. 승률이 아니고, 싸워 보지 않은 방덱은 0으로 쳐요.
-        {summary.attack.orderUncertain && ' 관측 순서가 추정이라 비중도 추정이에요.'}
+        这是根据我方进攻与该对手使用过的 ${decks.length} 种防守编成中完全相同的编成交手的记录排序得出的。排序分数按每个防守编成的获胜比例计算，场数越少权重越低，
+        再按该对手使用该防守编成的比重（越近权重越大）加权求和。它不是胜率，没有交手过的防守编成按 0 计算。
+        {summary.attack.orderUncertain && ' 观测顺序为估算值，因此比重也是估算值。'}
       </p>
       <div className="picks-options">
         <Segmented
-          label="참고할 기록"
+          label="参考记录"
           value={used}
           options={[
-            { value: 'season', label: '이 시즌' },
-            { value: 'all', label: '모든 시즌' },
+            { value: 'season', label: '本赛季' },
+            { value: 'all', label: '全部赛季' },
           ]}
           onChange={setScope}
         />
         <label className="check-label">
           <input type="checkbox" checked={!!owned && ownedOnly} disabled={!owned} onChange={(e) => setOwnedOnly(e.target.checked)} />
-          보유 학생으로만
+          仅已拥有学生
         </label>
       </div>
       {used === 'all' && (
         <p className="caption">
-          <span className="qualifier">다른 시즌 기록 포함</span> 시즌마다 지형·메타가 달라 그대로 통하지 않을 수 있어요.
+          <span className="qualifier">包含其他赛季记录</span> 不同赛季的地形与环境可能不同，未必同样有效。
         </p>
       )}
       {shown.length ? (
@@ -1049,11 +1049,11 @@ function OpponentPicks({ summary }: { summary: OpponentSummary }) {
             return (
               <li key={p.key} className="pick-item">
                 <div className="pick-main">
-                  <span className="pick-rank num">{rank + 1}위</span>
+                  <span className="pick-rank num">第 {rank + 1} 名</span>
                   <Team teamKey={p.key} size={24} />
                   <button type="button" className="btn btn-ghost btn-sm" aria-expanded={isOpen} aria-controls={panel} onClick={() => setOpen(isOpen ? null : p.key)}>
                     <ChevronDown size={14} aria-hidden className={isOpen ? 'chev open' : 'chev'} />
-                    방덱별
+                    按防守编成
                   </button>
                 </div>
                 {/* 판단에 쓰는 점수와 근거량은 크게, 해석 보조는 작게 */}
@@ -1061,25 +1061,25 @@ function OpponentPicks({ summary }: { summary: OpponentSummary }) {
                   {p.coverage > 0 ? (
                     <>
                       <p className="pick-score">
-                        <span className="caption">정렬용 점수</span>
+                        <span className="caption">排序分数</span>
                         <span>
                           <strong className="key-num">{Math.round(p.index * 100)}</strong>
                           <span className="caption">/100</span>
                         </span>
-                        <span className="qualifier">승률 아님</span>
+                        <span className="qualifier">非胜率</span>
                       </p>
                       <p className="evidence">
-                        근거 <span className="num">{p.battles}</span>판 (<span className="num">{p.wins}</span>승 <span className="num">{p.battles - p.wins}</span>패) · 검증{' '}
-                        <span className="num">{tried}</span>/<span className="num">{decks.length}</span>종 (최근 비중으로{' '}
+                        依据 <span className="num">{p.battles}</span> 场（<span className="num">{p.wins}</span> 胜 <span className="num">{p.battles - p.wins}</span> 负） · 已验证{' '}
+                        <span className="num">{tried}</span>/<span className="num">{decks.length}</span> 种（按近期比重{' '}
                         <span className="num">{Math.round(p.coverage * 100)}%</span>)
                       </p>
                     </>
                   ) : (
-                    <p className="qualifier strong">똑같은 방덱 근거 없음</p>
+                    <p className="qualifier strong">无完全相同的防守编成依据</p>
                   )}
                   {p.nearGames > 0 && (
                     <p className="evidence">
-                      <span className="qualifier">참고</span> 배치만 다른 방덱 상대로 <span className="num">{p.nearWins}</span>/
+                      <span className="qualifier">参考</span> 对阵仅站位不同的防守编成 <span className="num">{p.nearWins}</span>/
                       <span className="num">{p.nearGames}</span>
                     </p>
                   )}
@@ -1088,9 +1088,9 @@ function OpponentPicks({ summary }: { summary: OpponentSummary }) {
                   <table id={panel} className="data pick-decks">
                     <thead>
                       <tr>
-                        <th>상대 방덱</th>
-                        <th className="right">비중</th>
-                        <th>이 덱으로</th>
+                        <th>对手防守编成</th>
+                        <th className="right">比重</th>
+                        <th>使用此编成</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1101,7 +1101,7 @@ function OpponentPicks({ summary }: { summary: OpponentSummary }) {
                           </td>
                           <td className="right num">{Math.round(d.weight * 100)}%</td>
                           <td className="rate-cell">
-                            {d.games ? <WinRateCell wins={d.wins} games={d.games} minGames={settings.minGames} /> : <span className="caption">기록 없음</span>}
+                            {d.games ? <WinRateCell wins={d.wins} games={d.games} minGames={settings.minGames} /> : <span className="caption">无记录</span>}
                           </td>
                         </tr>
                       ))}
@@ -1115,10 +1115,10 @@ function OpponentPicks({ summary }: { summary: OpponentSummary }) {
       ) : (
         <p className="caption">
           {picks.length
-            ? `보유 학생이 모자란 덱 ${picks.length}개를 숨겼어요.`
+            ? `已隐藏 ${picks.length} 个缺少已拥有学生的编成。`
             : used === 'season'
-              ? '이 시즌에는 이 상대의 방덱과 똑같은 방덱을 상대로 한 기록이 없어요. "모든 시즌"으로 넓혀 보세요.'
-              : '이 상대의 방덱과 똑같은 방덱을 상대로 한 내 기록이 아직 없어요.'}
+              ? '本赛季没有与对手完全相同的防守编成交手的记录。可以切换到“全部赛季”查看。'
+               : '还没有与对手完全相同的防守编成交手的我方记录。'}
         </p>
       )}
     </section>
@@ -1169,17 +1169,17 @@ function OpponentDialog({
     <>
       <Dialog
         open
-        title={opponent ? '상대 고치기' : '새 상대'}
+        title={opponent ? '编辑对手' : '新对手'}
         busy={busy}
         onClose={onClose}
         footer={
           <>
             <button type="button" className="btn btn-secondary" onClick={onClose} disabled={busy}>
-              취소
+              取消
             </button>
             <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={busy || !name.trim()}>
               {busy && <Spinner />}
-              저장
+              保存
             </button>
           </>
         }
@@ -1191,20 +1191,20 @@ function OpponentDialog({
             </p>
           )}
           <div className="field">
-            <label htmlFor="opp-name">이름</label>
+            <label htmlFor="opp-name">名称</label>
             <input id="opp-name" className="input" value={name} maxLength={OPPONENT_LIMITS.name} onChange={(e) => setName(e.target.value)} autoFocus />
-            <p className="caption">내가 알아볼 이름이면 돼요. 이 기기에만 저장돼요.</p>
+            <p className="caption">填一个自己能认出的名字即可，仅保存在本机。</p>
           </div>
           <div className="field">
-            <label htmlFor="opp-note">메모</label>
+            <label htmlFor="opp-note">备注</label>
             <textarea id="opp-note" className="input" rows={3} value={note} maxLength={OPPONENT_LIMITS.note} onChange={(e) => setNote(e.target.value)} />
           </div>
           {opponent && others.length > 0 && (
             <div className="field">
-              <label htmlFor="opp-merge">같은 사람이라 합치기</label>
+              <label htmlFor="opp-merge">与同一人合并</label>
               <div className="inline-row">
                 <select id="opp-merge" className="select" value={mergeInto} onChange={(e) => setMergeInto(e.target.value)}>
-                  <option value="">합칠 상대 고르기</option>
+                  <option value="">选择要合并的对手</option>
                   {others.map((o) => (
                     <option key={o.id} value={o.id}>
                       {o.name}
@@ -1223,15 +1223,15 @@ function OpponentDialog({
                   }
                 >
                   <Merge size={16} aria-hidden />
-                  합치기
+                  合并
                 </button>
               </div>
-              <p className="caption">이 상대의 기록과 메모를 고른 상대로 옮기고, 이 상대는 지워요.</p>
+              <p className="caption">将这名对手的记录与备注移到所选对手，并删除当前对手。</p>
             </div>
           )}
           {opponent && (
             <button type="button" className="btn btn-ghost danger-text align-start" onClick={() => setConfirmDelete(true)}>
-              <Trash2 size={16} aria-hidden />이 상대 지우기
+              <Trash2 size={16} aria-hidden />删除此对手
             </button>
           )}
         </fieldset>
@@ -1239,10 +1239,10 @@ function OpponentDialog({
       {opponent && (
         <ConfirmDialog
           open={confirmDelete}
-          title={`${opponent.name} 상대를 지울까요?`}
+          title={`要删除对手「${opponent.name}」吗？`}
           danger
-          confirmLabel="지우기"
-          message="상대 이름·메모와 연결만 지워요. 전투 기록은 그대로 남아요."
+          confirmLabel="删除"
+          message="只会删除对手名称、备注及关联，战斗记录会保留。"
           onConfirm={() =>
             void run(async () => {
               setOpponents(await window.api.deleteOpponent(opponent.id))
@@ -1266,8 +1266,8 @@ function BreakersTab() {
   const attackers = usePagination(deck?.attackers ?? [], TABLE_PAGE, deck?.key ?? '')
   if (!deck) {
     return (
-      <DutyEmptyState icon={<ShieldHalf size={40} />} title="이 시즌에 방어 기록이 없어요">
-        방어 리포트를 저장하면 내 방덱별 방어 승률과, 그 방덱을 뚫은 공격덱을 볼 수 있어요.
+      <DutyEmptyState icon={<ShieldHalf size={40} />} title="本赛季没有防守记录">
+        保存防守报告后，可以查看我方各防守编成的防守胜率以及突破它们的进攻编成。
       </DutyEmptyState>
     )
   }
@@ -1276,12 +1276,12 @@ function BreakersTab() {
   const lost = deck.games - deck.wins
   return (
     <div className="md-layout">
-      <section className="card md-list" aria-label="내 방덱">
+      <section className="card md-list" aria-label="我方防守编成">
         <div className="md-list-head">
           <span className="strong">
-            내 방덱 <span className="num th-count">{decks.length}</span>
+            我方防守编成 <span className="num th-count">{decks.length}</span>
           </span>
-          <span className="caption">내 방어 승률</span>
+          <span className="caption">我方防守胜率</span>
         </div>
         <ul className="md-items">
           {decks.map((d) => (
@@ -1294,14 +1294,14 @@ function BreakersTab() {
           ))}
         </ul>
       </section>
-      <section id="breaker-detail" className="md-detail" aria-label="이 방덱을 만난 공격덱">
+      <section id="breaker-detail" className="md-detail" aria-label="遇到此防守编成的进攻编成">
         <div className="card md-head">
           <span className="fluid-team">
             <Team teamKey={deck.key} size={56} />
           </span>
           <dl className="kpis">
             <div>
-              <dt>내 방어 승률</dt>
+              <dt>我方防守胜率</dt>
               <dd className="num">
                 {pct(deck.games ? deck.wins / deck.games : null)}{' '}
                 <span className="evidence">
@@ -1310,11 +1310,11 @@ function BreakersTab() {
               </dd>
             </div>
             <div>
-              <dt>뚫린 판</dt>
+              <dt>被突破场数</dt>
               <dd className="num">{lost}</dd>
             </div>
             <div>
-              <dt>만난 공격덱</dt>
+              <dt>遇到的进攻编成</dt>
               <dd className="num">{deck.attackers.length}</dd>
             </div>
           </dl>
@@ -1324,13 +1324,13 @@ function BreakersTab() {
             <thead>
               <tr>
                 <th>
-                  공격덱 <span className="num th-count">{deck.attackers.length}</span>
+                  进攻编成 <span className="num th-count">{deck.attackers.length}</span>
                 </th>
                 <th>
-                  그쪽 승률 (= 내가 뚫린 비율)
-                  <InfoTip label="그쪽 승률">이 방덱과 만난 판 중 공격한 쪽이 이긴 비율이에요. 위에 있을수록 이 방덱을 잘 뚫었어요.</InfoTip>
+                  对方胜率（= 我方被突破比例）
+                  <InfoTip label="对方胜率">与该防守编成交手的对局中进攻方获胜的比例。越靠上表示越容易突破此防守编成。</InfoTip>
                 </th>
-                <th className="right">마지막</th>
+                <th className="right">最后</th>
               </tr>
             </thead>
             <tbody>
@@ -1348,7 +1348,7 @@ function BreakersTab() {
             </tbody>
           </table>
         </div>
-        <Pager {...attackers} label="공격덱" targetId="breakers-table" />
+        <Pager {...attackers} label="进攻编成" targetId="breakers-table" />
       </section>
     </div>
   )
