@@ -47,12 +47,12 @@ const MY_LAYOUTS = ['table', 'cards', 'workspace'] as const
 const SHARED_LAYOUTS = ['table', 'tiers', 'roles'] as const
 /** 카드·학생별 보기에는 머리글이 없으므로 정렬을 도구 막대에서 고른다 (모두 큰 값부터) */
 const MY_SORTS: Array<{ value: SortKey; label: string }> = [
-  { value: 'games', label: '등장 많은 순' },
-  { value: 'totalRate', label: '전체 승률 순' },
-  { value: 'attackRate', label: '공격 승률 순' },
-  { value: 'defenseRate', label: '방어 승률 순' },
-  { value: 'avgDamage', label: '평균 딜량 순' },
-  { value: 'bond', label: '인연 랭크 순' },
+  { value: 'games', label: '登场最多' },
+  { value: 'totalRate', label: '总胜率最高' },
+  { value: 'attackRate', label: '进攻胜率最高' },
+  { value: 'defenseRate', label: '防守胜率最高' },
+  { value: 'avgDamage', label: '平均伤害最高' },
+  { value: 'bond', label: '羁绊等级最高' },
 ]
 
 /** 승률 머리글에 마우스를 올리면: 학생 하나가 아니라 그 학생이 들어간 편의 결과 */
@@ -67,7 +67,7 @@ const hasStudent = (key: string, sides: SideFilter) => {
   }
   return f
 }
-const SIDE_FILE: Record<SideFilter, string> = { both: '', mine: '-내편', theirs: '-상대편' }
+const SIDE_FILE: Record<SideFilter, string> = { both: '', mine: '-我方', theirs: '-对手' }
 
 
 export function StudentsPage() {
@@ -77,11 +77,11 @@ export function StudentsPage() {
   const phone = usePhone()
   const toggle = (
     <Segmented
-      label="보기"
+      label="视图"
       value={view}
       options={[
-        { value: 'mine', label: '내 기록', icon: <Users size={14} aria-hidden /> },
-        ...(APP_CONFIG.localOnly ? [] : [{ value: 'shared' as const, label: '공유 통계', icon: <Globe size={14} aria-hidden /> }]),
+        { value: 'mine', label: '我的记录', icon: <Users size={14} aria-hidden /> },
+        ...(APP_CONFIG.localOnly ? [] : [{ value: 'shared' as const, label: '共享统计', icon: <Globe size={14} aria-hidden /> }]),
       ]}
       onChange={setView}
     />
@@ -171,23 +171,23 @@ function MyStudents({ toggle }: { toggle: ReactNode }) {
   if (!seasonBattles.length) {
     return (
       <div className="page">
-        <h1 className="visually-hidden">학생 리포트</h1>
+        <h1 className="visually-hidden">学生报告</h1>
         {toggle && <div className="toolbar">{toggle}</div>}
-        <DutyEmptyState icon={<Users size={40} />} title={`${activeSeason?.name ?? '이 시즌'}에 기록이 없어요`}>
-          전투 리포트를 저장하면 학생별 승률과 딜량이 여기에 모여요. 여러 사람의 기록은 공유 통계에서 볼 수 있어요.
+        <DutyEmptyState icon={<Users size={40} />} title={`${activeSeason?.name ?? '本赛季'}还没有记录`}>
+          保存战斗报告后，各学生的胜率和伤害会汇总到这里。
         </DutyEmptyState>
       </div>
     )
   }
 
-  const exportCsv = () => exportMyStudents(rows, studentsByKey, `${activeSeason?.name ?? '시즌'}${SIDE_FILE[sides]}`)
+  const exportCsv = () => exportMyStudents(rows, studentsByKey, `${activeSeason?.name ?? '赛季'}${SIDE_FILE[sides]}`)
 
   // ── 휴대폰 (시안 03 A·C) ──
   if (phone) {
     if (phoneDetail) {
       return (
         <div className="page">
-          <h1 className="visually-hidden">학생 리포트</h1>
+          <h1 className="visually-hidden">学生报告</h1>
           <PhoneStudentScreen stats={phoneDetail} battles={seasonBattles} sides={sides} onBack={() => setPhonePick(null)} />
         </div>
       )
@@ -202,29 +202,29 @@ function MyStudents({ toggle }: { toggle: ReactNode }) {
     }
     return (
       <div className="page">
-        <h1 className="visually-hidden">학생 리포트</h1>
+        <h1 className="visually-hidden">学生报告</h1>
         <div className="pscreen">
           {/* 칩 줄(누르면 필터·정렬 시트) + 오른쪽 끝 보기 전환 (목록 A / 마주 막대 C) */}
           <div className="pfilter-row">
-            <div className="chips-row" role="group" aria-label="조건 (누르면 필터·정렬)">
+            <div className="chips-row" role="group" aria-label="条件（点击筛选并排序）">
               <button type="button" className={`chip-btn ${changed ? 'active' : ''}`} onClick={() => setFilterOpen(true)}>
                 <SlidersHorizontal size={14} aria-hidden />
-                필터
+                筛选
               </button>
               <button type="button" className="chip-btn" onClick={() => setFilterOpen(true)}>
-                구분 <strong>{SQUAD_LABEL[squad]}</strong>
+                类型 <strong>{SQUAD_LABEL[squad]}</strong>
                 <ChevronDown size={14} aria-hidden />
               </button>
               <button type="button" className="chip-btn" onClick={() => setFilterOpen(true)}>
-                편 <strong>{SIDE_LABEL[sides]}</strong>
+                阵营 <strong>{SIDE_LABEL[sides]}</strong>
                 <ChevronDown size={14} aria-hidden />
               </button>
               <button type="button" className="chip-btn" onClick={() => setFilterOpen(true)}>
-                정렬 <strong>{SORT_SHORT[sortKey]}</strong>
+                排序 <strong>{SORT_SHORT[sortKey]}</strong>
                 <ChevronDown size={14} aria-hidden />
               </button>
               {query.trim() ? (
-                <button type="button" className="chip-btn active" aria-label={`학생 찾기 "${query.trim()}" 지우기`} onClick={() => setQuery('')}>
+                <button type="button" className="chip-btn active" aria-label={`清除学生筛选「${query.trim()}」`} onClick={() => setQuery('')}>
                   <Search size={14} aria-hidden />
                   {query.trim()}
                   <X size={14} aria-hidden />
@@ -232,40 +232,40 @@ function MyStudents({ toggle }: { toggle: ReactNode }) {
               ) : (
                 <button type="button" className="chip-btn" onClick={() => setFilterOpen(true)}>
                   <Search size={14} aria-hidden />
-                  학생 찾기
+                  查找学生
                 </button>
               )}
             </div>
             <Segmented
-              label="보기"
+              label="视图"
               value={phoneView}
               options={[
-                { value: 'list', label: '목록', icon: <LayoutList size={16} aria-hidden />, iconOnly: true },
-                { value: 'bars', label: '공격·방어 마주 막대', icon: <Columns2 size={16} aria-hidden />, iconOnly: true },
+                { value: 'list', label: '列表', icon: <LayoutList size={16} aria-hidden />, iconOnly: true },
+                { value: 'bars', label: '攻防对照条', icon: <Columns2 size={16} aria-hidden />, iconOnly: true },
               ]}
               onChange={setPhoneView}
             />
           </div>
           {!rows.length ? (
-            <p className="caption">조건에 맞는 학생이 없어요.</p>
+            <p className="caption">没有符合条件的学生。</p>
           ) : phoneView === 'list' ? (
             <div className="card plist" id="stu-phone">
               <div className="plist-head">
                 <span className="plist-t">
-                  학생<span className="num">{rows.length}</span>
+                  学生<span className="num">{rows.length}</span>
                 </span>
                 <Segmented
-                  label="크게 볼 승률"
+                  label="主要查看的胜率"
                   value={metric}
                   options={[
-                    { value: 'attack', label: '공격', icon: <Swords size={14} aria-hidden /> },
-                    { value: 'defense', label: '방어', icon: <Shield size={14} aria-hidden /> },
-                    { value: 'total', label: '전체' },
+                    { value: 'attack', label: '进攻', icon: <Swords size={14} aria-hidden /> },
+                    { value: 'defense', label: '防守', icon: <Shield size={14} aria-hidden /> },
+                    { value: 'total', label: '全部' },
                   ]}
                   onChange={setMetric}
                 />
               </div>
-              <ul className="prows" aria-label={`학생 ${rows.length}명, ${MY_SORTS.find((x) => x.value === sortKey)?.label}`}>
+              <ul className="prows" aria-label={`学生 ${rows.length} 人，${MY_SORTS.find((x) => x.value === sortKey)?.label}`}>
                 {paged.rows.map((s) => (
                   <li key={s.key}>
                     <PhoneStudentRow s={s} metric={metric} minGames={settings.minGames} onOpen={() => setPhonePick(s.key)} />
@@ -280,16 +280,16 @@ function MyStudents({ toggle }: { toggle: ReactNode }) {
                   <ArrowLeft size={14} />
                   <span className="badge badge-attack">
                     <Swords size={12} />
-                    공격 승률
+                    进攻胜率
                   </span>
                 </span>
                 <span className="pdiv-ch">
-                  학생<span className="num">{rows.length}</span>
+                  学生<span className="num">{rows.length}</span>
                 </span>
                 <span className="pdiv-rh">
                   <span className="badge badge-defense">
                     <Shield size={12} />
-                    방어 승률
+                    防守胜率
                   </span>
                   <ArrowRight size={14} />
                 </span>
@@ -298,12 +298,12 @@ function MyStudents({ toggle }: { toggle: ReactNode }) {
                 <span className="pdiv-side l">
                   <span className="pdiv-lab">50%</span>
                 </span>
-                <span className="pdiv-axis-mid">등장</span>
+                <span className="pdiv-axis-mid">登场</span>
                 <span className="pdiv-side r">
                   <span className="pdiv-lab">50%</span>
                 </span>
               </div>
-              <ul className="pdiv-rows" aria-label="학생 (공격·방어 승률)">
+              <ul className="pdiv-rows" aria-label="学生（进攻·防守胜率）">
                 {paged.rows.map((s) => (
                   <li key={s.key}>
                     <PhoneStudentBars
@@ -320,26 +320,26 @@ function MyStudents({ toggle }: { toggle: ReactNode }) {
               </ul>
             </div>
           )}
-          <Pager {...paged} label="학생" targetId="stu-phone" />
+          <Pager {...paged} label="学生" targetId="stu-phone" />
         </div>
 
         <Dialog
           open={filterOpen}
-          title="필터·정렬"
+          title="筛选与排序"
           onClose={() => setFilterOpen(false)}
           headerAction={
             <button type="button" className="btn btn-ghost btn-sm psheet-reset" onClick={reset} disabled={!changed && sortKey === 'games'}>
-              초기화
+              重置
             </button>
           }
           footer={
             <>
-              <button type="button" className="btn btn-secondary" disabled={!rows.length} aria-label="CSV로 내보내기" onClick={exportCsv}>
+              <button type="button" className="btn btn-secondary" disabled={!rows.length} aria-label="导出为 CSV" onClick={exportCsv}>
                 <FileSpreadsheet size={16} aria-hidden />
                 CSV
               </button>
               <button type="button" className="btn btn-primary pfilter-go" onClick={() => setFilterOpen(false)}>
-                학생 <span className="num">{rows.length}</span>명 보기
+                查看 <span className="num">{rows.length}</span> 名学生
               </button>
             </>
           }
@@ -347,21 +347,21 @@ function MyStudents({ toggle }: { toggle: ReactNode }) {
           <div className="pfilter-form">
             <div className="input-with-icon">
               <Search size={16} aria-hidden />
-              <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="학생 찾기 · 이름 또는 별칭" aria-label="학생 찾기" />
+              <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="查找学生 · 名字或别名" aria-label="查找学生" />
             </div>
             <div className="pfilter-field">
-              <span className="pfilter-label">구분</span>
+              <span className="pfilter-label">类型</span>
               <Segmented
-                label="구분"
+                label="类型"
                 value={squad}
                 options={(Object.keys(SQUAD_LABEL) as SquadFilter[]).map((s) => ({ value: s, label: SQUAD_LABEL[s] }))}
                 onChange={setSquad}
               />
             </div>
             <div className="pfilter-field">
-              <span className="pfilter-label">편</span>
+              <span className="pfilter-label">阵营</span>
               <Segmented
-                label="편"
+                label="阵营"
                 value={sides}
                 options={(Object.keys(SIDE_LABEL) as SideFilter[]).map((s) => ({ value: s, label: SIDE_LABEL[s] }))}
                 onChange={setSides}
@@ -370,9 +370,9 @@ function MyStudents({ toggle }: { toggle: ReactNode }) {
             </div>
             <div className="pfilter-field">
               <span className="pfilter-label">
-                정렬 <span className="caption">큰 값부터</span>
+                排序 <span className="caption">从高到低</span>
               </span>
-              <div className="pchoices grid" role="radiogroup" aria-label="정렬">
+              <div className="pchoices grid" role="radiogroup" aria-label="排序">
                 {MY_SORTS.map((s) => (
                   <button
                     key={s.value}
@@ -402,38 +402,38 @@ function MyStudents({ toggle }: { toggle: ReactNode }) {
 
   return (
     <div className="page fill">
-      <h1 className="visually-hidden">학생 리포트</h1>
+      <h1 className="visually-hidden">学生报告</h1>
       <div className="toolbar">
         {toggle}
         <Segmented
-          label="배치"
+          label="布局"
           value={layout}
           options={[
-            { value: 'table', label: '표', icon: <Table2 size={14} aria-hidden /> },
-            { value: 'cards', label: '카드', icon: <LayoutGrid size={14} aria-hidden /> },
-            { value: 'workspace', label: '학생별', icon: <PanelLeft size={14} aria-hidden /> },
+            { value: 'table', label: '表格', icon: <Table2 size={14} aria-hidden /> },
+            { value: 'cards', label: '卡片', icon: <LayoutGrid size={14} aria-hidden /> },
+            { value: 'workspace', label: '按学生', icon: <PanelLeft size={14} aria-hidden /> },
           ]}
           onChange={setLayout}
         />
         <div className="field toolbar-search">
           <label htmlFor="stu-search" className="visually-hidden">
-            학생 찾기
+            查找学生
           </label>
           <div className="input-with-icon">
             <Search size={16} aria-hidden />
-            <input id="stu-search" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="학생 찾기 · 이름 또는 별칭" />
+            <input id="stu-search" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="查找学生 · 名字或别名" />
           </div>
         </div>
         <div className="field">
-          <label htmlFor="stu-squad">구분</label>
+          <label htmlFor="stu-squad">类型</label>
           <select id="stu-squad" className="select" value={squad} onChange={(e) => setSquad(e.target.value as SquadFilter)}>
-            <option value="all">전체</option>
+            <option value="all">全部</option>
             <option value="striker">STRIKER</option>
             <option value="special">SPECIAL</option>
           </select>
         </div>
         <div className="field">
-          <label htmlFor="stu-sides">편</label>
+          <label htmlFor="stu-sides">阵营</label>
           <select id="stu-sides" className="select" value={sides} onChange={(e) => setSides(e.target.value as SideFilter)}>
             {(Object.keys(SIDE_LABEL) as SideFilter[]).map((s) => (
               <option key={s} value={s}>
@@ -441,11 +441,11 @@ function MyStudents({ toggle }: { toggle: ReactNode }) {
               </option>
             ))}
           </select>
-          <InfoTip label="편">한 전투에는 내 편과 상대 편이 있어요. 양쪽(둘 다)·내 편·상대 편 중 어느 편에 나온 학생을 셀지 골라요.</InfoTip>
+          <InfoTip label="阵营">每场战斗都有我方和对手两方。可选择统计哪一方出场的学生：双方、我方或对手。</InfoTip>
         </div>
         {layout !== 'table' && (
           <div className="field">
-            <label htmlFor="stu-sort">정렬</label>
+            <label htmlFor="stu-sort">排序</label>
             <select
               id="stu-sort"
               className="select"
@@ -464,17 +464,17 @@ function MyStudents({ toggle }: { toggle: ReactNode }) {
           </div>
         )}
         <div className="toolbar-actions">
-          {layout === 'cards' && <span className="status-note">학생 {rows.length}</span>}
+          {layout === 'cards' && <span className="status-note">学生 {rows.length}</span>}
           <button
             type="button"
             className="btn btn-secondary btn-sm"
             disabled={!rows.length}
-            aria-label="CSV로 내보내기"
+            aria-label="导出为 CSV"
             onClick={exportCsv}
           >
             <FileSpreadsheet size={14} aria-hidden />
             <span>
-              CSV<span className="label-long">로 내보내기</span>
+              导出 <span className="label-long">CSV</span>
             </span>
           </button>
         </div>
@@ -482,12 +482,12 @@ function MyStudents({ toggle }: { toggle: ReactNode }) {
 
       {layout === 'workspace' ? (
         <div className="md-layout slim">
-          <section className="card md-list" aria-label="학생 목록">
+          <section className="card md-list" aria-label="学生列表">
             <div className="md-list-head">
               <span className="strong">
-                학생 <span className="num th-count">{rows.length}</span>
+                学生 <span className="num th-count">{rows.length}</span>
               </span>
-              <span className="caption">등장</span>
+              <span className="caption">登场</span>
             </div>
             <ul className="md-items">
               {rows.map((s) => (
@@ -499,7 +499,7 @@ function MyStudents({ toggle }: { toggle: ReactNode }) {
                 </li>
               ))}
             </ul>
-            {!rows.length && <p className="caption md-empty">조건에 맞는 학생이 없어요.</p>}
+            {!rows.length && <p className="caption md-empty">没有符合条件的学生。</p>}
           </section>
           {detail && <StudentWorkspace stats={detail} battles={seasonBattles} sides={sides} />}
         </div>
@@ -507,7 +507,7 @@ function MyStudents({ toggle }: { toggle: ReactNode }) {
         <div className={`split wide-detail ${detail ? 'with-detail' : ''}`}>
           {layout === 'cards' ? (
             <div className="paged-list">
-              <ul className="student-gallery album" aria-label="학생" id="stu-cards">
+              <ul className="student-gallery album" aria-label="学生" id="stu-cards">
                 {paged.rows.map((s) => {
                   const st = studentsByKey.get(s.key)
                   return (
@@ -524,9 +524,9 @@ function MyStudents({ toggle }: { toggle: ReactNode }) {
                     </li>
                   )
                 })}
-                {!rows.length && <li className="table-empty muted">조건에 맞는 학생이 없어요.</li>}
+                {!rows.length && <li className="table-empty muted">没有符合条件的学生。</li>}
               </ul>
-              <Pager {...paged} label="학생" targetId="stu-cards" />
+              <Pager {...paged} label="学生" targetId="stu-cards" />
             </div>
           ) : (
             <div className="paged-list">
@@ -535,15 +535,15 @@ function MyStudents({ toggle }: { toggle: ReactNode }) {
                   <thead>
                     <tr>
                       <th>
-                        학생 <span className="num th-count">{rows.length}</span>
+                        学生 <span className="num th-count">{rows.length}</span>
                       </th>
-                      <SortHeader label="등장" sortKey="games" current={sortKey} dir={dir} onSort={onSort} right />
-                      <SortHeader label="공격 승률" sortKey="attackRate" current={sortKey} dir={dir} onSort={onSort} hint={SIDE_RATE_HINT[sides]} />
-                      <SortHeader label="방어 승률" sortKey="defenseRate" current={sortKey} dir={dir} onSort={onSort} hint={SIDE_RATE_HINT[sides]} />
-                      <SortHeader label="전체 승률" sortKey="totalRate" current={sortKey} dir={dir} onSort={onSort} hint={SIDE_RATE_HINT[sides]} />
-                      <SortHeader label="평균 딜량" sortKey="avgDamage" current={sortKey} dir={dir} onSort={onSort} right />
-                      <SortHeader label="인연" sortKey="bond" current={sortKey} dir={dir} onSort={onSort} right className="bond-col" />
-                      <th className="right">주 위치</th>
+                      <SortHeader label="登场" sortKey="games" current={sortKey} dir={dir} onSort={onSort} right />
+                      <SortHeader label="进攻胜率" sortKey="attackRate" current={sortKey} dir={dir} onSort={onSort} hint={SIDE_RATE_HINT[sides]} />
+                      <SortHeader label="防守胜率" sortKey="defenseRate" current={sortKey} dir={dir} onSort={onSort} hint={SIDE_RATE_HINT[sides]} />
+                      <SortHeader label="总胜率" sortKey="totalRate" current={sortKey} dir={dir} onSort={onSort} hint={SIDE_RATE_HINT[sides]} />
+                      <SortHeader label="平均伤害" sortKey="avgDamage" current={sortKey} dir={dir} onSort={onSort} right />
+                      <SortHeader label="羁绊" sortKey="bond" current={sortKey} dir={dir} onSort={onSort} right className="bond-col" />
+                      <th className="right">常驻位置</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -583,9 +583,9 @@ function MyStudents({ toggle }: { toggle: ReactNode }) {
                     ))}
                   </tbody>
                 </table>
-                {!rows.length && <p className="table-empty muted">조건에 맞는 학생이 없어요.</p>}
+                {!rows.length && <p className="table-empty muted">没有符合条件的学生。</p>}
               </div>
-              <Pager {...paged} label="학생" targetId="stu-table" />
+              <Pager {...paged} label="学生" targetId="stu-table" />
             </div>
           )}
 
@@ -608,14 +608,14 @@ function MineAgainst({ stats, d }: { stats: StudentStats; d: Detail }) {
   return (
     <>
       <h3>
-        이 학생이 든 편 <InfoTip label="이 학생이 든 편">이 학생이 든 편이 이긴 비율이에요 (위 &apos;편&apos;에서 고른 편).</InfoTip>
+        该学生所在阵营 <InfoTip label="该学生所在阵营">该学生所在阵营获胜的比例（按上方“阵营”筛选）。</InfoTip>
       </h3>
       <dl className="kv">
-        <dt>공격</dt>
+        <dt>进攻</dt>
         <dd className="num">{rateText(stats.attack)}</dd>
-        <dt>방어</dt>
+        <dt>防守</dt>
         <dd className="num">{rateText(stats.defense)}</dd>
-        <dt>평균 딜량</dt>
+        <dt>平均伤害</dt>
         <dd className="num">{damageText(stats)}</dd>
       </dl>
       <MyRate d={d} />
@@ -628,12 +628,12 @@ function MyRate({ d, className = 'kv' }: { d: Detail; className?: string }) {
   return (
     <>
       <h3>
-        내 승률 <InfoTip label="내 승률">내가 이긴 비율이에요. 상대로 만났을 때는 그 편의 승률과 반대예요.</InfoTip>
+        我方胜率 <InfoTip label="我方胜率">我方获胜的比例。遇到该学生作为对手时，胜率与所属阵营相反。</InfoTip>
       </h3>
       <dl className={className}>
-        <dt>내 편으로 썼을 때</dt>
+        <dt>在该学生为我方时</dt>
         <dd className="num">{d.mine.games ? rateText(d.mine) : '–'}</dd>
-        <dt>상대로 만났을 때</dt>
+        <dt>与该学生为对手时</dt>
         <dd className="num">{d.against.games ? rateText(d.against) : '–'}</dd>
       </dl>
     </>
@@ -652,8 +652,8 @@ function SlotBars({ d }: { d: Detail }) {
               <span style={{ width: `${(s.games / slotTotal) * 100}%` }} />
             </span>
             <span className="num slot-value">
-              {s.games}회 ({Math.round((s.games / slotTotal) * 100)}%)
-              <span className="slot-rate"> · 승률 {pct(winRate(s))}</span>
+              {s.games} 次（{Math.round((s.games / slotTotal) * 100)}%）
+              <span className="slot-rate"> · 胜率 {pct(winRate(s))}</span>
             </span>
           </li>
         ) : null,
@@ -671,7 +671,7 @@ function PartnerList({ d, size = 24 }: { d: Detail; size?: number }) {
           <span className="partner-meta">
             <span className="caption">{slotLabel(mainSlot(p.slotCounts))}</span>
             <span className="num">
-              {p.games}판 · {pct(winRate(p))}
+              {p.games} 场 · {pct(winRate(p))}
             </span>
           </span>
         </li>
@@ -689,7 +689,7 @@ function TeamList({ d, size = 22, limit = 5 }: { d: Detail; size?: number; limit
           <li key={t.key}>
             <TeamStrip strikers={strikers} specials={specials} size={size} />
             <span className="evidence">
-              {t.games}판 · {pct(winRate(t))}
+              {t.games} 场 · {pct(winRate(t))}
             </span>
           </li>
         )
@@ -707,9 +707,9 @@ export function ProfileButton({ studentKey }: { studentKey: string }) {
     <>
       <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpen(true)}>
         <IdCard size={14} aria-hidden />
-        프로필·스킬
+        档案·技能
       </button>
-      <Dialog open={open} title="학생 프로필" wide onClose={() => setOpen(false)}>
+      <Dialog open={open} title="学生档案" wide onClose={() => setOpen(false)}>
         <StudentProfile student={student} />
       </Dialog>
     </>
@@ -723,7 +723,7 @@ function DetailPanel({ stats, battles, sides }: { stats: StudentStats; battles: 
   const student = studentsByKey.get(stats.key)
   const tallies = useBondTallies()
   return (
-    <aside className="card detail" aria-label="학생 상세">
+    <aside className="card detail" aria-label="学生详情">
       {/* 맨 위 프로필 (시안 mockups/프로필·인연 (10-29)/A): 얼굴·학교·생일·취미·성우·일러스트·소개·인연 랭크 */}
       {student ? <StudentProfileCard student={student} tally={tallies.get(stats.key)} /> : <StudentChip studentKey={stats.key} size={48} />}
       <div className="detail-head-actions">
@@ -735,15 +735,15 @@ function DetailPanel({ stats, battles, sides }: { stats: StudentStats; battles: 
       <div className="detail-columns">
         <div className="detail-group">
           <MineAgainst stats={stats} d={d} />
-          <h3>배치 순서</h3>
+          <h3>站位分布</h3>
           <SlotBars d={d} />
         </div>
 
         <div className="detail-group">
-          <h3>함께 나온 학생</h3>
-          <p className="caption">같은 편으로 나온 횟수와 그때의 승률, 그 학생이 주로 선 자리예요.</p>
+          <h3>同队学生</h3>
+          <p className="caption">同一阵营出场的次数、当时的胜率，以及该学生通常所在的位置。</p>
           <PartnerList d={d} />
-          <h3>들어간 편성</h3>
+          <h3>所属编成</h3>
           <TeamList d={d} />
         </div>
       </div>
@@ -758,7 +758,7 @@ function StudentWorkspace({ stats, battles, sides }: { stats: StudentStats; batt
   const d = useMemo(() => studentDetail(battles, stats.key, 8, sides), [battles, stats.key, sides])
   const student = studentsByKey.get(stats.key)
   return (
-    <section id="student-workspace" className="md-detail" aria-label={`${student?.name ?? '학생'} 분석`}>
+    <section id="student-workspace" className="md-detail" aria-label={`${student?.name ?? '学生'}分析`}>
       <div className="card md-head">
         <StudentChip studentKey={stats.key} size={96} showName={false} />
         <div className="workspace-name">
@@ -771,23 +771,23 @@ function StudentWorkspace({ stats, battles, sides }: { stats: StudentStats; batt
         </div>
         <dl className="kpis">
           <div>
-            <dt>등장</dt>
+            <dt>登场</dt>
             <dd className="num">{stats.total.games}</dd>
           </div>
           <div>
-            <dt>공격 승률 ({stats.attack.wins}/{stats.attack.games})</dt>
+            <dt>进攻胜率（{stats.attack.wins}/{stats.attack.games}）</dt>
             <dd className="num">{pct(winRate(stats.attack))}</dd>
           </div>
           <div>
-            <dt>방어 승률 ({stats.defense.wins}/{stats.defense.games})</dt>
+            <dt>防守胜率（{stats.defense.wins}/{stats.defense.games}）</dt>
             <dd className="num">{pct(winRate(stats.defense))}</dd>
           </div>
           <div>
-            <dt>평균 딜량</dt>
+            <dt>平均伤害</dt>
             <dd className="num">{damageText(stats)}</dd>
           </div>
           <div>
-            <dt>인연 랭크</dt>
+            <dt>羁绊等级</dt>
             <dd>
               <BondRankBadge tally={tallies.get(stats.key)} size={18} />
             </dd>
@@ -796,18 +796,18 @@ function StudentWorkspace({ stats, battles, sides }: { stats: StudentStats; batt
       </div>
       <div className="workspace-cards">
         <section className="card" aria-labelledby="ws-slots">
-          <h3 id="ws-slots">배치 순서</h3>
+          <h3 id="ws-slots">站位分布</h3>
           <SlotBars d={d} />
           <MyRate d={d} className="kv workspace-kv" />
         </section>
         <section className="card" aria-labelledby="ws-partners">
           <h3 id="ws-partners">
-            함께 나온 학생 <InfoTip label="함께 나온 학생">같은 편으로 나온 횟수와 그때의 승률, 그 학생이 주로 선 자리예요.</InfoTip>
+            同队学生 <InfoTip label="同队学生">同一阵营出场的次数、当时的胜率，以及该学生通常所在的位置。</InfoTip>
           </h3>
           <PartnerList d={d} size={32} />
         </section>
         <section className="card" aria-labelledby="ws-teams">
-          <h3 id="ws-teams">들어간 편성</h3>
+          <h3 id="ws-teams">所属编成</h3>
           <TeamList d={d} size={32} limit={8} />
         </section>
       </div>
@@ -822,8 +822,8 @@ function StudentWorkspace({ stats, battles, sides }: { stats: StudentStats; batt
 
 type PhoneMetric = 'attack' | 'defense' | 'total'
 const PHONE_STUDENT_VIEWS = ['list', 'bars'] as const
-const SORT_SHORT: Record<SortKey, string> = { games: '등장', totalRate: '전체 승률', attackRate: '공격 승률', defenseRate: '방어 승률', avgDamage: '평균 딜량', bond: '인연' }
-const SQUAD_LABEL: Record<SquadFilter, string> = { all: '전체', striker: 'STRIKER', special: 'SPECIAL' }
+const SORT_SHORT: Record<SortKey, string> = { games: '登场', totalRate: '总胜率', attackRate: '进攻胜率', defenseRate: '防守胜率', avgDamage: '平均伤害', bond: '羁绊' }
+const SQUAD_LABEL: Record<SquadFilter, string> = { all: '全部', striker: 'STRIKER', special: 'SPECIAL' }
 
 /** 주 위치 글자 (STRIKER 빨강·SPECIAL 파랑, 글자로도 구분) */
 function SlotText({ slot }: { slot: number }) {
@@ -842,22 +842,22 @@ function PhoneStudentRow({ s, metric, minGames, onOpen }: { s: StudentStats; met
       <span className="pstu-text">
         <strong>{studentsByKey.get(s.key)?.name ?? `#${s.key}`}</strong>
         <span className="caption">
-          등장 <span className="num">{s.total.games}</span> · <SlotText slot={mainSlot(s.slotCounts)} />
+          登场 <span className="num">{s.total.games}</span> · <SlotText slot={mainSlot(s.slotCounts)} />
         </span>
       </span>
       <span className="pstu-rate">
         <span className="visually-hidden">{SIDE_RATE_LABEL[metric]} </span>
         <span className="num pstu-big">{wl.games ? pct(winRate(wl)) : '–'}</span>
         <span className="caption num">
-          {wl.games ? `${wl.wins}/${wl.games}` : '0판'}
-          {few && <span className="badge badge-warning">적음</span>}
+          {wl.games ? `${wl.wins}/${wl.games}` : '0 场'}
+          {few && <span className="badge badge-warning">偏少</span>}
         </span>
       </span>
       <ChevronRight size={18} aria-hidden className="pstu-chev" />
     </button>
   )
 }
-const SIDE_RATE_LABEL: Record<PhoneMetric, string> = { attack: '공격 승률', defense: '방어 승률', total: '전체 승률' }
+const SIDE_RATE_LABEL: Record<PhoneMetric, string> = { attack: '进攻胜率', defense: '防守胜率', total: '总胜率' }
 
 /** 마주 막대 한쪽: 가운데에서 바깥으로 0~100%, 점선이 50%, 숫자는 막대 끝에 붙는다. 판이 적으면 회색 막대 + "적음", 없으면 "– 0판" */
 function BarSide({ wl, role, minGames }: { wl: WinLoss; role: 'attack' | 'defense'; minGames: number }) {
@@ -868,11 +868,11 @@ function BarSide({ wl, role, minGames }: { wl: WinLoss; role: 'attack' | 'defens
       <span className="pdiv-g" aria-hidden />
       {wl.games > 0 && <span className="pdiv-b" aria-hidden />}
       <span className="pdiv-num">
-        <span className="visually-hidden">{role === 'attack' ? '공격' : '방어'} </span>
+        <span className="visually-hidden">{role === 'attack' ? '进攻' : '防守'} </span>
         <b className="num">{wl.games ? pct(rate) : '–'}</b>
         <span className="num">
-          {wl.games ? `${wl.wins}/${wl.games}` : '0판'}
-          {few && <span className="pdiv-few"> 적음</span>}
+          {wl.games ? `${wl.wins}/${wl.games}` : '0 场'}
+          {few && <span className="pdiv-few"> 偏少</span>}
         </span>
       </span>
     </span>
@@ -912,7 +912,7 @@ function PhoneStudentBars({
               <span className="pdiv-games num">{s.total.games}</span>
             </span>
             <span className="pdiv-name">{name}</span>
-            <span className="visually-hidden">, 등장 {s.total.games}</span>
+            <span className="visually-hidden">，登场 {s.total.games}</span>
           </button>
         </span>
         <BarSide wl={s.defense} role="defense" minGames={minGames} />
@@ -932,11 +932,11 @@ function PduoRow({ k, wl, minGames }: { k: string; wl: WinLoss; minGames: number
           <b className="num">{pct(winRate(wl))}</b>
           <span className="num">
             {wl.wins}/{wl.games}
-            {wl.games < minGames && <span className="pdiv-few"> 적음</span>}
+            {wl.games < minGames && <span className="pdiv-few"> 偏少</span>}
           </span>
         </>
       ) : (
-        <span className="num muted">– 0판</span>
+        <span className="num muted">– 0 场</span>
       )}
     </p>
   )
@@ -953,25 +953,25 @@ function PhoneStudentQuick({ id, s, battles, sides, onDetail }: { id: string; s:
     <div className="pdiv-detail" id={id}>
       {student && <ProfileSummary student={student} />}
       <p className="caption">
-        등장 <span className="num">{s.total.games}</span> · <SlotText slot={mainSlot(s.slotCounts)} /> · 평균 딜량 <span className="num">{damageText(s)}</span>
+        登场 <span className="num">{s.total.games}</span> · <SlotText slot={mainSlot(s.slotCounts)} /> · 平均伤害 <span className="num">{damageText(s)}</span>
       </p>
       <div className="pduo">
-        <section className="pduo-card" aria-label="이 학생이 든 편">
-          <h3>이 학생이 든 편</h3>
-          <p className="caption">그 편이 이긴 비율</p>
-          <PduoRow k="공격" wl={s.attack} minGames={settings.minGames} />
-          <PduoRow k="방어" wl={s.defense} minGames={settings.minGames} />
+        <section className="pduo-card" aria-label="该学生所在阵营">
+          <h3>该学生所在阵营</h3>
+          <p className="caption">该阵营获胜的比例</p>
+          <PduoRow k="进攻" wl={s.attack} minGames={settings.minGames} />
+          <PduoRow k="防守" wl={s.defense} minGames={settings.minGames} />
         </section>
-        <section className="pduo-card" aria-label="내 승률">
-          <h3>내 승률</h3>
-          <p className="caption">내가 이긴 비율</p>
-          <PduoRow k="내 편" wl={d.mine} minGames={settings.minGames} />
-          <PduoRow k="상대" wl={d.against} minGames={settings.minGames} />
+        <section className="pduo-card" aria-label="我方胜率">
+          <h3>我方胜率</h3>
+          <p className="caption">我方获胜的比例</p>
+          <PduoRow k="我方" wl={d.mine} minGames={settings.minGames} />
+          <PduoRow k="对手" wl={d.against} minGames={settings.minGames} />
         </section>
       </div>
       {onlyAgainst && (
         <p className="caption">
-          <span className="num">{d.against.games}</span>판 모두 상대 편에서 만났어요. 그 편이 진 판이 곧 내가 이긴 판이라 두 무리 숫자가 반대예요.
+          <span className="num">{d.against.games}</span> 场全部是作为对手遇到，因此该阵营失败的场次就是我方获胜的场次，两组数字正好相反。
         </p>
       )}
       <div className="pdiv-acts">
@@ -979,7 +979,7 @@ function PhoneStudentQuick({ id, s, battles, sides, onDetail }: { id: string; s:
         <ProfileButton studentKey={s.key} />
       </div>
       <button type="button" className="btn btn-ghost pdiv-more" onClick={onDetail}>
-        배치 순서 · 함께 나온 학생 · 들어간 편성
+        站位分布 · 同队学生 · 所属编成
         <ChevronRight size={16} aria-hidden />
       </button>
     </div>
@@ -995,7 +995,7 @@ function PhoneStudentScreen({ stats, battles, sides, onBack }: { stats: StudentS
   const tallies = useBondTallies()
   return (
     <div className="pscreen psub">
-      <SubHead title="학생 리포트" sub={`${activeSeason?.name ?? '이 시즌'} · 편 ${SIDE_LABEL[sides]}`} onBack={onBack} />
+      <SubHead title="学生报告" sub={`${activeSeason?.name ?? '本赛季'} · 阵营 ${SIDE_LABEL[sides]}`} onBack={onBack} />
       <section className="card pstu-hero" aria-label={name}>
         <div className="pstu-hero-head">
           <StudentChip studentKey={stats.key} size={64} showName={false} />
@@ -1006,17 +1006,17 @@ function PhoneStudentScreen({ stats, battles, sides, onBack }: { stats: StudentS
         </div>
         <dl className="pkpis plain">
           <div>
-            <dt>등장</dt>
+            <dt>登场</dt>
             <dd className="num">{stats.total.games}</dd>
           </div>
           <div>
-            <dt>주 위치</dt>
+            <dt>常驻位置</dt>
             <dd>
               <SlotText slot={mainSlot(stats.slotCounts)} />
             </dd>
           </div>
           <div>
-            <dt>평균 딜량</dt>
+            <dt>平均伤害</dt>
             <dd className="num">{damageText(stats)}</dd>
           </div>
         </dl>
@@ -1026,29 +1026,29 @@ function PhoneStudentScreen({ stats, battles, sides, onBack }: { stats: StudentS
         </div>
       </section>
       {student && (
-        <section className="card pstu-sec" aria-label="프로필과 인연 랭크">
+        <section className="card pstu-sec" aria-label="档案与羁绊等级">
           <StudentProfileCard student={student} tally={tallies.get(stats.key)} />
         </section>
       )}
       <section className="card pstu-sec" aria-labelledby="pstu-side">
         <div className="pstu-sec-head">
           <h3 id="pstu-side">
-            이 학생이 든 편 <InfoTip label="이 학생이 든 편">이 학생이 든 편이 이긴 비율이에요 (필터의 &apos;편&apos;에서 고른 편).</InfoTip>
+            该学生所在阵营 <InfoTip label="该学生所在阵营">该学生所在阵营获胜的比例（按筛选中的“阵营”）。</InfoTip>
           </h3>
-          <span className="badge badge-neutral">그 편이 이긴 비율</span>
+          <span className="badge badge-neutral">该阵营获胜比例</span>
         </div>
         <div className="pstu-two">
           <div>
             <span className="badge badge-attack">
               <Swords size={12} aria-hidden />
-              공격
+              进攻
             </span>
             <WinRateCell wins={stats.attack.wins} games={stats.attack.games} minGames={settings.minGames} />
           </div>
           <div>
             <span className="badge badge-defense">
               <Shield size={12} aria-hidden />
-              방어
+              防守
             </span>
             <WinRateCell wins={stats.defense.wins} games={stats.defense.games} minGames={settings.minGames} />
           </div>
@@ -1057,47 +1057,47 @@ function PhoneStudentScreen({ stats, battles, sides, onBack }: { stats: StudentS
       <section className="card pstu-sec" aria-labelledby="pstu-my">
         <div className="pstu-sec-head">
           <h3 id="pstu-my">
-            내 승률 <InfoTip label="내 승률">내가 이긴 비율이에요. 상대로 만났을 때는 그 편의 승률과 반대예요.</InfoTip>
+            我方胜率 <InfoTip label="我方胜率">我方获胜的比例。遇到该学生作为对手时，胜率与所属阵营相反。</InfoTip>
           </h3>
-          <span className="badge badge-primary">내가 이긴 비율</span>
+          <span className="badge badge-primary">我方获胜比例</span>
         </div>
         <dl className="pstu-my">
           <div>
-            <dt>내 편으로 썼을 때</dt>
+            <dt>在该学生为我方时</dt>
             <dd>
               <b className="num">{d.mine.games ? pct(winRate(d.mine)) : '–'}</b>
               <span className="caption num">
-                {d.mine.games ? `${d.mine.wins}/${d.mine.games}` : '0판'}
-                {d.mine.games > 0 && d.mine.games < settings.minGames && ' · 적음'}
+                {d.mine.games ? `${d.mine.wins}/${d.mine.games}` : '0 场'}
+                {d.mine.games > 0 && d.mine.games < settings.minGames && ' · 偏少'}
               </span>
             </dd>
           </div>
           <div>
-            <dt>상대로 만났을 때</dt>
+            <dt>与该学生为对手时</dt>
             <dd>
               <b className="num">{d.against.games ? pct(winRate(d.against)) : '–'}</b>
               <span className="caption num">
-                {d.against.games ? `${d.against.wins}/${d.against.games}` : '0판'}
-                {d.against.games > 0 && d.against.games < settings.minGames && ' · 적음'}
+                {d.against.games ? `${d.against.wins}/${d.against.games}` : '0 场'}
+                {d.against.games > 0 && d.against.games < settings.minGames && ' · 偏少'}
               </span>
             </dd>
           </div>
         </dl>
-        <p className="caption">상대로 만났을 때는 위 &quot;이 학생이 든 편&quot;의 승률과 반대예요.</p>
+        <p className="caption">作为对手遇到时，胜率与上方“该学生所在阵营”的胜率相反。</p>
       </section>
       <section className="card pstu-sec" aria-labelledby="pstu-slots">
         <h3 id="pstu-slots">
-          배치 순서 <span className="caption">이 학생이 선 자리</span>
+          站位分布 <span className="caption">该学生的站位</span>
         </h3>
         <SlotBars d={d} />
       </section>
       <section className="card pstu-sec" aria-labelledby="pstu-partners">
-        <h3 id="pstu-partners">함께 나온 학생</h3>
-        <p className="caption">같은 편으로 나온 횟수와 그때의 승률, 그 학생이 주로 선 자리예요.</p>
+        <h3 id="pstu-partners">同队学生</h3>
+        <p className="caption">同一阵营出场的次数、当时的胜率，以及该学生通常所在的位置。</p>
         <PartnerList d={d} size={32} />
       </section>
       <section className="card pstu-sec" aria-labelledby="pstu-teams">
-        <h3 id="pstu-teams">들어간 편성</h3>
+        <h3 id="pstu-teams">所属编成</h3>
         <TeamList d={d} size={28} limit={8} />
       </section>
     </div>
@@ -1106,12 +1106,12 @@ function PhoneStudentScreen({ stats, battles, sides, onBack }: { stats: StudentS
 
 type SharedSortKey = 'usage' | 'rate' | 'games' | 'people'
 type Role = 'attack' | 'defense'
-const ROLE_LABEL: Record<Role, string> = { attack: '공격', defense: '방어' }
+const ROLE_LABEL: Record<Role, string> = { attack: '进攻', defense: '防守' }
 /** 등장 구간 (등장률 기준) */
 const TIERS: Array<{ title: string; desc: string; min: number }> = [
-  { title: '거의 매번', desc: '등장률 40% 이상', min: 0.4 },
-  { title: '자주', desc: '등장률 10~40%', min: 0.1 },
-  { title: '가끔', desc: '등장률 10% 미만', min: 0 },
+  { title: '几乎每场', desc: '登场率 40% 以上', min: 0.4 },
+  { title: '经常', desc: '登场率 10~40%', min: 0.1 },
+  { title: '偶尔', desc: '登场率 10% 以下', min: 0 },
 ]
 
 /** 공유 통계로 본 학생 지표 (지금 고른 공식 시즌) */
@@ -1178,8 +1178,8 @@ function SharedStudents({ toggle }: { toggle: ReactNode }) {
       label="역할"
       value={role}
       options={[
-        { value: 'attack', label: '공격', icon: <Swords size={14} aria-hidden /> },
-        { value: 'defense', label: '방어', icon: <Shield size={14} aria-hidden /> },
+        { value: 'attack', label: '进攻', icon: <Swords size={14} aria-hidden /> },
+        { value: 'defense', label: '防守', icon: <Shield size={14} aria-hidden /> },
       ]}
       onChange={(v) => {
         setRole(v)
@@ -1196,10 +1196,10 @@ function SharedStudents({ toggle }: { toggle: ReactNode }) {
         {data?.status === 'ready' && (
           <>
             <Segmented
-              label="배치"
+              label="布局"
               value={layout}
               options={[
-                { value: 'table', label: '표', icon: <Table2 size={14} aria-hidden /> },
+                { value: 'table', label: '表格', icon: <Table2 size={14} aria-hidden /> },
                 { value: 'tiers', label: '등장 구간', icon: <Layers3 size={14} aria-hidden /> },
                 { value: 'roles', label: '공격·방어', icon: <Columns2 size={14} aria-hidden /> },
               ]}
@@ -1209,17 +1209,17 @@ function SharedStudents({ toggle }: { toggle: ReactNode }) {
             {layout === 'roles' ? <div className="role-toggle">{roleSwitch}</div> : roleSwitch}
             <div className="field toolbar-search">
               <label htmlFor="shared-stu-search" className="visually-hidden">
-                학생 찾기
+                查找学生
               </label>
               <div className="input-with-icon">
                 <Search size={16} aria-hidden />
-                <input id="shared-stu-search" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="학생 찾기 · 이름 또는 별칭" />
+                <input id="shared-stu-search" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="查找学生 · 名字或别名" />
               </div>
             </div>
             <div className="field">
               <label htmlFor="shared-stu-squad">구분</label>
               <select id="shared-stu-squad" className="select" value={squad} onChange={(e) => setSquad(e.target.value as SquadFilter)}>
-                <option value="all">전체</option>
+                <option value="all">全部</option>
                 <option value="striker">STRIKER</option>
                 <option value="special">SPECIAL</option>
               </select>
@@ -1252,12 +1252,12 @@ function SharedStudents({ toggle }: { toggle: ReactNode }) {
                 type="button"
                 className="btn btn-secondary btn-sm"
                 disabled={!(layout === 'roles' ? all : rows).length}
-                aria-label="CSV로 내보내기"
+                aria-label="导出为 CSV"
                 onClick={() => exportSharedStudents(layout === 'roles' ? all : rows, studentsByKey, activeSeason?.name ?? '시즌', data.builtAt)}
               >
                 <FileSpreadsheet size={14} aria-hidden />
                 <span>
-                  CSV<span className="label-long">로 내보내기</span>
+                  导出 <span className="label-long">CSV</span>
                 </span>
               </button>
             )}
@@ -1293,7 +1293,7 @@ function SharedStudents({ toggle }: { toggle: ReactNode }) {
         </EmptyState>
       ) : !(layout === 'roles' ? all : rows).length ? (
         <DutyEmptyState icon={<Users size={40} />} title="보여 줄 학생이 없어요">
-          {query || squad !== 'all' ? '조건에 맞는 학생이 없어요.' : `아직 ${data.rules.minPeople}명 이상이 함께 기록한 학생이 없어요.`}
+          {query || squad !== 'all' ? '没有符合条件的学生。' : `아직 ${data.rules.minPeople}명 이상이 함께 기록한 학생이 없어요.`}
         </DutyEmptyState>
       ) : layout === 'roles' ? (
         <div className="role-board" data-role={role}>
@@ -1328,7 +1328,7 @@ function SharedStudents({ toggle }: { toggle: ReactNode }) {
                     </li>
                   ))}
                 </ol>
-                {!rowsOf(r).length && <p className="caption md-empty">조건에 맞는 학생이 없어요.</p>}
+                {!rowsOf(r).length && <p className="caption md-empty">没有符合条件的学生。</p>}
               </div>
             </section>
           ))}
@@ -1379,7 +1379,7 @@ function SharedStudents({ toggle }: { toggle: ReactNode }) {
                   <thead>
                     <tr>
                       <th>
-                        학생 <span className="num th-count">{rows.length}</span>
+                        学生 <span className="num th-count">{rows.length}</span>
                       </th>
                       <SortHeader
                         label="등장률"
@@ -1392,7 +1392,7 @@ function SharedStudents({ toggle }: { toggle: ReactNode }) {
                       />
                       <SortHeader label="승률" sortKey="rate" current={sortKey} dir={dir} onSort={onSort} />
                       <SortHeader label="판수" sortKey="games" current={sortKey} dir={dir} onSort={onSort} right />
-                      <th className="right">주 위치</th>
+                      <th className="right">常驻位置</th>
                       <SortHeader label="기록한 사람" sortKey="people" current={sortKey} dir={dir} onSort={onSort} right />
                     </tr>
                   </thead>
@@ -1498,7 +1498,7 @@ export function SharedDetail({
           )}
         </dd>
       </dl>
-      <h3>배치 순서</h3>
+      <h3>站位分布</h3>
       <ul className="slot-bars">
         {stat.slots.map((v, i) =>
           v > 0 ? (
