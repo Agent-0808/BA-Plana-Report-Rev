@@ -24,16 +24,16 @@ export type OpponentHintView =
     }
 
 const REASON: Record<Exclude<SortHint['kind'], 'anonymous' | 'none'>, string> = {
-  confirmed: '닉네임과 프로필이 같은 상대가 있어요',
-  nameOnly: '이름이 같은 상대가 있어요(비교할 프로필 없음)',
-  conflict: '이름은 같지만 프로필이 달라요',
-  ambiguous: '이름이 같은 상대가 여럿이에요',
-  near: '닉네임이 비슷한 상대가 있어요(글자를 잘못 읽었을 수 있어요)',
-  renamed: '닉네임이 맞는 상대는 없지만 프로필이 비슷해요(닉네임을 바꿨을 수 있어요)',
-  new: '읽은 닉네임과 같은 상대가 없어요',
+  confirmed: '有昵称和档案都匹配的对手',
+  nameOnly: '有同名的对手（没有可对比的档案）',
+  conflict: '名字相同，但档案不一致',
+  ambiguous: '有多个同名对手',
+  near: '有昵称相似的对手（可能识别有误）',
+  renamed: '没有昵称匹配的对手，但档案相似（对方可能改过昵称）',
+  new: '没有与识别昵称相同的对手',
 }
 /** 맞춰 본 뒤에 읽은 이름의 상대가 생겼을 때 (다른 항목에서 그 이름으로 만들었다) */
-const SAME_NAME_NOW = '읽은 닉네임과 이름이 같은 상대가 있어요'
+const SAME_NAME_NOW = '有与识别昵称同名的对手'
 
 /**
  * 맞춰 본 결과(hint)와 미리 골라 둔 상대(autoId)를 화면 모양으로. season은 지금 시즌의 이름 있는 상대다

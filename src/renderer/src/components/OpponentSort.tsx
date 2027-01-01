@@ -50,7 +50,7 @@ export function HeaderCrop({ image, width, alt }: { image: string; width: number
  */
 export const SORT_LIMIT = 500
 
-const recordLabel = (b: BattleRecord) => `${shortDateTime(battleTime(b))} ${b.left.role === 'attack' ? '공격' : '방어'} ${b.left.outcome === 'win' ? '승리' : '패배'}`
+const recordLabel = (b: BattleRecord) => `${shortDateTime(battleTime(b))} ${b.left.role === 'attack' ? '进攻' : '防守'} ${b.left.outcome === 'win' ? '胜利' : '失败'}`
 
 /** 방금 한 일 (되돌리기): 묶음 하나를 연결·뺌, 또는 자동 분류 한 번 */
 type Last = { kind: 'group'; ids: string[]; index: number; excluded: boolean } | { kind: 'auto'; changes: LinkChange[] }
@@ -58,9 +58,9 @@ type Last = { kind: 'group'; ids: string[]; index: number; excluded: boolean } |
 /** 자동 분류 목록에 넣는 경우 (나머지는 묶음 화면의 제안으로) */
 const AUTO_KINDS = new Set(['confirmed', 'nameOnly', 'conflict'])
 const REASON: Record<string, { label: string; tone: string }> = {
-  confirmed: { label: '이름·프로필 일치', tone: 'badge-win' },
-  nameOnly: { label: '이름만 일치 · 비교할 프로필 없음', tone: 'badge-neutral' },
-  conflict: { label: '이름은 같지만 프로필이 달라요', tone: 'badge-warning' },
+  confirmed: { label: '名字与档案一致', tone: 'badge-win' },
+  nameOnly: { label: '仅名字一致 · 无可对比档案', tone: 'badge-neutral' },
+  conflict: { label: '名字相同，但档案不一致', tone: 'badge-warning' },
 }
 
 export function OpponentSortDialog({ open, battles, seasonId, onClose }: { open: boolean; battles: BattleRecord[]; seasonId: string; onClose: () => void }) {
@@ -237,7 +237,7 @@ export function OpponentSortDialog({ open, battles, seasonId, onClose }: { open:
       // 실제로 바꾼 전투만 되돌리기 대상으로 (건너뛴 전투의 원래 연결은 건드리지 않는다)
       const done = new Set(res.applied)
       setLast(done.size ? { kind: 'auto', changes: changes.filter((c) => done.has(c.battleId)) } : null)
-      setStatus(`${res.applied.length}건을 닉네임으로 찾은 상대에 연결했어요.${res.skipped ? ` 그사이 바뀐 ${res.skipped}건은 그대로 뒀어요.` : ''}`)
+      setStatus(`已通过昵称关联 ${res.applied.length} 条记录。${res.skipped ? `其余 ${res.skipped} 条在此期间发生变化，已保持不变。` : ''}`)
       toGroups(new Set(changes.map((c) => c.battleId)))
     } catch (e) {
       setError((e as Error).message)
@@ -254,13 +254,13 @@ export function OpponentSortDialog({ open, battles, seasonId, onClose }: { open:
     setError(null)
     try {
       setOpponents(await window.api.linkBattles(ids, target))
-      const name = opponents.opponents.find((o) => o.id === target)?.name ?? '고른 상대'
+      const name = opponents.opponents.find((o) => o.id === target)?.name ?? '所选对手'
       if (out) setSkipped((n) => n + ids.length)
       else setLinked((n) => n + ids.length)
       setLast({ kind: 'group', ids, index, excluded: out })
       const rest = group.length - ids.length
       setStatus(
-        `${ids.length}건을 ${out ? '익명이라 상대 분석에서 뺐어요' : `${name}에게 연결했어요`}.${rest ? ` 이 묶음에 남은 ${rest}건도 정해 주세요.` : ''}`,
+        `${ids.length} 条记录${out ? '已标记为匿名并从对手分析中排除' : `已关联到「${name}」`}。${rest ? `本分组中剩余 ${rest} 条也请继续指定。` : ''}`,
       )
       // 묶음에 정하지 않은 기록이 남았으면 (다른 사람이 섞였을 수 있다) 그 묶음에 머문다
       if (rest) {
@@ -284,7 +284,7 @@ export function OpponentSortDialog({ open, battles, seasonId, onClose }: { open:
         const res = await window.api.applyLinks(last.changes.map((c) => ({ battleId: c.battleId, target: c.expect, expect: c.target })))
         setOpponents(res.file)
         setLinked((n) => n - res.applied.length)
-        setStatus(`닉네임으로 연결한 ${res.applied.length}건을 되돌렸어요.${res.skipped ? ` 그사이 바뀌거나 지워진 ${res.skipped}건은 그대로 뒀어요.` : ''}`)
+        setStatus(`已撤销通过昵称关联的 ${res.applied.length} 条记录。${res.skipped ? `其余 ${res.skipped} 条在此期间发生变化或被删除，已保持不变。` : ''}`)
         setAutoOn(new Set(res.applied))
         moved.current = true
         setPhase('auto')
@@ -292,7 +292,7 @@ export function OpponentSortDialog({ open, battles, seasonId, onClose }: { open:
         setOpponents(await window.api.linkBattles(last.ids, null))
         if (last.excluded) setSkipped((n) => n - last.ids.length)
         else setLinked((n) => n - last.ids.length)
-        setStatus(`방금 ${last.excluded ? '뺀' : '연결한'} ${last.ids.length}건을 되돌렸어요.`)
+        setStatus(`已撤销刚刚${last.excluded ? '排除' : '关联'}的 ${last.ids.length} 条记录。`)
         if (last.index === index) resetPicks()
         else go(last.index)
       }
@@ -325,19 +325,19 @@ export function OpponentSortDialog({ open, battles, seasonId, onClose }: { open:
   const undoButton = last && (
     <button type="button" className="btn btn-ghost btn-sm" onClick={() => void undo()} disabled={locked}>
       <Undo2 size={14} aria-hidden />
-      {last.kind === 'auto' ? `닉네임으로 연결한 ${last.changes.length}건 되돌리기` : `방금 ${last.excluded ? '뺀 것' : '연결'} 되돌리기`}
+      {last.kind === 'auto' ? `撤销通过昵称关联的 ${last.changes.length} 条` : `撤销刚刚${last.excluded ? '排除的记录' : '关联的记录'}`}
     </button>
   )
   const nav = (
     <div className="sort-nav">
       <button type="button" className="btn btn-ghost btn-sm" onClick={() => go(Math.max(0, Math.min(index, groups.length) - 1))} disabled={index === 0 || locked}>
         <ChevronLeft size={14} aria-hidden />
-        이전
+        上一组
       </button>
       {undoButton}
       {!done && (
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => go(index + 1)} disabled={locked}>
-          건너뛰기
+          跳过
           <ChevronRight size={14} aria-hidden />
         </button>
       )}
@@ -346,44 +346,44 @@ export function OpponentSortDialog({ open, battles, seasonId, onClose }: { open:
   const hint = shownId ? hints?.get(shownId) : undefined
 
   return (
-    <Dialog open={open} title="이미지 보며 상대 정리" wide busy={busy} onClose={onClose}>
+    <Dialog open={open} title="对照图片整理对手" wide busy={busy} onClose={onClose}>
       <div className="sort-dialog">
         <p className="caption">
-          저장된 리포트의 상대 프로필 부분을 보여 주고, 닉네임은 이 기기 안에서 글자로 읽어 내가 붙인 상대 이름과 맞춰 봐요. 프로필 그림(대표 학생·플레이트)이
-          비슷한 기록은 한 묶음으로 보여 줘요. 읽은 글자와 그림 비교 결과는 이 화면을 닫으면 버리고 저장하거나 보내지 않아요. 내가 만든 상대 이름과 연결만 이
-          기기(와 백업)에 남아요. 되돌리기는 이 화면을 닫거나 다음에 연결하기 전까지 할 수 있어요.
+          显示已保存报告中对手的档案区域，并在本机用文字识别昵称，与你设置的对手名称进行比对。档案图像（代表学生、铭牌）
+          相近的记录会归为一组。识别出的文字和图像比对结果在关闭此页面后即丢弃，不会保存或发送；只有你创建的对手名称与关联会保留在
+          本机（及备份）中。若要撤销，请在关闭此页面或下次关联前操作。
         </p>
         <p className="caption">
-          익명 상대는 프로필이 같아 보여 다른 사람이 한 묶음에 섞일 수 있어요. 아는 사람끼리 체크해 그 상대에 연결하고, 모르는 익명은 "분석 제외"로 빼
-          주세요(상대 분석에서만 빼고 편성·승패는 통계에 그대로 써요). 앱은 익명이 누구인지 짐작하지 않아요.
+          匿名对手因档案看起来相同，不同的人可能会被混在同一组。请勾选认识的人并关联到该对手；不认识的匿名对手请选择“排除分析”
+          （仅在对手分析中排除，编成与胜负仍计入统计）。应用不会猜测匿名对手是谁。
         </p>
         {withImage.length > SORT_LIMIT && (
           <p className="caption">
-            원본이 있는 기록 {withImage.length}건 중 최근 {SORT_LIMIT}건만 비교해요. 정리하고 다시 열면 남은 기록을 이어서 보여 줘요.
+            在有原图的 {withImage.length} 条记录中，仅比对最近 {SORT_LIMIT} 条。整理后重新打开，会继续显示剩余记录。
           </p>
         )}
         <p className="visually-hidden" role="status" aria-atomic="true">
           {status}
         </p>
         {!features ? (
-          <Spinner label={`이미지 비교 중 ${progress}/${snapshot.length || withImage.length}`} />
+          <Spinner label={`正在比对图片 ${progress}/${snapshot.length || withImage.length}`} />
         ) : !hints ? (
-          <Spinner label={`닉네임 읽는 중 ${readProgress}/${snapshot.length}`} />
+          <Spinner label={`正在识别昵称 ${readProgress}/${snapshot.length}`} />
         ) : phase === 'auto' ? (
           <section className="auto-sort" aria-labelledby="auto-sort-head">
             <h3 id="auto-sort-head" ref={headingRef} tabIndex={-1} className="sort-heading">
-              닉네임으로 찾은 상대
+              通过昵称找到的对手
             </h3>
             <p className="caption">
-              닉네임이 내가 붙인 상대 이름과 같은 전투예요. 이름과 프로필이 모두 맞는 것만 골라 뒀어요. 이름만 맞거나 프로필이 다른 전투는 확인하고 직접
-              체크해 주세요.
+              这些战斗的昵称与你设置的对手名称相同。这里只列出了名字和档案都匹配的记录；仅名字匹配或档案不同的战斗，请自行确认并
+              勾选。
             </p>
             {autoGroups.map((g) => (
               <div key={g.opponent.id} className="auto-group">
                 <h4 className="auto-group-head">
-                  {g.opponent.name} <span className="num caption">{g.items.length}건</span>
+                  {g.opponent.name} <span className="num caption">{g.items.length} 条</span>
                 </h4>
-                <ul className="sort-list" aria-label={`${g.opponent.name}로 찾은 전투`}>
+                <ul className="sort-list" aria-label={`按「${g.opponent.name}」找到的战斗`}>
                   {g.items.map(({ battle: b, hint: h }) => {
                     const on = autoOn.has(b.id)
                     const reason = REASON[h.kind]
@@ -404,7 +404,7 @@ export function OpponentSortDialog({ open, battles, seasonId, onClose }: { open:
                             }
                           />
                           <span className="visually-hidden">
-                            {recordLabel(b)} 기록을 {g.opponent.name}에게 연결
+                            将{recordLabel(b)}的记录关联到{g.opponent.name}
                           </span>
                         </label>
                         <HeaderCrop image={b.image!} width={220} alt="" />
@@ -425,12 +425,12 @@ export function OpponentSortDialog({ open, battles, seasonId, onClose }: { open:
             ))}
             <div className="sort-assign">
               <button type="button" className="btn btn-ghost" onClick={() => toGroups()} disabled={locked}>
-                연결하지 않고 묶음 정리로
+                不关联，改用分组整理
               </button>
               {undoButton}
               <button type="button" className="btn btn-primary" onClick={() => void applyAuto()} disabled={locked || !autoPicked.length}>
                 {busy ? <Spinner /> : <Link2 size={16} aria-hidden />}
-                {autoPicked.length}건 연결
+                关联 {autoPicked.length} 条
               </button>
             </div>
             {error && (
@@ -442,17 +442,17 @@ export function OpponentSortDialog({ open, battles, seasonId, onClose }: { open:
         ) : done ? (
           <div className="sort-done">
             <h3 ref={headingRef} tabIndex={-1} className="sort-heading">
-              모든 묶음을 봤어요
+              已查看全部分组
             </h3>
             <p>
-              이번에 <strong className="num">{linked}</strong>건을 연결했어요.
-              {skipped > 0 && ` 익명이라 뺀 기록은 ${skipped}건이에요.`}
-              {left > 0 && ` 빼거나 건너뛴 ${left}건은 연결하지 않은 채 남아 있어요. 다시 열면 남은 기록만 묶어 보여 줘요.`}
-              {noImage.length > 0 && ` 원본 이미지가 없는 ${noImage.length}건은 대전 분석 전투 기록의 상대 칸에서 직접 골라 주세요.`}
+              这次已关联 <strong className="num">{linked}</strong> 条。
+              {skipped > 0 && ` 另有 ${skipped} 条匿名记录已排除。`}
+              {left > 0 && ` 还有 ${left} 条被排除或跳过的记录未关联，重新打开后会继续显示剩余记录。`}
+              {noImage.length > 0 && ` 有 ${noImage.length} 条记录没有原图，请到“对战分析”的战斗记录中手动选择对手。`}
             </p>
             {nav}
             <button type="button" className="btn btn-primary" onClick={onClose} disabled={busy}>
-              닫기
+              关闭
             </button>
             {error && (
               <p className="notice warn" role="alert">
@@ -464,20 +464,20 @@ export function OpponentSortDialog({ open, battles, seasonId, onClose }: { open:
           <>
             <div className="sort-head">
               <h3 ref={headingRef} tabIndex={-1} className="sort-heading">
-                묶음 <span className="num">{index + 1}</span>/<span className="num">{groups.length}</span>
+                分组 <span className="num">{index + 1}</span>/<span className="num">{groups.length}</span>
               </h3>
               <span className="caption">
-                이 묶음 <span className="num">{group.length}</span>건
+                本分组 <span className="num">{group.length}</span> 条
                 {linked > 0 && (
                   <>
                     {' '}
-                    · 지금까지 <span className="num">{linked}</span>건 연결
+                    · 已关联 <span className="num">{linked}</span> 条
                   </>
                 )}
                 {skipped > 0 && (
                   <>
                     {' '}
-                    · <span className="num">{skipped}</span>건 뺌
+                    · 已排除 <span className="num">{skipped}</span> 条
                   </>
                 )}
               </span>
@@ -485,11 +485,11 @@ export function OpponentSortDialog({ open, battles, seasonId, onClose }: { open:
             {nav}
             <div className="sort-body">
               {shown ? (
-                <HeaderCrop image={shown.image!} width={520} alt={`${recordLabel(shown)} 기록의 상대 프로필`} />
+                <HeaderCrop image={shown.image!} width={520} alt={`${recordLabel(shown)} 记录的对手档案`} />
               ) : (
-                <p className="caption">이 묶음은 모두 연결했어요. 건너뛰기로 다음 묶음으로 가세요.</p>
+                <p className="caption">本分组已全部关联。请点击“跳过”前往下一组。</p>
               )}
-              <ul className="sort-list" aria-label="이 묶음의 전투 기록">
+              <ul className="sort-list" aria-label="本分组的战斗记录">
                 {group.map((id) => {
                   const b = byId.get(id)!
                   const on = !excluded.has(id)
@@ -510,13 +510,13 @@ export function OpponentSortDialog({ open, battles, seasonId, onClose }: { open:
                             })
                           }
                         />
-                        <span className="visually-hidden">{label} 기록을 연결에 포함</span>
+                        <span className="visually-hidden">在关联中包含{label}的记录</span>
                       </label>
                       <button
                         type="button"
                         className="crop-button"
                         aria-pressed={id === shownId}
-                        aria-label={`${label} 기록의 프로필을 위에 크게 보기`}
+                        aria-label={`在上方放大查看${label}记录的档案`}
                         onClick={() => setViewId(id)}
                       >
                         <HeaderCrop image={b.image!} width={220} alt="" />
@@ -551,14 +551,14 @@ export function OpponentSortDialog({ open, battles, seasonId, onClose }: { open:
                 value={target}
                 onChange={setTarget}
                 disabled={busy}
-                label="이 묶음의 상대"
+                label="本分组的对手"
                 onAddingChange={setAdding}
                 prefill={prefill}
                 onPrefilled={() => setPrefill(null)}
               />
               <button type="button" className="btn btn-primary" onClick={() => void linkGroup()} disabled={!target || locked || !picked.length}>
                 {busy ? <Spinner /> : target === EXCLUDED ? <UserX size={16} aria-hidden /> : <Link2 size={16} aria-hidden />}
-                {picked.length}건 {target === EXCLUDED ? '빼기' : '연결'}
+                {target === EXCLUDED ? `排除 ${picked.length} 条` : `关联 ${picked.length} 条`}
               </button>
             </div>
             {error && (
@@ -597,7 +597,7 @@ function SortHintBox({
 }) {
   const pick = (o: Opponent) => (
     <button key={o.id} type="button" className="btn btn-secondary btn-sm" disabled={disabled} onClick={() => onPick(o.id)}>
-      {o.name}로 고르기
+      选择「{o.name}」
     </button>
   )
   /** 읽은 닉네임으로 새 상대 (같은 이름이 있거나 오독일 수 있는 비슷한 이름이면 칸에 채우기만) */
@@ -605,12 +605,12 @@ function SortHintBox({
     !name ? null : nameTaken(name) || confirm ? (
       <button type="button" className="btn btn-ghost btn-sm" disabled={disabled} onClick={() => onPrefill(name)}>
         <UserPlus size={14} aria-hidden />
-        {nameTaken(name) ? '다른 사람이면 새 상대로' : '이름 확인하고 새 상대로'}
+        {nameTaken(name) ? '如果是其他人，作为新对手' : '确认名称并作为新对手'}
       </button>
     ) : (
       <button type="button" className="btn btn-secondary btn-sm" disabled={disabled} onClick={() => onAdd(name)}>
         <UserPlus size={14} aria-hidden />
-        새 상대 "{name}"로 고르기
+        选择新对手「{name}」
       </button>
     )
   switch (hint.kind) {
@@ -622,9 +622,9 @@ function SortHintBox({
           <Info size={14} aria-hidden />
           <div>
             <p>
-              닉네임이 <strong>{hint.opponent.name}</strong>와 같아요.
-              {hint.kind === 'conflict' && ' 다만 프로필(대표 학생·플레이트)이 그 상대의 다른 기록과 달라요. 같은 이름의 다른 사람일 수 있어요.'}
-              {hint.kind === 'nameOnly' && ' 그 상대에 비교할 프로필 기록이 없어 이름만 맞춰 봤어요.'}
+              昵称与 <strong>{hint.opponent.name}</strong> 相同。
+              {hint.kind === 'conflict' && ' 不过档案（代表学生、铭牌）与该对手的其他记录不一致，可能是同名的其他人。'}
+              {hint.kind === 'nameOnly' && ' 该对手没有可对比的档案记录，因此只比对了名字。'}
             </p>
             <div className="sort-hint-actions">
               {pick(hint.opponent)}
@@ -638,7 +638,7 @@ function SortHintBox({
         <div className="notice sort-hint" role="note">
           <Info size={14} aria-hidden />
           <div>
-            <p>같은 이름의 상대가 여럿이에요. 이미지를 보고 골라 주세요.</p>
+            <p>有多个同名对手，请查看图片后选择。</p>
             <div className="sort-hint-actions">
               {hint.opponents.map(pick)}
               {fromRead(hint.read)}
@@ -651,7 +651,7 @@ function SortHintBox({
         <div className="notice sort-hint" role="note">
           <Info size={14} aria-hidden />
           <div>
-            <p>닉네임이 이 상대와 비슷해요 (글자를 잘못 읽었을 수 있어요).</p>
+            <p>昵称与该对手相似（可能识别有误）。</p>
             <div className="sort-hint-actions">
               {hint.opponents.map(pick)}
               {fromRead(hint.read, true)}
@@ -665,8 +665,8 @@ function SortHintBox({
           <Info size={14} aria-hidden />
           <div>
             <p>
-              닉네임이 맞는 상대는 없지만 프로필(대표 학생·플레이트)이 비슷한 상대가 있어요. 닉네임을 바꿨을 수 있어요. 같은 그림을 쓰는 다른 사람도 많으니 덱을
-              보고 정해 주세요.
+              没有昵称匹配的对手，但存在档案（代表学生、铭牌）相似的对手。对方可能改过昵称；使用相同图像的其他玩家也很多，请结合
+              编成判断。
             </p>
             {hint.opponents.map((o) => (
               <DeckCompare key={o.id} battle={battle} opponent={o} action={pick(o)} />
@@ -681,7 +681,7 @@ function SortHintBox({
           <Info size={14} aria-hidden />
           <div>
             <p>
-              읽은 닉네임 <strong>{hint.name}</strong>와 같은 상대가 없어요.
+              没有与识别昵称 <strong>{hint.name}</strong> 相同的对手。
             </p>
             <div className="sort-hint-actions">{fromRead(hint.name)}</div>
           </div>
@@ -692,11 +692,11 @@ function SortHintBox({
         <div className="notice sort-hint" role="note">
           <Info size={14} aria-hidden />
           <div>
-            <p>익명이에요. 누구인지 알면 그 상대를 고르고, 모르면 "분석 제외"를 골라 주세요.</p>
+            <p>这是匿名对手。如果知道是谁，请选择该对手；如果不认识，请选择“排除分析”。</p>
             <div className="sort-hint-actions">
               <button type="button" className="btn btn-secondary btn-sm" disabled={disabled} onClick={() => onPick(EXCLUDED)}>
                 <UserX size={14} aria-hidden />
-                익명으로 빼기
+                作为匿名排除
               </button>
             </div>
           </div>
@@ -711,7 +711,7 @@ function SortHintBox({
 function DeckCompare({ battle, opponent, action }: { battle: BattleRecord; opponent: Opponent; action: ReactNode }) {
   const { battles, opponents } = useApp()
   const role = battle.left.role
-  const side = role === 'attack' ? '방덱' : '공덱'
+  const side = role === 'attack' ? '防守编成' : '进攻编成'
   const theirs = useMemo(() => {
     const { byBattle } = resolveLinks(opponents, battles)
     const seen = new Set<string>()
@@ -734,19 +734,19 @@ function DeckCompare({ battle, opponent, action }: { battle: BattleRecord; oppon
         {action}
       </div>
       <div className="deck-compare-row">
-        <span className="obs-label">이 전투 {side}</span>
+        <span className="obs-label">本场 {side}</span>
         <TeamStrip {...teamOf(mine)} size={22} />
       </div>
       {theirs.length ? (
         theirs.map((d) => (
           <div key={d.key} className="deck-compare-row">
-            <span className="obs-label">{d.key === mine ? `같은 ${side}` : `써 온 ${side}`}</span>
+            <span className="obs-label">{d.key === mine ? `相同的${side}` : `使用过的${side}`}</span>
             <TeamStrip {...teamOf(d.key)} size={22} />
             <span className="num caption">{shortDateTime(d.time)}</span>
           </div>
         ))
       ) : (
-        <p className="caption">이 상대가 {side}으로 쓴 기록은 아직 없어요.</p>
+        <p className="caption">该对手还没有使用{side}的记录。</p>
       )}
     </div>
   )

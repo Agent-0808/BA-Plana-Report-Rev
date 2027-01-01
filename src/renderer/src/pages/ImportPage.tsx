@@ -79,50 +79,50 @@ const MAX_BATCH = 50
 function stateBadge(item: ImportItem) {
   switch (item.state) {
     case 'queued':
-      return <span className="badge badge-neutral">대기</span>
+      return <span className="badge badge-neutral">等待</span>
     case 'processing':
-      return <Spinner label="인식 중" />
+      return <Spinner label="识别中" />
     case 'saving':
-      return <Spinner label="저장 중" />
+      return <Spinner label="保存中" />
     case 'review': {
       const n = item.draft ? attentionCount(item.draft) : 0
       return n ? (
         <span className="badge badge-warning">
           <TriangleAlert size={12} aria-hidden />
-          확인 {n}개
+          待确认 {n} 处
         </span>
       ) : (
         <span className="badge badge-win">
           <CircleCheck size={12} aria-hidden />
-          저장 가능
+          可保存
         </span>
       )
     }
     case 'saved':
-      return <span className="badge badge-defense">저장됨</span>
+      return <span className="badge badge-defense">已保存</span>
     case 'duplicate':
       return (
         <span className="badge badge-neutral">
           <CopyX size={12} aria-hidden />
-          이미 저장된 파일
+          文件已保存
         </span>
       )
     case 'conflict':
       return (
         <span className="badge badge-warning">
           <CopyX size={12} aria-hidden />
-          같은 전투 있음
+          存在相同战斗
         </span>
       )
     case 'rejected':
       return (
         <span className="badge badge-warning">
           <Ban size={12} aria-hidden />
-          리포트 아님
+          不是报告截图
         </span>
       )
     case 'error':
-      return <span className="badge badge-lose">오류</span>
+      return <span className="badge badge-lose">错误</span>
   }
 }
 
@@ -130,25 +130,25 @@ function stateBadge(item: ImportItem) {
 function shortState(item: ImportItem): { text: string; tone: 'ok' | 'warn' | 'done' | 'muted' | 'bad' } {
   switch (item.state) {
     case 'queued':
-      return { text: '대기', tone: 'muted' }
+      return { text: '等待', tone: 'muted' }
     case 'processing':
-      return { text: '인식 중', tone: 'muted' }
+      return { text: '识别中', tone: 'muted' }
     case 'saving':
-      return { text: '저장 중', tone: 'muted' }
+      return { text: '保存中', tone: 'muted' }
     case 'review': {
       const n = item.draft ? attentionCount(item.draft) : 0
-      return n ? { text: `확인 ${n}칸`, tone: 'warn' } : { text: '저장 가능', tone: 'ok' }
+      return n ? { text: `待确认 ${n} 处`, tone: 'warn' } : { text: '可保存', tone: 'ok' }
     }
     case 'saved':
-      return { text: '저장됨', tone: 'done' }
+      return { text: '已保存', tone: 'done' }
     case 'duplicate':
-      return { text: '이미 저장', tone: 'muted' }
+      return { text: '已保存过', tone: 'muted' }
     case 'conflict':
-      return { text: '같은 전투', tone: 'warn' }
+      return { text: '相同战斗', tone: 'warn' }
     case 'rejected':
-      return { text: '리포트 아님', tone: 'bad' }
+      return { text: '不是报告', tone: 'bad' }
     case 'error':
-      return { text: '오류', tone: 'bad' }
+      return { text: '错误', tone: 'bad' }
   }
 }
 
@@ -235,10 +235,10 @@ export function ImportPage({ active }: { active: boolean }) {
       const open = itemsRef.current.filter((x) => !['saved', 'duplicate', 'rejected'].includes(x.state)).length
       const accepted = small.slice(0, Math.max(0, MAX_BATCH - open))
       const skipped: string[] = []
-      if (files.length > images.length) skipped.push(`이미지가 아닌 파일 ${files.length - images.length}개`)
-      if (images.length > small.length) skipped.push(`25MB가 넘는 파일 ${images.length - small.length}개`)
-      if (small.length > accepted.length) skipped.push(`한 번에 ${MAX_BATCH}장을 넘는 ${small.length - accepted.length}장`)
-      if (skipped.length) notify(`${skipped.join(', ')}은 넣지 않았어요.${small.length > accepted.length ? ' 끝난 항목을 정리한 뒤 다시 넣어 주세요.' : ''}`)
+      if (files.length > images.length) skipped.push(`非图片文件 ${files.length - images.length} 个`)
+      if (images.length > small.length) skipped.push(`超过 25MB 的文件 ${images.length - small.length} 个`)
+      if (small.length > accepted.length) skipped.push(`超出单次 ${MAX_BATCH} 张上限的 ${small.length - accepted.length} 张`)
+      if (skipped.length) notify(`以下文件未加入：${skipped.join('、')}。${small.length > accepted.length ? '请先清理已完成的条目再重新添加。' : ''}`)
       if (!accepted.length) return
       const added: ImportItem[] = await Promise.all(
         accepted.map(async (f) => {
@@ -246,7 +246,7 @@ export function ImportPage({ active }: { active: boolean }) {
           const fileTime = from !== 'paste' && f.lastModified > 0 ? new Date(f.lastModified).toISOString() : null
           return {
             id: `imp-${seq++}`,
-            name: unnamed ? `붙여넣기 ${new Date().toLocaleTimeString('ko-KR')}` : f.name,
+            name: unnamed ? `粘贴 ${new Date().toLocaleTimeString('zh-CN')}` : f.name,
             bytes: await f.arrayBuffer(),
             state: 'queued' as const,
             originalUrl: URL.createObjectURL(f),
@@ -289,7 +289,7 @@ export function ImportPage({ active }: { active: boolean }) {
         const fileHash = await sha256Hex(next.bytes)
         const sameFile = await window.api.findFileDuplicate(fileHash)
         if (sameFile?.image) {
-          patch(next.id, { state: 'duplicate', fileHash, existing: sameFile, bytes: EMPTY_BYTES, message: '이 파일은 이미 저장돼 있어요.' })
+          patch(next.id, { state: 'duplicate', fileHash, existing: sameFile, bytes: EMPTY_BYTES, message: '该文件已保存过。' })
           return
         }
         let output: RecognizeOutput
@@ -298,7 +298,7 @@ export function ImportPage({ active }: { active: boolean }) {
         } catch (e) {
           // 이미 저장된 파일이면 인식에 실패해도 중복으로 알린다
           if (sameFile) {
-            patch(next.id, { state: 'duplicate', fileHash, existing: sameFile, bytes: EMPTY_BYTES, message: '이 파일은 이미 저장돼 있어요.' })
+            patch(next.id, { state: 'duplicate', fileHash, existing: sameFile, bytes: EMPTY_BYTES, message: '该文件已保存过。' })
             return
           }
           throw e
@@ -315,13 +315,13 @@ export function ImportPage({ active }: { active: boolean }) {
             output: output.panelJpeg ? output : undefined,
             panelUrl,
             message: output.panelJpeg
-              ? '이 파일은 이미 저장돼 있어요. 다른 기기에서 받은 기록이라 원본 이미지가 없는데, "원본 붙이기"로 이 스크린샷을 붙일 수 있어요.'
-              : '이 파일은 이미 저장돼 있어요.',
+              ? '该文件已保存过。由于这是从其他设备同步来的记录、没有原图，可以用“附加原图”把这张截图附加上去。'
+              : '该文件已保存过。',
           })
           return
         }
         if (rec.kind !== 'report' || !rec.left || !rec.right) {
-          patch(next.id, { state: 'rejected', fileHash, bytes: EMPTY_BYTES, message: rec.reason ?? '전투 리포트 화면이 아니에요.' })
+          patch(next.id, { state: 'rejected', fileHash, bytes: EMPTY_BYTES, message: rec.reason ?? '这不是战斗报告画面。' })
           return
         }
         let draft = draftFromRecognition(rec)
@@ -350,7 +350,7 @@ export function ImportPage({ active }: { active: boolean }) {
         const panelUrl = output.panelJpeg ? URL.createObjectURL(new Blob([output.panelJpeg as BlobPart], { type: 'image/jpeg' })) : undefined
         patch(next.id, { state: 'review', fileHash, output, draft, panelUrl, similarTo: similar?.id, maybeNewStudent })
       } catch (e) {
-        patch(next.id, { state: 'error', message: `인식하지 못했어요: ${(e as Error).message}` })
+        patch(next.id, { state: 'error', message: `无法识别：${(e as Error).message}` })
       } finally {
         busy.current = false
         // 다음 항목 처리를 위해 다시 렌더
@@ -412,7 +412,7 @@ export function ImportPage({ active }: { active: boolean }) {
     urls.current = live
   }, [items])
 
-  const seasonName = (id: string) => seasons.find((s) => s.id === id)?.name ?? '삭제된 시즌'
+  const seasonName = (id: string) => seasons.find((s) => s.id === id)?.name ?? '已删除的赛季'
   // 고를 시즌이 없으면(공식 시즌 목록을 아직 못 받았거나 등록된 시즌이 없음) 임시 기록에 모았다가 나중에 옮긴다
   const targetName = activeSeason?.name ?? SCRATCH_SEASON_NAME
 
@@ -441,12 +441,12 @@ export function ImportPage({ active }: { active: boolean }) {
       if (!res.record) {
         const existing = res.existing ?? undefined
         const where = existing ? ` (${seasonName(existing.seasonId)} · ${shortDateTime(existing.createdAt)})` : ''
-        const attach = existing && !existing.image ? ' 그 기록에는 원본 이미지가 없어서 "원본 붙이기"로 이 스크린샷을 붙일 수 있어요.' : ''
+        const attach = existing && !existing.image ? ' 该记录没有原图，可以用“附加原图”把这张截图附加上去。' : ''
         patch(
           item.id,
           res.duplicate === 'file'
-            ? { state: 'duplicate', existing, message: `이 파일은 이미 저장돼 있어요${where}.${attach}` }
-            : { state: 'conflict', existing, message: `역할·승패·학생·딜량이 모두 같은 전투가 이미 있어요${where}. 같은 전투를 다시 찍은 거라면 건너뛰세요.${attach}` },
+            ? { state: 'duplicate', existing, message: `该文件已保存过${where}。${attach}` }
+             : { state: 'conflict', existing, message: `已存在角色、胜负、学生和伤害都相同的战斗${where}。如果是同一场战斗的重复截图，请跳过。${attach}` },
         )
         return 'duplicate'
       }
@@ -478,26 +478,26 @@ export function ImportPage({ active }: { active: boolean }) {
         }
       }
       await Promise.all([refreshData(), learned ? refreshRoster() : undefined]).catch(() => undefined)
-      const savedMsg = `${targetName}에 저장했어요.`
+      const savedMsg = `已保存到「${targetName}」。`
       const notes = [
-        learnFailed ? `직접 확인한 초상화 ${learnFailed}개는 기준 이미지로 남기지 못했어요.` : '',
-        linkFailed ? `상대는 연결하지 못했어요(${linkFailed}). "상대 다시 연결"을 누르거나 대전 분석 화면에서 연결할 수 있어요.` : '',
+        learnFailed ? `手动确认的 ${learnFailed} 个头像未能保存为基准图像。` : '',
+        linkFailed ? `未能关联对手（${linkFailed}）。可以点击“重新关联对手”，或到“对战分析”页面关联。` : '',
       ].filter(Boolean)
       sink?.push(res.record)
       patch(item.id, {
         state: 'saved',
-        message: notes.length ? `${savedMsg} 다만 ${notes.join(' ')}` : savedMsg,
+        message: notes.length ? `${savedMsg} 不过${notes.join(' ')}` : savedMsg,
         savedId: res.record.id,
         linkRetry: linkFailed && target ? target : undefined,
         bytes: EMPTY_BYTES,
         output: undefined,
         opponentHint: undefined,
       })
-      if (learnFailed) notify(`저장은 됐지만 기준 이미지 ${learnFailed}개를 남기지 못했어요.`, 'error')
-      if (linkFailed) notify('저장은 됐지만 상대를 연결하지 못했어요. 대전 분석 화면에서 다시 연결해 주세요.', 'error')
+      if (learnFailed) notify(`已保存，但有 ${learnFailed} 个基准图像未能保留。`, 'error')
+      if (linkFailed) notify('已保存，但未能关联对手。请到“对战分析”页面重新关联。', 'error')
       return 'saved'
     } catch (e) {
-      patch(item.id, { state: 'review', message: `저장하지 못했어요: ${(e as Error).message}` })
+      patch(item.id, { state: 'review', message: `保存失败：${(e as Error).message}` })
       return 'failed'
     }
   }
@@ -526,14 +526,14 @@ export function ImportPage({ active }: { active: boolean }) {
       await refreshData().catch(() => undefined)
       patch(item.id, {
         state: 'saved',
-        message: `기존 기록(${seasonName(item.existing.seasonId)})에 원본 이미지를 붙였어요.`,
+        message: `已将原图附加到原有记录（${seasonName(item.existing.seasonId)}）。`,
         bytes: EMPTY_BYTES,
         output: undefined,
         opponentHint: undefined,
       })
     } catch (e) {
       patch(item.id, { state: before })
-      notify(`원본을 붙이지 못했어요: ${(e as Error).message}`, 'error')
+      notify(`未能附加原图：${(e as Error).message}`, 'error')
     }
   }
 
@@ -542,9 +542,9 @@ export function ImportPage({ active }: { active: boolean }) {
     if (!item.savedId || !item.linkRetry) return
     try {
       setOpponents(await window.api.linkBattle(item.savedId, item.linkRetry))
-      patch(item.id, { linkRetry: undefined, message: `${targetName}에 저장했고 상대도 연결했어요.` })
+      patch(item.id, { linkRetry: undefined, message: `已保存到「${targetName}」，并关联了对手。` })
     } catch (e) {
-      notify(`상대를 연결하지 못했어요: ${(e as Error).message}`, 'error')
+      notify(`未能关联对手：${(e as Error).message}`, 'error')
     }
   }
 
@@ -576,11 +576,11 @@ export function ImportPage({ active }: { active: boolean }) {
     } finally {
       setBatch(null)
     }
-    const parts = [`${counts.saved}건을 ${targetName}에 저장했어요.`]
-    if (counts.duplicate) parts.push(`${counts.duplicate}건은 이미 있는 전투라 멈췄어요.`)
-    if (interrupted) parts.push(`백업을 복원해서 남은 ${counts.skipped}건은 저장하지 않았어요. 확인한 뒤 다시 저장해 주세요.`)
-    else if (counts.skipped) parts.push(`${counts.skipped}건은 저장 중에 고치거나 빼서 건너뛰었어요.`)
-    if (counts.failed) parts.push(`${counts.failed}건은 저장하지 못했어요. 목록에서 확인해 주세요.`)
+    const parts = [`已将 ${counts.saved} 条保存到「${targetName}」。`]
+    if (counts.duplicate) parts.push(`${counts.duplicate} 条因已存在相同战斗而停止。`)
+    if (interrupted) parts.push(`由于恢复了备份，剩余 ${counts.skipped} 条未保存。请确认后重新保存。`)
+    else if (counts.skipped) parts.push(`${counts.skipped} 条在保存过程中被修改或移除，已跳过。`)
+    if (counts.failed) parts.push(`${counts.failed} 条保存失败，请在列表中确认。`)
     // 여러 판을 저장했으면 당번이 모모톡으로 정리해 알린다 (멈추거나 못 한 항목은 따로 알린다: 창에 묻히지 않게)
     const momo = savedNow.length >= 2 ? await momoToast(savedNow, before, studentsByKey).catch(() => null) : null
     if (momo) {
@@ -592,7 +592,7 @@ export function ImportPage({ active }: { active: boolean }) {
     const wins = savedNow.filter((r) => r.left.outcome === 'win')
     const card = await saveToast(savedNow, before, studentsByKey)
     if (card) {
-      notifyVictory(`${parts[0].replace(/\.$/, '')}${wins.length ? ` · 승리 ${wins.length}판` : ''}`, card)
+      notifyVictory(`${parts[0].replace(/\.$/, '')}${wins.length ? ` · 胜利 ${wins.length} 场` : ''}`, card)
       if (parts.length > 1) notify(parts.slice(1).join(' '), counts.failed ? 'error' : 'info')
       return
     }
@@ -636,8 +636,8 @@ export function ImportPage({ active }: { active: boolean }) {
             <TriangleAlert size={14} aria-hidden />
             <span>
               {rosterEmpty
-                ? '학생 명부가 비어 있어요. 학생 목록과 아이콘을 받아 와야 초상화를 알아볼 수 있어요.'
-                : `학생 아이콘을 읽지 못했어요${candidates.error ? ` (${candidates.error})` : ''}. 명부를 다시 동기화해 주세요.`}
+                ? '学生名册为空。需要先获取学生列表和图标，才能识别头像。'
+                 : `无法读取学生图标${candidates.error ? `（${candidates.error}）` : ''}。请重新同步学生名册。`}
             </span>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => void syncRoster()} disabled={rosterSync.running}>
               {rosterSync.running ? <Spinner /> : <RefreshCw size={14} aria-hidden />}
@@ -646,7 +646,7 @@ export function ImportPage({ active }: { active: boolean }) {
                   {rosterSync.progress.done}/{rosterSync.progress.total}
                 </span>
               ) : (
-                '학생 명부 동기화'
+                '同步学生名册'
               )}
             </button>
           </div>
@@ -655,14 +655,14 @@ export function ImportPage({ active }: { active: boolean }) {
           <p className="notice" role="status">
             <Info size={14} aria-hidden />
             <span>
-              고를 시즌이 없어서 &quot;{SCRATCH_SEASON_NAME}&quot;에 저장해요. 공식 시즌이 생기면 시즌 탭에서 옮길 수 있어요.
+              目前没有可选的赛季，将保存到“{SCRATCH_SEASON_NAME}”。之后可以在赛季标签中迁移记录。
             </span>
           </p>
         )}
-        {candidates.loading && <Spinner label="학생 아이콘 준비 중" />}
+        {candidates.loading && <Spinner label="准备学生图标中" />}
         {!candidates.loading && candidates.loaded > 0 && candidates.missing.length > 0 && (
           <p className="notice warn">
-            아이콘이 없는 학생 <span className="num">{candidates.missing.length}</span>명은 알아보지 못해요. 명부를 다시 동기화하면 받아 와요.
+            有 <span className="num">{candidates.missing.length}</span> 名学生缺少图标，无法识别。重新同步名册后会获取图标。
           </p>
         )}
 
@@ -678,13 +678,13 @@ export function ImportPage({ active }: { active: boolean }) {
       const before = await allBattles()
       return { r: await save(item, force, savedNow), before }
     })().then(({ r, before }) => {
-      if (r === 'failed') notify('저장하지 못했어요. 화면의 안내를 확인해 주세요.', 'error')
+      if (r === 'failed') notify('保存失败，请查看页面提示。', 'error')
       if (r === 'saved') {
         // 인연 랭크가 오르면 인연 대사, 아니면 이긴 판의 승리 대사 (보통 저장은 알림 없이 목록에만 표시한다)
         const rec = savedNow[0]
         if (rec)
           void saveToast(savedNow, before, studentsByKey).then((card) => {
-            if (card) notifyVictory(`${targetName}에 저장했어요 · ${roleLabel[rec.left.role]} ${rec.left.outcome === 'win' ? '승리' : '패배'}`, card)
+            if (card) notifyVictory(`已保存到「${targetName}」 · ${roleLabel[rec.left.role]} ${rec.left.outcome === 'win' ? '胜利' : '失败'}`, card)
           })
         const list = itemsRef.current
         const at = list.findIndex((x) => x.id === id)
@@ -710,7 +710,7 @@ export function ImportPage({ active }: { active: boolean }) {
       return (
         <div className="import-page phone" hidden={!active}>
           {fileInputEl}
-          <h1 className="visually-hidden">가져오기</h1>
+          <h1 className="visually-hidden">导入</h1>
           <PhoneImportStart
             targetName={targetName}
             notices={notices}
@@ -737,19 +737,19 @@ export function ImportPage({ active }: { active: boolean }) {
     const moreReview = items.some((x) => x.id !== selected?.id && x.state === 'review')
     const actions = selected
       ? [
-          { id: 'more', icon: <ImagePlus size={18} aria-hidden />, label: '스크린샷 더 고르기', run: () => fileInput.current?.click() },
-          ...(selected.panelUrl || selected.originalUrl ? [{ id: 'zoom', icon: <Maximize2 size={18} aria-hidden />, label: '원본 크게 보기', run: () => setZoom(true) }] : []),
+          { id: 'more', icon: <ImagePlus size={18} aria-hidden />, label: '选择更多截图', run: () => fileInput.current?.click() },
+          ...(selected.panelUrl || selected.originalUrl ? [{ id: 'zoom', icon: <Maximize2 size={18} aria-hidden />, label: '放大查看原图', run: () => setZoom(true) }] : []),
           ...(selected.state === 'error'
-            ? [{ id: 'retry', icon: <RefreshCw size={18} aria-hidden />, label: '다시 시도', run: () => patch(selected.id, { state: 'queued', message: undefined }) }]
+            ? [{ id: 'retry', icon: <RefreshCw size={18} aria-hidden />, label: '重试', run: () => patch(selected.id, { state: 'queued', message: undefined }) }]
             : []),
           ...((selected.state === 'duplicate' || selected.state === 'conflict') && selected.existing && !selected.existing.image && selected.output?.panelJpeg
-            ? [{ id: 'attach', icon: <ImagePlus size={18} aria-hidden />, label: '원본 붙이기', run: () => void attachImage(selected) }]
+            ? [{ id: 'attach', icon: <ImagePlus size={18} aria-hidden />, label: '附加原图', run: () => void attachImage(selected) }]
             : []),
-          ...(selected.state === 'conflict' ? [{ id: 'force', icon: <Save size={18} aria-hidden />, label: '그래도 저장', run: () => saveSelected(true) }] : []),
+          ...(selected.state === 'conflict' ? [{ id: 'force', icon: <Save size={18} aria-hidden />, label: '仍然保存', run: () => saveSelected(true) }] : []),
           ...(selected.state === 'saved' && selected.linkRetry
-            ? [{ id: 'relink', icon: <RefreshCw size={18} aria-hidden />, label: '상대 다시 연결', run: () => void retryLink(selected) }]
+            ? [{ id: 'relink', icon: <RefreshCw size={18} aria-hidden />, label: '重新关联对手', run: () => void retryLink(selected) }]
             : []),
-          { id: 'remove', icon: <Trash2 size={18} aria-hidden />, label: '목록에서 빼기', run: removeSelected, danger: true },
+          { id: 'remove', icon: <Trash2 size={18} aria-hidden />, label: '从列表移除', run: removeSelected, danger: true },
         ]
       : []
     const railTone = (x: ImportItem): { text: string; tone: RailTone } => {
@@ -760,22 +760,22 @@ export function ImportPage({ active }: { active: boolean }) {
       <div className="import-page phone reviewing" hidden={!active}>
         {fileInputEl}
         <header className="pimp-top">
-          <button type="button" className="btn btn-ghost btn-icon" aria-label="확인 그만두기 (남은 장은 그대로)" onClick={() => setReviewing(false)}>
+          <button type="button" className="btn btn-ghost btn-icon" aria-label="结束确认（剩余截图保留）" onClick={() => setReviewing(false)}>
             <X size={20} aria-hidden />
           </button>
           <div className="pimp-title">
             <h1>
-              스크린샷 확인{' '}
+              确认截图{' '}
               <span className="num">
                 {at + 1} / {items.length}
               </span>
             </h1>
-            <span className="caption">{targetName}에 저장</span>
+            <span className="caption">保存到「{targetName}」</span>
           </div>
-          <button type="button" className="btn btn-ghost btn-icon" aria-label={`가져온 스크린샷 목록 ${items.length}장`} onClick={() => setQueueOpen(true)}>
+          <button type="button" className="btn btn-ghost btn-icon" aria-label={`已导入截图列表，共 ${items.length} 张`} onClick={() => setQueueOpen(true)}>
             <List size={20} aria-hidden />
           </button>
-          <button type="button" className="btn btn-ghost btn-icon" aria-label="이 스크린샷 작업" onClick={() => setMenuOpen(true)}>
+          <button type="button" className="btn btn-ghost btn-icon" aria-label="这张截图的操作" onClick={() => setMenuOpen(true)}>
             <MoreHorizontal size={20} aria-hidden />
           </button>
         </header>
@@ -784,10 +784,10 @@ export function ImportPage({ active }: { active: boolean }) {
           <>
             {(selected.panelUrl || selected.originalUrl) && (
               <figure className="pimp-orig">
-                <img src={selected.panelUrl ?? selected.originalUrl} alt={selected.panelUrl ? '인식한 전투 리포트' : '넣은 스크린샷'} />
+                <img src={selected.panelUrl ?? selected.originalUrl} alt={selected.panelUrl ? '识别出的战斗报告' : '已添加的截图'} />
                 <button type="button" className="pimp-zoom" onClick={() => setZoom(true)}>
                   <Maximize2 size={14} aria-hidden />
-                  크게
+                  放大
                 </button>
               </figure>
             )}
@@ -807,16 +807,16 @@ export function ImportPage({ active }: { active: boolean }) {
             {selected.similarTo && selected.state === 'review' && (
               <p className="notice warn" role="status">
                 <TriangleAlert size={14} aria-hidden />
-                비슷한 화면이 이미 저장돼 있어요. 같은 전투를 다시 찍은 건 아닌지 확인해 주세요.
+                已保存过相似画面，请确认是否重复截取了同一场战斗。
               </p>
             )}
             {selected.maybeNewStudent && selected.state === 'review' && (
               <p className="notice warn" role="status">
                 <TriangleAlert size={14} aria-hidden />
-                알아보지 못한 초상화가 있어요. 새로 나온 학생이라면 학생 명부에서 동기화를 한 뒤 다시 넣어 주세요.
+                有无法识别的头像。如果是新学生，请先在学生名册中同步，再重新添加。
               </p>
             )}
-            {(selected.state === 'queued' || selected.state === 'processing') && <DutyWaiting label="스크린샷을 읽는 중이에요" />}
+            {(selected.state === 'queued' || selected.state === 'processing') && <DutyWaiting label="正在读取截图" />}
             {editable && (
               <PhoneReviewEditor
                 draft={selected.draft!}
@@ -837,21 +837,21 @@ export function ImportPage({ active }: { active: boolean }) {
             )}
           </>
         ) : (
-          <p className="caption">위에서 확인할 스크린샷을 골라 주세요.</p>
+          <p className="caption">请从上方选择需要确认的截图。</p>
         )}
         {selected && (
-          <div className="pimp-bar" role="group" aria-label="이 스크린샷">
+          <div className="pimp-bar" role="group" aria-label="这张截图">
             {attention > 0 && nextAttention && (selected.state === 'review' || selected.state === 'saving') && (
               <p className="pimp-bar-note">
                 <TriangleAlert size={14} aria-hidden />
-                확인할 칸 <span className="num">{attention}</span>개 · <strong>{attentionLabel(nextAttention)}</strong>
+                待确认 <span className="num">{attention}</span> 处 · <strong>{attentionLabel(nextAttention)}</strong>
               </p>
             )}
             <div className="pimp-bar-row">
               {selected.state === 'review' || selected.state === 'saving' ? (
                 <>
                   <button type="button" className="btn btn-secondary" onClick={goNext} disabled={selected.state === 'saving' || items.length < 2}>
-                    건너뛰기
+                    跳过
                   </button>
                   <button
                     type="button"
@@ -860,7 +860,7 @@ export function ImportPage({ active }: { active: boolean }) {
                     onClick={() => (attention > 0 && nextAttention ? focusAttention(nextAttention) : saveSelected(false))}
                   >
                     {selected.state === 'saving' && <Spinner />}
-                    {moreReview ? '저장하고 다음' : '저장'}{' '}
+                    {moreReview ? '保存并继续' : '保存'}{' '}
                     <span className="num pimp-count">
                       {at + 1}/{items.length}
                     </span>
@@ -870,25 +870,25 @@ export function ImportPage({ active }: { active: boolean }) {
               ) : selected.state === 'conflict' ? (
                 <>
                   <button type="button" className="btn btn-secondary" onClick={goNext} disabled={items.length < 2}>
-                    건너뛰기
+                    跳过
                   </button>
                   <button type="button" className="btn btn-primary pimp-main" onClick={() => saveSelected(true)} disabled={saveLocked}>
                     <Save size={16} aria-hidden />
-                    그래도 저장
+                    仍然保存
                   </button>
                 </>
               ) : selected.state === 'queued' || selected.state === 'processing' ? (
                 <>
                   <p className="pimp-reading">
-                    <Spinner label="읽는 중" />
+                    <Spinner label="读取中" />
                   </p>
                   <button type="button" className="btn btn-secondary pimp-main" onClick={goNext} disabled={items.length < 2}>
-                    건너뛰기
+                    跳过
                   </button>
                 </>
               ) : (
                 <button type="button" className="btn btn-primary pimp-main" onClick={items.length > 1 ? goNext : () => setReviewing(false)}>
-                  {items.length > 1 ? '다음 장' : '처음 화면으로'}
+                  {items.length > 1 ? '下一张' : '返回开始页'}
                   <ArrowRight size={16} aria-hidden />
                 </button>
               )}
@@ -896,8 +896,8 @@ export function ImportPage({ active }: { active: boolean }) {
           </div>
         )}
 
-        <Dialog open={menuOpen && !!selected} title="이 스크린샷" onClose={() => setMenuOpen(false)}>
-          <ul className="pchoices" aria-label="이 스크린샷 작업">
+        <Dialog open={menuOpen && !!selected} title="这张截图" onClose={() => setMenuOpen(false)}>
+          <ul className="pchoices" aria-label="这张截图的操作">
             {actions.map((a) => (
               <li key={a.id}>
                 <button
@@ -917,23 +917,23 @@ export function ImportPage({ active }: { active: boolean }) {
         </Dialog>
         <Dialog
           open={queueOpen}
-          title={`가져온 스크린샷 ${items.length}`}
+          title={`已导入截图 ${items.length}`}
           onClose={() => setQueueOpen(false)}
           footer={
             <>
               <button type="button" className="btn btn-ghost" onClick={clearDone} disabled={!!batch}>
                 <Trash2 size={16} aria-hidden />
-                끝난 항목 정리
+                清理已完成项
               </button>
               <button type="button" className="btn btn-primary" disabled={saveLocked || !readyItems.length} onClick={() => void saveAll()}>
                 {batch ? <Spinner /> : <Save size={16} aria-hidden />}
                 {batch ? (
                   <span className="num">
-                    저장 중 {batch.done}/{batch.total}
+                    保存中 {batch.done}/{batch.total}
                   </span>
                 ) : (
                   <>
-                    저장 가능 <span className="num">{readyItems.length}</span>장 모두 저장
+                    保存全部可保存的 <span className="num">{readyItems.length}</span> 张
                   </>
                 )}
               </button>
@@ -942,10 +942,10 @@ export function ImportPage({ active }: { active: boolean }) {
         >
           {waiting > 0 && (
             <p className="caption" role="status">
-              인식 대기 {waiting}장
+              {waiting} 张等待识别
             </p>
           )}
-          <ul className="queue" aria-label="가져온 스크린샷 목록">
+          <ul className="queue" aria-label="已导入截图列表">
             {items.map((item) => (
               <li key={item.id}>
                 <button
@@ -967,8 +967,8 @@ export function ImportPage({ active }: { active: boolean }) {
             ))}
           </ul>
         </Dialog>
-        <Dialog open={zoom && !!selected} title="원본 리포트" wide onClose={() => setZoom(false)}>
-          {selected && (selected.panelUrl || selected.originalUrl) && <img className="full-image" src={selected.panelUrl ?? selected.originalUrl} alt="원본 리포트 크게" />}
+        <Dialog open={zoom && !!selected} title="原图报告" wide onClose={() => setZoom(false)}>
+          {selected && (selected.panelUrl || selected.originalUrl) && <img className="full-image" src={selected.panelUrl ?? selected.originalUrl} alt="放大查看原图报告" />}
         </Dialog>
       </div>
     )
@@ -988,23 +988,23 @@ export function ImportPage({ active }: { active: boolean }) {
         >
           <ImagePlus size={28} aria-hidden />
           <p className="dropzone-hint">
-            스크린샷을 여기에 끌어 놓거나
+            将截图拖放到这里，
             <br />
-            <kbd>Ctrl</kbd>+<kbd>V</kbd>로 붙여넣으세요
+            或按 <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴
           </p>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => fileInput.current?.click()}>
             <FolderOpen size={14} aria-hidden />
-            파일 선택
+            选择文件
           </button>
           {fileInputEl}
-          <p className="caption">전투 리포트 상세 화면을, 디스코드 오버레이를 끈 상태로 캡처해 주세요.</p>
+          <p className="caption">请截取战斗报告详情画面，并事先关闭 Discord 覆盖层。</p>
         </div>
 
         {notices}
 
         <div className="queue-head">
           <h2>
-            가져온 스크린샷 <span className="num muted">{items.length}</span>
+            已导入截图 <span className="num muted">{items.length}</span>
           </h2>
           <div className="queue-actions">
             <button
@@ -1016,26 +1016,26 @@ export function ImportPage({ active }: { active: boolean }) {
               {batch ? <Spinner /> : <Save size={14} aria-hidden />}
               {batch ? (
                 <span className="num">
-                  저장 중 {batch.done}/{batch.total}
+                  保存中 {batch.done}/{batch.total}
                 </span>
               ) : (
                 <>
-                  모두 저장 <span className="num">{readyItems.length || ''}</span>
+                  全部保存 <span className="num">{readyItems.length || ''}</span>
                 </>
               )}
             </button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={clearDone} disabled={!!batch}>
               <Trash2 size={14} aria-hidden />
-              끝난 항목 정리
+              清理已完成项
             </button>
           </div>
           {waiting > 0 && (
             <p className="caption" role="status">
-              인식 대기 {waiting}장
+              {waiting} 张等待识别
             </p>
           )}
         </div>
-        <ul className="queue" aria-label="가져온 스크린샷 목록">
+        <ul className="queue" aria-label="已导入截图列表">
           {items.map((item) => (
             <li key={item.id}>
               <button
@@ -1057,12 +1057,12 @@ export function ImportPage({ active }: { active: boolean }) {
         </ul>
       </aside>
 
-      <section className="import-main" aria-label="인식 결과 확인">
+      <section className="import-main" aria-label="确认识别结果">
         {!selected ? (
           // 좁은 화면에서는 위의 넣기 상자와 겹치는 안내라 숨긴다
           <div className="import-empty">
-            <DutyEmptyState icon={<ImagePlus size={40} />} title="스크린샷을 넣어 주세요">
-              왼쪽에 끌어 놓거나 Ctrl+V로 붙여넣으면 승패와 편성을 자동으로 읽어요.
+            <DutyEmptyState icon={<ImagePlus size={40} />} title="请添加截图">
+              将截图拖到左侧，或按 Ctrl+V 粘贴，即可自动识别胜负与编成。
             </DutyEmptyState>
           </div>
         ) : (
@@ -1136,10 +1136,10 @@ function ReviewPanel({
         <div>
           <h1>{item.name}</h1>
           <p className="review-season">
-            저장할 시즌 <strong>{seasonName}</strong>
+            保存到赛季 <strong>{seasonName}</strong>
           </p>
           <label className="played-at">
-            전투 시각
+            战斗时间
             <input
               className="input input-sm"
               type="datetime-local"
@@ -1148,51 +1148,51 @@ function ReviewPanel({
               onChange={(e) => onPlayedAt(fromLocalInput(e.target.value))}
             />
             {!item.playedAt ? (
-              <span>비워 두면 가져온 시각으로 정렬해요</span>
+              <span>留空则按导入时间排序</span>
             ) : item.playedAtSource === 'file' ? (
-              <span>스크린샷 파일 시각이에요. 다르면 고쳐 주세요</span>
+              <span>这是截图文件的修改时间，如有出入请修改</span>
             ) : null}
           </label>
         </div>
         <div className="review-actions">
           <button type="button" className="btn btn-ghost" onClick={onRemove} disabled={item.state === 'saving'}>
             <Trash2 size={16} aria-hidden />
-            목록에서 빼기
+            从列表移除
           </button>
           {item.state === 'error' && (
             <button type="button" className="btn btn-secondary" onClick={onRetry}>
               <RefreshCw size={16} aria-hidden />
-              다시 시도
+              重试
             </button>
           )}
           {(item.state === 'duplicate' || item.state === 'conflict') && item.existing && !item.existing.image && item.output?.panelJpeg && (
             <button type="button" className="btn btn-primary" onClick={onAttach} disabled={batchRunning}>
               <ImagePlus size={16} aria-hidden />
-              원본 붙이기
+              附加原图
             </button>
           )}
           {item.state === 'saved' && item.linkRetry && (
             <button type="button" className="btn btn-secondary" onClick={onRetryLink}>
               <RefreshCw size={16} aria-hidden />
-              상대 다시 연결
+              重新关联对手
             </button>
           )}
           {item.state === 'conflict' && (
             <button type="button" className="btn btn-secondary" onClick={() => onSave(true)} disabled={batchRunning}>
               <Save size={16} aria-hidden />
-              그래도 저장
+              仍然保存
             </button>
           )}
           {item.state === 'review' && next && (
             <button type="button" className="btn btn-secondary" onClick={() => focusAttention(next)}>
               <TriangleAlert size={16} aria-hidden />
-              확인할 칸으로
+              跳到待确认处
             </button>
           )}
           {(item.state === 'review' || item.state === 'saving') && (
             <button type="button" className="btn btn-primary" disabled={attention > 0 || item.state === 'saving' || batchRunning} onClick={() => onSave(false)}>
               {item.state === 'saving' ? <Spinner /> : <Save size={16} aria-hidden />}
-              {attention > 0 ? `확인할 항목 ${attention}개 남음` : '저장'}
+              {attention > 0 ? `还有 ${attention} 处待确认` : '保存'}
             </button>
           )}
         </div>
@@ -1213,23 +1213,23 @@ function ReviewPanel({
       {item.similarTo && item.state === 'review' && (
         <p className="notice warn" role="status">
           <TriangleAlert size={14} aria-hidden />
-          비슷한 화면이 이미 저장돼 있어요. 같은 전투를 다시 찍은 건 아닌지 확인해 주세요.
+          已保存过相似画面，请确认是否重复截取了同一场战斗。
         </p>
       )}
       {item.maybeNewStudent && item.state === 'review' && (
         <p className="notice warn" role="status">
           <TriangleAlert size={14} aria-hidden />
-          알아보지 못한 초상화가 있어요. 새로 나온 학생이라면 학생 명부에서 동기화를 한 뒤 다시 넣어 주세요.
+          有无法识别的头像。如果是新学生，请先在学生名册中同步，再重新添加。
         </p>
       )}
 
-      {(item.state === 'processing' || item.state === 'queued') && <DutyWaiting label="스크린샷을 읽는 중이에요" />}
+      {(item.state === 'processing' || item.state === 'queued') && <DutyWaiting label="正在读取截图" />}
 
       {/* 원본과 편집기: 넓으면 나란히(원본은 스크롤해도 옆에 남는다), 좁으면 원본 아래 편집기 */}
       <div className={`review-body ${editable && (item.panelUrl || item.originalUrl) ? 'with-editor' : ''}`}>
         {(item.panelUrl || item.originalUrl) && (
           <figure className={`review-panel${item.panelUrl ? '' : ' original'}`}>
-            <img src={item.panelUrl ?? item.originalUrl} alt={item.panelUrl ? '인식한 전투 리포트' : '넣은 스크린샷'} />
+            <img src={item.panelUrl ?? item.originalUrl} alt={item.panelUrl ? '识别出的战斗报告' : '已添加的截图'} />
           </figure>
         )}
         {editable && (
