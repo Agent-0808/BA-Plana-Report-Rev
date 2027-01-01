@@ -24,7 +24,7 @@ export function NumberStepper({ id, label, value, min, max, onChange }: { id: st
   const clamp = (n: number) => Math.min(max, Math.max(min, Math.round(n)))
   return (
     <span className="stepper">
-      <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={`${label} 줄이기`} disabled={value <= min} onClick={() => onChange(clamp(value - 1))}>
+      <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={`${label}减少`} disabled={value <= min} onClick={() => onChange(clamp(value - 1))}>
         <Minus size={14} aria-hidden />
       </button>
       <input
@@ -37,7 +37,7 @@ export function NumberStepper({ id, label, value, min, max, onChange }: { id: st
         value={value}
         onChange={(e) => onChange(clamp(Number(e.target.value) || min))}
       />
-      <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={`${label} 늘리기`} disabled={value >= max} onClick={() => onChange(clamp(value + 1))}>
+      <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={`${label}增加`} disabled={value >= max} onClick={() => onChange(clamp(value + 1))}>
         <Plus size={14} aria-hidden />
       </button>
     </span>
@@ -82,8 +82,8 @@ export function OutcomeBadge({ outcome }: { outcome: Outcome }) {
 export function ScopeBadge({ text, detail }: { text: string; detail: ReactNode }) {
   return (
     <span className="scope">
-      <span className="badge badge-neutral scope-badge">기준 · {text}</span>
-      <InfoTip label="기준">{detail}</InfoTip>
+      <span className="badge badge-neutral scope-badge">基准 · {text}</span>
+      <InfoTip label="基准">{detail}</InfoTip>
     </span>
   )
 }
@@ -177,7 +177,7 @@ export function InfoTip({ label, children, id: givenId }: { label: string; child
         ref={btn}
         type="button"
         className={`info-tip ${open ? 'open' : ''}`}
-        aria-label={`${label} 설명`}
+        aria-label={`${label}说明`}
         aria-expanded={pinned}
         aria-describedby={id}
         onClick={(e) => {
@@ -207,7 +207,7 @@ export function InfoTip({ label, children, id: givenId }: { label: string; child
 export function OwnerOnlyBadge() {
   return (
     <span className="badge badge-neutral">
-      운영자 기록
+      运营者记录
     </span>
   )
 }
@@ -215,7 +215,7 @@ export function OwnerOnlyBadge() {
 /** 정식 버전(1.0) 전이라 앱 이름과 버전 옆에 붙인다 (사용자 결정 2026-10-19: 기록이 충분히 쌓이면 메이저 버전으로 올리며 뗀다) */
 export function BetaBadge() {
   return (
-    <span className="badge badge-beta" title="정식 출시 전 베타 버전이에요. 기록이 충분히 쌓이면 1.0으로 올려요.">
+    <span className="badge badge-beta" title="正式发布前的测试版本，记录积累充分后会升级为 1.0。">
       BETA
     </span>
   )
@@ -225,7 +225,7 @@ export function BetaBadge() {
 export function StudentIcon({ student, size = 32 }: { student: RosterStudent | undefined; size?: number }) {
   if (!student) {
     return (
-      <span className="student-icon empty" style={{ width: size, height: size }} aria-label="비어 있음">
+      <span className="student-icon empty" style={{ width: size, height: size }} aria-label="空">
         –
       </span>
     )
@@ -250,7 +250,7 @@ export function StudentChip({ studentKey, size = 28, showName = true }: { studen
   return (
     <span className="student-chip">
       <StudentIcon student={s} size={size} />
-      {showName && <span className="student-chip-name">{s?.name ?? (studentKey ? `#${studentKey}` : '빈칸')}</span>}
+      {showName && <span className="student-chip-name">{s?.name ?? (studentKey ? `#${studentKey}` : '空位')}</span>}
     </span>
   )
 }
@@ -259,7 +259,7 @@ export function StudentChip({ studentKey, size = 28, showName = true }: { studen
 export function TeamStrip({ strikers, specials, size = 28 }: { strikers: (string | null)[]; specials: (string | null)[]; size?: number }) {
   const { studentsByKey } = useApp()
   const key = (k: string | null) => (k === '-' ? null : k)
-  const name = (k: string | null) => (key(k) ? (studentsByKey.get(key(k)!)?.name ?? '알 수 없음') : '빈칸')
+  const name = (k: string | null) => (key(k) ? (studentsByKey.get(key(k)!)?.name ?? '未知') : '空位')
   return (
     <span className="team-strip">
       <span className="visually-hidden">
@@ -319,7 +319,7 @@ export function WinRateCell({ wins, games, minGames }: { wins: number; games: nu
         <span className="num winrate-value">{pct(rate)}</span>
         <span className="num winrate-count">
           {wins}/{games}
-          {low && <span className="low-sample-tag"> · 적음</span>}
+          {low && <span className="low-sample-tag"> · 偏少</span>}
         </span>
       </div>
       <div className="winrate-bar" aria-hidden>
@@ -330,26 +330,26 @@ export function WinRateCell({ wins, games, minGames }: { wins: number; games: nu
 }
 
 /** 기대 승률을 셀 수 없을 때 (화면 읽기 프로그램용 문장) */
-export const EXPECTED_NONE = '이 조합이 만난 상대를 이 시즌 다른 조합이 만난 기록이 없거나 편성에 빈 칸이 있어 기대 승률을 셀 수 없어요'
+export const EXPECTED_NONE = '该编成遇到过的对手本赛季没有其他编成遇到过，或编成中有空位，因此无法计算预期胜率'
 
 /** 승률 머리글 물음표에 넣는 기대 승률 읽는 법 (ExpectedRate의 기호 견본) */
 export function ExpectedLegend() {
   return (
     <ul>
       <li>
-        <span className="legend-chip">기대 40%</span> 이 조합이 만난 상대를 이 시즌 다른 조합들이 만났을 때 이긴 비율
+        <span className="legend-chip">预期 40%</span> 该编成遇到过的对手本赛季被其他编成遇到时，其他编成的获胜比例
       </li>
       <li>
-        <span className="legend-chip up">+12%p</span> 같은 상대를 만난 다른 조합들보다 잘 싸움 · <span className="legend-chip down">−8%p</span> 못 싸움
+        <span className="legend-chip up">+12%p</span> 面对相同对手时比其他编成打得更好 · <span className="legend-chip down">−8%p</span> 打得更差
       </li>
       <li>
-        <span className="legend-chip">(+9%p)</span> 상대를 다른 판에서 만난 기록이 적어 참고만
+        <span className="legend-chip">(+9%p)</span> 对手在其他对局中的样本较少，仅供参考
       </li>
       <li>
-        <span className="legend-chip">· 3/5판</span> 기대를 셀 수 있었던 판끼리만 비교
+        <span className="legend-chip">· 3/5场</span> 仅比较可以计算预期胜率的对局
       </li>
       <li>
-        <span className="legend-chip">기대 –</span> 비교할 판이 없음 (상대를 다른 조합이 만난 적이 없거나 편성에 빈 칸)
+        <span className="legend-chip">预期 –</span> 没有可比较的对局（其他编成没有遇到过这些对手，或编成中有空位）
       </li>
     </ul>
   )
@@ -367,7 +367,7 @@ export function ExpectedRate({ e, games, minGames }: { e: ExpectedWL; games: num
   if (level === 'none') {
     return (
       <div className="expected-line">
-        <span aria-hidden>기대 –</span>
+        <span aria-hidden>预期 –</span>
         <span className="visually-hidden">{EXPECTED_NONE}</span>
       </div>
     )
@@ -377,17 +377,17 @@ export function ExpectedRate({ e, games, minGames }: { e: ExpectedWL; games: num
   const partial = e.games < games
   const gapText = `${gap > 0 ? '+' : gap < 0 ? '−' : '±'}${Math.abs(gap)}%p`
   const sentence = [
-    `기대 승률 ${expected}%: 이 조합이 만난 상대를 이 시즌 다른 조합들이 만났을 때 이긴 비율이에요.`,
-    partial ? `${games}판 중 기대를 셀 수 있었던 ${e.games}판 기준이에요.` : '',
-    `같은 판에서 실제로는 ${pct(e.wins / e.games)} 이겨 기대보다 ${gap > 0 ? `${gap}%p 높아요` : gap < 0 ? `${-gap}%p 낮아요` : '차이가 없어요'}.`,
-    level === 'weak' ? `상대들을 다른 판에서 만난 기록이 적어 참고만 하세요.` : '',
+    `预期胜率 ${expected}%：该编成遇到过的对手，本赛季被其他编成遇到时，其他编成的获胜比例。`,
+    partial ? `${games}场中有 ${e.games}场可以计算预期胜率。` : '',
+    `实际胜率为 ${pct(e.wins / e.games)}，比预期${gap > 0 ? `高 ${gap}%p` : gap < 0 ? `低 ${-gap}%p` : '持平'}。`,
+    level === 'weak' ? `对手在其他对局中的样本较少，仅供参考。` : '',
   ]
     .filter(Boolean)
     .join(' ')
   return (
     <div className="expected-line">
       <span aria-hidden>
-        기대 {expected}%{partial && <span className="num"> · {e.games}/{games}판</span>}
+        预期 {expected}%{partial && <span className="num"> · {e.games}/{games}场</span>}
       </span>
       <span aria-hidden className={`num expected-gap ${level === 'weak' ? 'weak' : gap > 0 ? 'up' : gap < 0 ? 'down' : ''}`}>
         {level === 'weak' ? `(${gapText})` : gapText}
@@ -525,7 +525,7 @@ export function Dialog({
                 <h2 id={titleId}>{title}</h2>
               )}
               {headerAction}
-              <button type="button" className="btn btn-ghost btn-icon" aria-label="닫기" onClick={close} disabled={busy}>
+              <button type="button" className="btn btn-ghost btn-icon" aria-label="关闭" onClick={close} disabled={busy}>
                 <X size={18} aria-hidden />
               </button>
             </header>
@@ -570,7 +570,7 @@ export function ConfirmDialog({
       footer={
         <>
           <button type="button" className="btn btn-secondary" onClick={onClose} disabled={working}>
-            취소
+            取消
           </button>
           <button
             type="button"
@@ -616,7 +616,7 @@ export function Toasts({ page = false }: { page?: boolean }) {
         <div key={t.id} className={`toast toast-${t.kind}`} role={t.kind === 'error' ? 'alert' : 'status'}>
           {t.kind === 'success' ? <CircleCheck size={16} aria-hidden /> : t.kind === 'error' ? <CircleX size={16} aria-hidden /> : <Info size={16} aria-hidden />}
           <span>{t.text}</span>
-          <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label="알림 닫기" onClick={() => dismissToast(t.id)}>
+          <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label="关闭通知" onClick={() => dismissToast(t.id)}>
             <X size={14} aria-hidden />
           </button>
         </div>
@@ -673,10 +673,10 @@ function VictoryCard({ toast, victory, onClose }: { toast: Toast; victory: Victo
           {victory.bondUp ? (
             <span className="badge badge-bond">
               <Heart size={11} aria-hidden fill="currentColor" />
-              인연 랭크 {victory.bondUp.from} → {victory.bondUp.to}
+              羁绊等级 {victory.bondUp.from} → {victory.bondUp.to}
             </span>
           ) : (
-            <span className="badge badge-win">승리</span>
+            <span className="badge badge-win">胜利</span>
           )}
         </p>
         <p className="victory-line">{victory.line}</p>
@@ -685,7 +685,7 @@ function VictoryCard({ toast, victory, onClose }: { toast: Toast; victory: Victo
           {toast.text}
         </p>
       </div>
-      <button type="button" className="btn btn-ghost btn-icon btn-sm victory-close" aria-label="알림 닫기" onClick={onClose}>
+      <button type="button" className="btn btn-ghost btn-icon btn-sm victory-close" aria-label="关闭通知" onClick={onClose}>
         <X size={14} aria-hidden />
       </button>
     </div>
@@ -728,16 +728,16 @@ export function Pager({
   const from = page * size + 1
   const to = Math.min(total, (page + 1) * size)
   return (
-    <nav className="pager" aria-label={`${label} 쪽`}>
-      <button type="button" className="btn btn-secondary btn-sm" onClick={() => go(page - 1)} disabled={page === 0} aria-label={`${label} 이전 쪽`}>
+    <nav className="pager" aria-label={`${label}页`}>
+      <button type="button" className="btn btn-secondary btn-sm" onClick={() => go(page - 1)} disabled={page === 0} aria-label={`${label}上一页`}>
         <ChevronLeft size={14} aria-hidden />
-        이전
+        上一页
       </button>
       <span className="pager-status num" aria-live="polite">
         {from}–{to} <span className="caption">/ {total}</span>
       </span>
-      <button type="button" className="btn btn-secondary btn-sm" onClick={() => go(page + 1)} disabled={page >= pages - 1} aria-label={`${label} 다음 쪽`}>
-        다음
+      <button type="button" className="btn btn-secondary btn-sm" onClick={() => go(page + 1)} disabled={page >= pages - 1} aria-label={`${label}下一页`}>
+        下一页
         <ChevronRight size={14} aria-hidden />
       </button>
     </nav>
