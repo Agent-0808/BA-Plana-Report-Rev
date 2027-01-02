@@ -34,7 +34,6 @@ import {
   type OpponentsFile,
   type OpponentTarget,
 } from '../shared/opponents'
-import { hashItem, isLinkKey, opponentItem, type VaultLink, type VaultOpponent, type VaultPatchItem } from './vault/items'
 import { type Storage, isBackupPath, isDataShape } from './storage'
 import { SQUAD_LIMITS, type SquadsFile, emptySquads, normalizeSquad, normalizeSquads } from '../shared/squads'
 import { OWNED_MAX, SCRATCH_SEASON_NAME } from '../shared/constants'
@@ -48,7 +47,6 @@ import {
   type BattleDto,
   type OfficialSeasonList,
   type SeasonDto,
-  type SharedStats,
   type SettingsDto,
   type SyncDto,
   type SyncKind,
@@ -63,7 +61,6 @@ import {
   normalizeAliasPresets,
   normalizeOfficialList,
   normalizeSettings,
-  normalizeSharedStats,
   recordKey,
   seasonDto,
   squadDto,
@@ -358,18 +355,6 @@ export class AppService {
     } catch (e) {
       return { list: await this.getOfficialSeasons(), error: `未能获取赛季列表：${(e as Error).message}` }
     }
-  }
-
-  /**
-   * 공유 통계(누구나 보는 집계)를 받는다. 저장하지 않는다. 시즌 목록과 같은 서버의 /api/stats/:id
-   * fresh: 직접 새로고침 (HTTP 캐시를 건너뜀)
-   */
-  async fetchSharedStats(seasonId: string, fresh = false): Promise<SharedStats> {
-    assertText(seasonId, 64, '赛季')
-    if (!this.opts.seasonsUrl) throw new Error('没有可用于获取共享统计的服务器。')
-    const url = new URL(`stats/${encodeURIComponent(seasonId)}`, new URL('./', this.opts.seasonsUrl))
-    if (fresh) url.searchParams.set('fresh', String(Date.now()))
-    return normalizeSharedStats(await fetchJson(url.href, { timeoutMs: 15_000, maxBytes: 1024 * 1024 }))
   }
 
   /**
@@ -1019,75 +1004,6 @@ export class AppService {
       }
       const file = applied.length ? await this.commitOpponents({ ...o, links, excluded: [...excluded] }) : o
       return { file, applied, skipped }
-    })
-  }
-
-  // ── 상대 기록 금고 (웹 동기화, src/core/vault/engine.ts가 부른다. docs/opponent-vault.md) ──
-  /** 금고 동기화용: 지금 상대 기록과 이 기기에 있는 전투 ID */
-  vaultSnapshot(): Promise<{ file: OpponentsFile; battleIds: string[] }> {
-    return this.exclusive(async () => ({ file: structuredClone(await this.loadOpponents()), battleIds: (await this.loadData()).battles.map((b) => b.id) }))
-  }
-
-  /**
-   * 금고에서 받은 변경을 한 번에 적용한다 (상대 먼저, 그다음 연결). 계획한 뒤 이 기기에서 바뀐 항목은 건너뛴다(skipped).
-   * 연결 없음(null)은 항목이 없는 것과 같게 본다. 아직 이 기기에 없는 전투·상대를 가리키는 연결은 적용하지 않고 parked로 돌려준다.
-   * reset이면 상대 기록을 비우고 받은 것으로 채운다
-   */
-  applyVaultPatch(items: VaultPatchItem[], opts: { reset?: boolean } = {}): Promise<{ skipped: string[]; parked: string[] }> {
-    return this.exclusive(async () => {
-      const reset = opts.reset === true
-      const cur = reset ? emptyOpponents() : await this.loadOpponents()
-      const battles = new Set((await this.loadData()).battles.map((b) => b.id))
-      const opponents = new Map(cur.opponents.map((o) => [o.id, o]))
-      const links = { ...cur.links }
-      const excluded = new Set(cur.excluded)
-      const linkOf = (b: string): string | null => links[b] ?? (excluded.has(b) ? EXCLUDED : null)
-      const hashNow = (key: string): string | null => {
-        const id = key.slice(2)
-        if (key.startsWith('o:')) {
-          const o = opponents.get(id)
-          return o ? hashItem(opponentItem(o)) : null
-        }
-        const to = linkOf(id)
-        return to === null ? null : hashItem({ t: 'l', b: id, to })
-      }
-      const skipped: string[] = []
-      const parked: string[] = []
-      let changed = reset
-      const ordered = [...items].sort((a, b) => Number(isLinkKey(a.key)) - Number(isLinkKey(b.key)))
-      for (const it of ordered) {
-        const id = it.key.slice(2)
-        const link = isLinkKey(it.key)
-        // 연결 없음의 해시는 항목이 없는 것(null)과 같다
-        const expect = link && it.expect === hashItem({ t: 'l', b: id, to: null }) ? null : it.expect
-        if (!reset && hashNow(it.key) !== expect) {
-          skipped.push(it.key)
-          continue
-        }
-        if (!link) {
-          if (it.op === 'delete') {
-            opponents.delete(id)
-            for (const [b, v] of Object.entries(links)) if (v === id) delete links[b]
-          } else {
-            const d = it.data as VaultOpponent
-            opponents.set(id, { id, seasonId: d.seasonId, name: d.name, note: d.note, createdAt: d.createdAt })
-          }
-          changed = true
-          continue
-        }
-        const to = it.op === 'delete' ? null : (it.data as VaultLink).to
-        if (to !== null && (!battles.has(id) || (to !== EXCLUDED && !opponents.has(to)))) {
-          parked.push(it.key)
-          continue
-        }
-        delete links[id]
-        excluded.delete(id)
-        if (to === EXCLUDED) excluded.add(id)
-        else if (to) links[id] = to
-        changed = true
-      }
-      if (changed) await this.commitOpponents({ schema: OPPONENTS_SCHEMA, opponents: [...opponents.values()], links, excluded: [...excluded] })
-      return { skipped, parked }
     })
   }
 

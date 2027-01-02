@@ -5,8 +5,7 @@
 
 import { SyncAborted, freshMeta, runSync, type SyncMeta, type SyncMetaStore, type SyncTransport } from '../../../core/sync/engine'
 import { SYNC_CLIENT_VERSION, normalizeContributors, normalizeShareLimitPerson, normalizeShareLimits, normalizeShareRecords, normalizeStaff, normalizeStatsBudget, type OfficialSeason, type PullResponse, type PushChange, type PushResult } from '../../../core/sync/model'
-import type { CloudApi, CloudService, CloudState, CloudUser, LoginOutcome, VaultApi, VaultView } from '../../../preload/api'
-import { createVault } from './vault'
+import type { CloudApi, CloudService, CloudState, CloudUser, LoginOutcome } from '../../../preload/api'
 
 const META_STORE = 'meta'
 const META_KEY = 'state'
@@ -46,10 +45,7 @@ export interface CloudEnv {
   afterSignOut(): Promise<void>
   /** 동기화 상태를 둘 IndexedDB·localStorage 이름 (앱은 데이터 폴더마다 따로: 다른 폴더의 기록을 지울 기록으로 보지 않게) */
   metaDb: string
-  vaultDb: string
   lastSyncKey: string
-  /** 금고에 이 기기를 등록할 때의 기본 이름 */
-  deviceName: string
   /** 서버가 옛 판이라고 거절할 때 보여 줄 말 (없으면 서버 안내 그대로) */
   outdatedMessage?: string
   /**
@@ -137,34 +133,11 @@ export interface CloudHooks {
 /** 로컬 모드에서 서버 기능을 부르면 돌려주는 오류 문구 (화면에는 노출되지 않음) */
 const LOCAL_ONLY_MESSAGE = '本地模式未启用云功能'
 
-const VAULT_OFF: VaultView = { status: 'unavailable', lockReason: null, isMain: false, noMain: false, rekeyPending: false, parked: 0, error: null, limited: 0 }
-
-/** 로컬 모드용 금고 껍데기: 상태는 늘 unavailable, 모든 동작은 거절 */
-function disabledVault(): VaultApi {
-  const fail = () => Promise.reject(new Error(LOCAL_ONLY_MESSAGE))
-  return {
-    getView: () => VAULT_OFF,
-    onChange: () => () => undefined,
-    setup: fail,
-    unlock: fail,
-    changePassword: fail,
-    newRecoveryCode: fail,
-    rekey: fail,
-    resumeRekey: fail,
-    claimMain: fail,
-    turnOff: fail,
-    devices: fail,
-    renameDevice: fail,
-    removeDevice: fail,
-  }
-}
-
 /** 로컬 전용 모드의 cloud: 어떤 요청·저장소·타이머도 만들지 않는다 (상태는 항상 off) */
 export function disabledCloud(): { cloud: CloudApi; hooks: CloudHooks } {
   const state: CloudState = { status: 'off', user: null, lastSyncedAt: null, notice: null, limited: 0, isAdmin: false, alwaysShares: false, statsSeasons: [], signingIn: false }
   const fail = () => Promise.reject(new Error(LOCAL_ONLY_MESSAGE))
   const cloud: CloudApi = {
-    vault: disabledVault(),
     getState: () => state,
     onChange: () => () => undefined,
     onDataChanged: () => () => undefined,
@@ -222,23 +195,6 @@ export function createCloud(service: CloudService, env: CloudEnv): { cloud: Clou
   let state: CloudState = { status: 'signed-out', user: null, lastSyncedAt: readLastSync(), notice: null, limited: 0, isAdmin: false, alwaysShares: false, statsSeasons: [], signingIn: false }
   const listeners = new Set<(s: CloudState) => void>()
   const dataListeners = new Set<() => void>()
-  // 상대 기록 금고 (platform/vault.ts): 기본 동기화가 끝난 뒤에 돈다
-  const { vault, hooks: vaultHooks } = createVault(
-    service,
-    (path, init) =>
-      api(path, init).catch((e) => {
-        // 금고 요청에서 세션이 끝난 것을 알았다: 열쇠를 지우고 로그아웃 상태로 (지우기는 지금 금고 작업이 끝난 뒤에 돌므로 기다리지 않는다)
-        if (e instanceof SignedOut && state.user) {
-          void vaultHooks.signedOut(false).catch(() => undefined)
-          set({ status: 'signed-out', user: null, isAdmin: false, alwaysShares: false, statsSeasons: [] })
-          notice('info', '로그인이 끝났어요. 다시 로그인하면 이어서 동기화해요.')
-        }
-        throw e
-      }),
-    () => csrf,
-    (kind, text) => notice(kind, text),
-    { dbName: env.vaultDb, deviceName: env.deviceName },
-  )
 
   function readLastSync(): string | null {
     try {
@@ -312,7 +268,6 @@ export function createCloud(service: CloudService, env: CloudEnv): { cloud: Clou
     if ((await metaStore.loadTag()) === tag) return
     const meta = await metaStore.load()
     await metaStore.save({ ...freshMeta(meta.owner, 'merge'), parkedAliases: meta.parkedAliases })
-    await vaultHooks.datasetChanged()
     await metaStore.saveTag(tag)
   }
 
@@ -333,17 +288,9 @@ export function createCloud(service: CloudService, env: CloudEnv): { cloud: Clou
       set({ status: report.unresolved ? 'error' : 'idle', lastSyncedAt: now, limited: report.limited.length })
       if (report.limited.length) notice('error', `서버 저장 한도에 걸려 기록 ${report.limited.length}건을 올리지 못했어요. 이 기기에는 그대로 있어요.`)
       if (report.applied) for (const cb of dataListeners) cb()
-      // 상대 기록 금고: 전투를 받은 뒤에 (연결이 가리키는 전투가 먼저 있어야 한다). 금고 오류는 금고 상태에만 남긴다
-      if (gen === generation) {
-        const before = JSON.stringify(await service.getOpponents().catch(() => null))
-        await vaultHooks.sync(() => gen === generation)
-        if (gen === generation && JSON.stringify(await service.getOpponents().catch(() => null)) !== before) for (const cb of dataListeners) cb()
-      }
     } catch (e) {
       if (gen !== generation || e instanceof SyncAborted) return
       if (e instanceof SignedOut) {
-        // 세션이 끝났다(만료·다른 기기에서 이 기기를 뺌): 금고 열쇠는 지운다. 다시 로그인하면 비밀번호를 다시 묻는다
-        await vaultHooks.signedOut(false).catch(() => undefined)
         set({ status: 'signed-out', user: null, isAdmin: false, alwaysShares: false, statsSeasons: [] })
         notice('info', '로그인이 끝났어요. 다시 로그인하면 이어서 동기화해요.')
         return
@@ -396,13 +343,11 @@ export function createCloud(service: CloudService, env: CloudEnv): { cloud: Clou
       clearTimeout(retryTimer)
       retryTimer = null
     }
-    let me: { user: CloudUser; csrf: string; isAdmin?: boolean; alwaysShares?: boolean; statsSeasons?: string[]; deviceId?: string | null }
+    let me: { user: CloudUser; csrf: string; isAdmin?: boolean; alwaysShares?: boolean; statsSeasons?: string[] }
     try {
-      me = (await (await api('/api/me')).json()) as { user: CloudUser; csrf: string; isAdmin?: boolean; alwaysShares?: boolean; statsSeasons?: string[]; deviceId?: string | null }
+      me = (await (await api('/api/me')).json()) as { user: CloudUser; csrf: string; isAdmin?: boolean; alwaysShares?: boolean; statsSeasons?: string[] }
     } catch (e) {
       if (e instanceof ServerMissing) set({ status: 'off' })
-      // 세션이 끝나 있다(만료·다른 기기에서 뺌): 남아 있는 금고 열쇠를 지운다 (다시 로그인하면 비밀번호를 다시 묻는다)
-      else if (e instanceof SignedOut) await vaultHooks.forgetKeys().catch(() => undefined)
       else if (e instanceof Unreachable) {
         // 연결이 없다: 로그인 여부를 아직 모른다. 연결이 돌아오거나 조금 기다린 뒤 다시 묻는다 (켤 때마다 알림을 띄우지는 않고, 방금 로그인했을 때만)
         startPending = true
@@ -424,8 +369,6 @@ export function createCloud(service: CloudService, env: CloudEnv): { cloud: Clou
     }
     set({ status: 'idle', user: me.user, isAdmin: me.isAdmin === true, alwaysShares: me.alwaysShares === true, statsSeasons: statsList(me.statsSeasons) })
     if (login === 'ok') notice('success', `${me.user.name} 계정으로 로그인했어요. 기록을 동기화할게요.`)
-    // 이 세션을 기기에 묶고 금고 상태를 본다 (실패해도 기본 동기화는 한다)
-    await vaultHooks.signedIn(me.user.id, me.deviceId ?? null).catch((e) => notice('error', `상대 기록 동기화를 준비하지 못했어요: ${(e as Error).message}`))
     await syncNow()
   }
 
@@ -463,7 +406,6 @@ export function createCloud(service: CloudService, env: CloudEnv): { cloud: Clou
   void start(env.takeLoginResult())
 
   const cloud: CloudApi = {
-    vault,
     getState: () => state,
     onChange(cb) {
       listeners.add(cb)
@@ -497,7 +439,6 @@ export function createCloud(service: CloudService, env: CloudEnv): { cloud: Clou
       await whilePaused(async () => {
         // 서버 세션을 먼저 끝낸다. 실패하면 여기서 멈추고 이 기기 기록도 지우지 않는다
         await endSession()
-        await vaultHooks.signedOut(clearLocal)
         await env.afterSignOut().catch(() => undefined)
         if (clearLocal) {
           // 공용 PC 등: 이 기기의 기록·별칭을 지우고(앱은 직전 판·복원 전 보관본까지), 동기화 상태도 처음으로
@@ -522,8 +463,6 @@ export function createCloud(service: CloudService, env: CloudEnv): { cloud: Clou
       await whilePaused(async () => {
         const meta = await metaStore.load()
         await metaStore.save({ ...freshMeta(user.id, mode), parkedAliases: mode === 'merge' ? meta.parkedAliases : {} })
-        // 상대 기록 금고도 서버 것과 합친다 (덮어쓰기는 기본 동기화가 이 기기 상대 기록을 비우므로 서버 것으로 채워진다)
-        await vaultHooks.resetToMerge()
       })
       await syncNow()
       // 덮어쓰기는 받은 것이 없어도 이 기기 기록을 비우므로 화면은 항상 새로 읽는다
@@ -538,7 +477,6 @@ export function createCloud(service: CloudService, env: CloudEnv): { cloud: Clou
       await whilePaused(async () => {
         await api('/api/account/delete', { method: 'POST', headers: { 'X-CSRF-Token': csrf } })
         csrf = ''
-        await vaultHooks.accountDeleted()
         await env.afterSignOut().catch(() => undefined)
         // 이 기기 기록은 남겨 두고, 어느 계정에도 속하지 않은 기록으로 되돌린다
         await metaStore.save(freshMeta(null))
@@ -652,15 +590,9 @@ export function createCloud(service: CloudService, env: CloudEnv): { cloud: Clou
       const user = state.user
       if (!user) return
       await whilePaused(async () => {
-        // 앞 계정의 금고 상태(열쇠·보낼 것)는 지운다 (서버 금고는 그대로)
-        const prev = (await metaStore.load()).owner
-        if (prev && prev !== user.id) await vaultHooks.dropUser(prev)
         await metaStore.save(freshMeta(user.id, 'replace'))
-        await vaultHooks.resetToMerge()
         set({ status: 'idle' })
       })
-      // 계정을 바꾸기 전에는 금고를 준비하지 않았다 (앞 계정의 상대 기록이 새 계정 금고로 올라가지 않게)
-      await vaultHooks.signedIn(user.id, null).catch((e) => notice('error', `상대 기록 동기화를 준비하지 못했어요: ${(e as Error).message}`))
       await syncNow()
       for (const cb of dataListeners) cb()
     },
@@ -679,7 +611,7 @@ export function createCloud(service: CloudService, env: CloudEnv): { cloud: Clou
       if (meta.owner === null) return
       await metaStore.save({ ...freshMeta(meta.owner, 'merge'), parkedAliases: meta.parkedAliases })
     },
-    restored: () => vaultHooks.resetToMerge(),
+    restored: () => Promise.resolve(),
     finishRestore() {
       paused = Math.max(0, paused - 1)
       if (!retryStart()) schedule(500)

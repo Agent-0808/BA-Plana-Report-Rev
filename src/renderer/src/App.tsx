@@ -1,11 +1,9 @@
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   BookUser,
-  CalendarCog,
   Cloud,
   CloudOff,
   ExternalLink,
-  Globe,
   ImagePlus,
   Layers,
   MessagesSquare,
@@ -38,17 +36,11 @@ import { APP_CONFIG } from '../../shared/config'
 import { useBondUpCards } from './lib/victory'
 import { GiftDialog } from './components/GiftDialog'
 
-type PageId = 'import' | 'compositions' | 'students' | 'defense' | 'shared' | 'roster' | 'gacha' | 'settings' | 'admin'
-/** 로컬 모드에서는 서버가 있어야 하는 화면(공유 통계·관리)을 숨긴다 (소스는 유지, M4에서 정리) */
-const SERVER_PAGES: readonly PageId[] = ['shared', 'admin']
+type PageId = 'import' | 'compositions' | 'students' | 'defense' | 'roster' | 'gacha' | 'settings'
 // 桌面便携版不打包立绘：抽卡页强依赖立绘，直接隐藏
-const PAGE_IDS: PageId[] = (['import', 'compositions', 'students', 'defense', 'shared', 'roster', 'gacha', 'settings', 'admin'] as PageId[]).filter(
-  (id) => (!APP_CONFIG.localOnly || !SERVER_PAGES.includes(id)) && (APP_CONFIG.includePortraits || id !== 'gacha'),
+const PAGE_IDS: PageId[] = (['import', 'compositions', 'students', 'defense', 'roster', 'gacha', 'settings'] as PageId[]).filter(
+  (id) => APP_CONFIG.includePortraits || id !== 'gacha',
 )
-
-// 서버 화면은 따로 받아 온다 (로컬 모드에서는 아예 불러오지 않고, 첫 번들에도 넣지 않는다)
-const SharedStatsPage = APP_CONFIG.localOnly ? null : lazy(() => import('./pages/SharedStatsPage').then((m) => ({ default: m.SharedStatsPage })))
-const AdminPage = APP_CONFIG.localOnly ? null : lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })))
 
 /**
  * 화면 이동 기록 (사용자 요청, 2026-10-20): 화면을 바꾸면 주소에 "#/화면" 하나만 남겨 웹의 뒤로·앞으로(데스크톱은 마우스 뒤로 버튼)가 된다.
@@ -63,9 +55,6 @@ const hashOf = (p: PageId) => `#/${p}`
 const scrollOf = new Map<PageId, number>()
 type NavItem = { id: PageId; label: string; icon: typeof ImagePlus; seasonal: boolean }
 
-/** 권한 목록에서 관리자로 정한 계정(과 설정의 주인)에만 보인다 */
-const ADMIN_NAV: NavItem = { id: 'admin', label: '管理', icon: CalendarCog, seasonal: false }
-
 const NAV: NavItem[] = (
   [
     { id: 'import', label: '导入', icon: ImagePlus, seasonal: true },
@@ -73,8 +62,6 @@ const NAV: NavItem[] = (
     { id: 'students', label: '学生报告', icon: Users, seasonal: true },
     // 상대별 방덱·카운터·내 방덱을 뚫은 덱 (내 기록만, 기기 안에서 계산)
     { id: 'defense', label: '对战分析', icon: ShieldHalf, seasonal: true },
-    // 여러 사람이 공유한 기록의 집계 (로그인 없이 누구나)
-    { id: 'shared', label: '共享统计', icon: Globe, seasonal: true },
     { id: 'roster', label: '学生名册', icon: BookUser, seasonal: false },
     // 학생 한 명을 뽑아 모집 대사와 함께 (당번으로 세울 수 있다)
     { id: 'gacha', label: '学生抽取', icon: Sparkles, seasonal: false },
@@ -133,7 +120,7 @@ export function App() {
   }, [])
   // 다른 화면이 화면 전환을 부탁할 때 (기여자 보기 → 관리)
   useEffect(() => onNavigate((p) => (PAGE_IDS as string[]).includes(p) && setPage(p as PageId)), [setPage])
-  const nav = !APP_CONFIG.localOnly && cloud?.isAdmin ? [...NAV.slice(0, -1), ADMIN_NAV, NAV[NAV.length - 1]] : NAV
+  const nav = NAV
   // 휴대폰(웹 900px 이하): 왼쪽 메뉴·시즌 줄 대신 위쪽 막대 + 화면 메뉴 + 시즌 시트 + 가져오기 버튼
   const phone = usePhone()
   usePhoneAttribute(phone)
@@ -271,19 +258,9 @@ export function App() {
           {current.id === 'compositions' && <CompositionsPage />}
           {current.id === 'students' && <StudentsPage />}
           {current.id === 'defense' && <DefensePage />}
-          {current.id === 'shared' && SharedStatsPage && (
-            <Suspense fallback={<div className="page"><Spinner label="加载中" /></div>}>
-              <SharedStatsPage />
-            </Suspense>
-          )}
           {current.id === 'roster' && <RosterPage />}
           {current.id === 'gacha' && <GachaPage />}
           {current.id === 'settings' && <SettingsPage />}
-          {current.id === 'admin' && AdminPage && (
-            <Suspense fallback={<div className="page"><Spinner label="加载中" /></div>}>
-              <AdminPage />
-            </Suspense>
-          )}
         </div>
       </main>
       {phone && (

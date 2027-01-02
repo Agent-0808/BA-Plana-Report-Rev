@@ -8,7 +8,6 @@ import { startLocalD1 } from './local-d1'
 import { MemoryRepo } from '../src/core/sync/memoryRepo'
 import { handlePull, handlePush, utcDay } from '../src/core/sync/server'
 import { SYNC_LIMITS, type PushChange } from '../src/core/sync/model'
-import { VAULT_LIMITS } from '../src/core/vault/model'
 import { SeasonError, createSeason, updateSeason } from '../worker/seasons'
 import { PRESET_LIMITS, aliasPresetsResponse, saveAliasPreset } from '../worker/aliases'
 
@@ -280,9 +279,5 @@ describe('D1 저장소 (로컬 D1)', () => {
     expect(sql).toContain(`NEW.rows > ${SYNC_LIMITS.rows}`)
     const budgets = readFileSync('migrations/0013_write_budgets.sql', 'utf8')
     expect(budgets).toContain(`NEW.writes > ${SYNC_LIMITS.dailyWrites}`)
-    const vault = readFileSync('migrations/0012_vault.sql', 'utf8')
-    expect(vault).toContain(`NEW.items > ${VAULT_LIMITS.items}`)
-    expect(vault).toContain(`NEW.bytes > ${VAULT_LIMITS.bytes}`)
-    expect(vault).toContain(`NEW.writes > ${VAULT_LIMITS.dailyWrites}`)
   })
 })

@@ -66,11 +66,9 @@ async function start(): Promise<void> {
     takeLoginResult: () => null,
     afterSignOut: () => bridge.cloud.clear(),
     metaDb: `ba-plana-report-sync:${id}`,
-    vaultDb: `ba-plana-report-vault:${id}`,
     lastSyncKey: `ba.lastSyncedAt:${id}`,
     // 복원·폴더 바꿔치기로 바뀔 수 있으므로 동기화할 때마다 묻는다
     datasetTag: async () => (await base.getInfo()).dataId,
-    deviceName: 'PC 앱 · Windows',
     // 서버와 앱의 동기화 판이 정확히 같아야 한다. 앱은 새로고침으로 바뀌지 않는다
     outdatedMessage: '동기화 방식이 바뀌었어요. 새 버전의 앱을 내려받으면 다시 동기화돼요. 이 PC의 기록은 그대로 있어요.',
   }

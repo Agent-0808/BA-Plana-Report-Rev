@@ -191,19 +191,9 @@ try {
   }
   check(!beforeFocus && arrived, `앱 창을 다시 누르면 다른 기기의 변경을 받음 (누르기 전 ${beforeFocus ? '이미 있음' : '없음'})`)
 
-  // ── 3. 상대 기록 금고: 기기 등록 → 켜기 → 상대 기록이 잠겨서 올라감 ──
-  const devices = (await (await other.get('/api/devices')).json()) as { devices?: Array<{ name: string }> } | Array<{ name: string }>
-  const list = Array.isArray(devices) ? devices : (devices.devices ?? [])
-  check(list.some((d) => d.name === 'PC 앱 · Windows'), '금고용 기기 등록 (이름 "PC 앱 · Windows")')
-  const code = await win.evaluate(() => window.api.cloud!.vault.setup('desktop-e2e-password-1234'))
-  check(typeof code === 'string' && code.length > 10, '앱에서 상대 기록 동기화를 켬 (복구 코드 받음)')
   const seasonId = await win.evaluate(async () => (await window.api.getData()).seasons[0]?.id ?? (await window.api.ensureScratchSeason()).id)
   await win.evaluate((sid) => window.api.saveOpponent({ seasonId: sid, name: '앱 상대' }), seasonId)
   await win.evaluate(() => window.api.cloud!.syncNow())
-  const vault = (await (await other.get('/api/vault')).json()) as { on?: boolean; epoch?: number }
-  const items = vault.on ? ((await (await other.get(`/api/vault/pull?epoch=${vault.epoch}&since=0`)).json()) as { items?: unknown[] }).items ?? [] : []
-  check(vault.on === true && items.length > 0, `상대 기록이 금고에 잠겨 올라감 (항목 ${items.length}개)`)
-  check(!JSON.stringify(items).includes('앱 상대'), '서버의 금고 항목에 상대 이름이 평문으로 없음')
   await win.screenshot({ path: join(shots, '03-synced.png') })
   check(errors.length === 0, `화면 오류 없음${errors.length ? `: ${errors.slice(0, 3).join(' | ')}` : ''}`)
   await app.close()

@@ -22,7 +22,6 @@ import {
   HardDrive,
   Info,
   Languages,
-  Lock,
   LogIn,
   LogOut,
   MessagesSquare,
@@ -49,8 +48,6 @@ import { COMMUNITY_URL, PRIVACY_URL, PROJECT_URL } from '../../../shared/constan
 import { BetaBadge, ConfirmDialog, Dialog, GitHubMark, Segmented, Spinner } from '../components/ui'
 import { clearPageState } from '../lib/pageState'
 import { importNicknameOcrOn, setImportNicknameOcr } from '../lib/opponentHints'
-import { SharedSeasonsList } from '../components/StatsShare'
-import { VaultContent, useVault, vaultSummary } from '../components/VaultSettings'
 import { usePhone } from '../lib/phone'
 import { updateDuty, useDuty } from '../lib/duty'
 import { type DutyMode, type DutyPool, dutyFavorites } from '../../../shared/duty'
@@ -701,25 +698,10 @@ function CloudSection({ web }: { web: boolean }) {
           <p className="caption">
             같은 기록을 두 기기에서 고치면 나중에 동기화한 쪽이 남고, 지운 기록은 고친 기록보다 우선해요. 스크린샷 이미지는 각 기기에만 있어요. {privacy}
           </p>
-          <h3>공유 통계에 보태는 시즌</h3>
-          <SharedSeasonsList />
         </>
       )}
 
       {dialogs}
-    </SettingRow>
-  )
-}
-
-/** 웹: 상대 기록 동기화 (기기 안에서 잠가 올리는 금고, components/VaultSettings.tsx) */
-function VaultRow() {
-  const { view } = useVault()
-  const cloud = window.api.cloud
-  if (!cloud || cloud.getState().status === 'off') return null
-  const s = vaultSummary(view)
-  return (
-    <SettingRow id="vault" title="상대 기록 동기화" value={s.text} alert={s.warn}>
-      <VaultContent />
     </SettingRow>
   )
 }
@@ -1192,7 +1174,6 @@ export function SettingsPage() {
 
       <SettingGroup id="about" title="账号 · 信息">
         <CloudSection web={web} />
-        <VaultRow />
         <CommunityRow />
         {info && <VersionRow info={info} />}
       </SettingGroup>
@@ -1265,8 +1246,6 @@ function PhoneAccountContent({ c }: { c: ReturnType<typeof useCloudActions> }) {
           <p className="caption">
             같은 기록을 두 기기에서 고치면 나중에 동기화한 쪽이 남고, 지운 기록은 고친 기록보다 우선해요. 스크린샷 이미지는 각 기기에만 있어요. {privacy}
           </p>
-          <h3 className="pfilter-label">공유 통계에 보태는 시즌</h3>
-          <SharedSeasonsList />
         </>
       )}
     </div>
@@ -1294,9 +1273,8 @@ function PRow({ icon, title, desc, value, warn = false, onClick }: { icon: React
     </button>
   )
 }
-type PSheet = 'theme' | 'duty' | 'server' | 'ocr' | 'tips' | 'data' | 'community' | 'account' | 'vault'
+type PSheet = 'theme' | 'duty' | 'server' | 'ocr' | 'tips' | 'data' | 'community' | 'account'
 const SHEET_TITLE: Record<PSheet, string> = {
-  vault: '同步对手记录',
   theme: '主题 · 配色',
   duty: '值日',
   server: '识别目标服务器',
@@ -1322,7 +1300,6 @@ function SettingsPhone({ web }: { web: boolean }) {
   const syncing = state?.status === 'syncing' || c.busy === 'sync'
   const days = b.lastBackup ? Math.floor((Date.now() - Date.parse(b.lastBackup)) / DAY_MS) : null
   const backupWarn = b.localOnly && b.stale
-  const vault = vaultSummary(useVault().view)
   const dutyValue = useDutyValue()
   const danger: Array<{ id: string; icon: ReactNode; title: string; desc: string; onClick: () => void; strong?: boolean }> = [
     ...(signedIn && !mismatch
@@ -1425,9 +1402,6 @@ function SettingsPhone({ web }: { web: boolean }) {
           <div className="setting-list">
             {signedIn && !mismatch && (
               <PRow icon={<CloudDownload size={18} />} title="서버 기록 합치기" desc="이 기기와 서버 기록을 합쳐요 · 지우지 않음" onClick={() => c.openPull('merge')} />
-            )}
-            {signedIn && !mismatch && (
-              <PRow icon={<Lock size={18} />} title="상대 기록 동기화" desc="상대 이름·메모를 잠가서 기기 사이에" value={vault.text} warn={vault.warn} onClick={() => setSheet('vault')} />
             )}
             <PRow
               icon={<User size={18} />}
@@ -1547,7 +1521,6 @@ function SettingsPhone({ web }: { web: boolean }) {
           {sheet === 'data' && info && <WebStorageContent info={info} />}
           {sheet === 'community' && <CommunityContent />}
           {sheet === 'account' && cloudOn && <PhoneAccountContent c={c} />}
-          {sheet === 'vault' && cloudOn && <VaultContent />}
         </div>
       </Dialog>
       {c.dialogs}

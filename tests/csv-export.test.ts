@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { csvCell, fileSafe, pctCell, rateCell, toCsv } from '../src/shared/csv'
 import { pct } from '../src/renderer/src/lib/format'
-import { myCompositionsTable, myStudentsTable, sharedCompositionsTable, sharedStudentsTable } from '../src/renderer/src/lib/exportTables'
+import { myCompositionsTable, myStudentsTable } from '../src/renderer/src/lib/exportTables'
 import { compositionStats, studentStats } from '../src/shared/stats'
 import type { BattleRecord, BattleSide, RosterStudent } from '../src/shared/types'
 
@@ -63,14 +63,5 @@ describe('표 열', () => {
     }
     const csv = new TextDecoder().decode(toCsv(...myStudentsTable(studentStats([battle]), students)))
     expect(csv).toContain("'=에이미")
-    const shared = sharedCompositionsTable([{ role: 'attack', team: '1>2>3>4|5+6', games: 3, wins: 2, rate: 0.6667, people: 3 }], students, '2026-10-17T04:10:34.002Z')
-    expect(shared[1][0].length).toBe(shared[0].length)
-    const st = sharedStudentsTable([{ role: 'defense', key: '1', games: 3, wins: 1, rate: 0.3333, people: 3, usage: 0.5, slots: [1, 0, 0, 0, 2, 0] }], students, null)
-    expect(st[1][0].length).toBe(st[0].length)
-    // 운영자 기록만으로 보여 주는 줄은 기록한 사람 칸에 '운영자'
-    const own = sharedCompositionsTable([{ role: 'attack', team: '1>2>3>4|5+6', games: 2, wins: 2, rate: 1, people: 1, ownerOnly: true }], students, null)
-    expect(own[1][0][own[0].indexOf('记录者')]).toBe('运营者')
-    const ownSt = sharedStudentsTable([{ role: 'attack', key: '1', games: 2, wins: 2, rate: 1, people: 1, usage: 1, slots: [2, 0, 0, 0, 0, 0], ownerOnly: true }], students, null)
-    expect(ownSt[1][0][ownSt[0].indexOf('记录者')]).toBe('运营者')
   })
 })

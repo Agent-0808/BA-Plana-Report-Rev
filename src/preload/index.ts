@@ -32,7 +32,6 @@ const api: DesktopBridge['api'] = {
   refreshOfficialSeasons: (fresh) => call(CH.refreshOfficialSeasons, fresh === true),
   ensureScratchSeason: () => call(CH.ensureScratchSeason),
   moveSeasonBattles: (from, to) => call(CH.moveSeasonBattles, from, to),
-  getSharedStats: (seasonId, fresh) => call(CH.getSharedStats, seasonId, fresh === true),
   getStudentSkills: (ids) => call(CH.getStudentSkills, ids),
   ensureSkillIcons: (names) => call(CH.ensureSkillIcons, names),
   getStudentBond: (ids) => call(CH.getStudentBond, ids),
@@ -81,8 +80,6 @@ const cloud: DesktopBridge['cloud'] = {
   syncSnapshot: () => call(CH.syncSnapshot),
   applySyncPatch: (items, opts) => call(CH.syncApply, items, opts ?? {}),
   getOpponents: () => call(CH.getOpponents),
-  vaultSnapshot: () => call(CH.vaultSnapshot),
-  applyVaultPatch: (items, opts) => call(CH.vaultApply, items, opts ?? {}),
   purgeLocalHistory: () => call(CH.syncPurge),
 }
 

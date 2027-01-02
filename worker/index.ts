@@ -34,26 +34,6 @@ import { SeasonError, createSeason, listSeasons, updateSeason } from './seasons'
 import { ConsentError, STATS_BUDGET, listConsents, prepareOwnerStats, rebuildDirtyStats, setConsent, statsBudgetReport, statsResponse } from './stats'
 import { PresetError, aliasPresetsResponse, saveAliasPreset } from './aliases'
 import { ShareLimitError, saveModeration, saveShareLimit, setRecordExclusions, shareLimitsReport, shareRecordsPage } from './shareLimits'
-import {
-  VaultError,
-  cancelRekey,
-  claimMain,
-  deleteVault,
-  exportVault,
-  finishRekey,
-  listDevices,
-  pullVault,
-  pushVault,
-  registerDevice,
-  removeDevice,
-  renameDevice,
-  saveVaultKeys,
-  setupVault,
-  startRekey,
-  touchDevice,
-  vaultState,
-} from './vault'
-import { VAULT_LIMITS } from '../src/core/vault/model'
 import { pruneBudgets } from './budget'
 
 export interface Env extends AdminEnv {
@@ -242,70 +222,14 @@ async function route(req: Request, env: Env, url: URL): Promise<Response> {
   if (path === '/api/me' && method === 'GET') {
     const [me, statsSeasons] = await Promise.all([powers(env, session.discordId, url), listConsents(env.DB, session.userId)])
     const isAdmin = me.admin
-    if (session.deviceId) await touchDevice(env.DB, session.deviceId)
     // 운영자(주인)는 기록이 늘 공유된다 (화면은 공유 스위치를 잠근다)
     return json(
-      { user: { id: session.userId, name: session.name }, csrf: session.csrf, isAdmin, alwaysShares: me.owner, statsSeasons, deviceId: session.deviceId },
+      { user: { id: session.userId, name: session.name }, csrf: session.csrf, isAdmin, alwaysShares: me.owner, statsSeasons },
       200,
       cookies,
     )
   }
 
-  // ── 기기와 상대 기록 금고 (worker/vault.ts, docs/opponent-vault.md). 서버는 암호문과 감싼 열쇠만 받는다 ──
-  // 비밀번호·복구 코드·증명이 실린 본문이 있으므로 오류를 기록할 때 본문을 남기지 않는다
-  const device = /^\/api\/devices(?:\/(register|[0-9a-f-]{36}))?$/.exec(path)
-  const vaultPath = /^\/api\/vault(?:\/(pull|push|keys|main|rekey\/start|rekey\/finish|rekey\/cancel|setup))?$/.exec(path)
-  if (device || vaultPath) {
-    try {
-      const body = async (max: number): Promise<unknown> => {
-        const text = await readLimited(req, max)
-        if (text === null) throw new VaultError(413, 'too_large', '내용이 너무 커요.')
-        try {
-          return JSON.parse(text || '{}')
-        } catch {
-          throw new VaultError(400, 'bad_request', '형식이 틀렸어요.')
-        }
-      }
-      if (device) {
-        const id = device[1]
-        if (id === 'register' && method === 'POST') return json(await registerDevice(env.DB, session, await body(1024)), 200, cookies)
-        if (!id && method === 'GET') return json(await listDevices(env.DB, session.userId, session.deviceId), 200, cookies)
-        if (id && id !== 'register' && method === 'PATCH') {
-          await renameDevice(env.DB, session.userId, id, await body(1024))
-          return json(await listDevices(env.DB, session.userId, session.deviceId), 200, cookies)
-        }
-        if (id && id !== 'register' && method === 'DELETE') {
-          await removeDevice(env.DB, session.userId, id, session.deviceId)
-          return json(await listDevices(env.DB, session.userId, session.deviceId), 200, cookies)
-        }
-      }
-      if (vaultPath) {
-        const action = vaultPath[1] ?? ''
-        if (action === '' && method === 'GET') return json(await vaultState(env.DB, session.userId), 200, cookies)
-        if (action === '' && method === 'DELETE') {
-          await deleteVault(env.DB, session.userId, session.deviceId, await body(1024))
-          return json({ on: false }, 200, cookies)
-        }
-        if (action === 'pull' && method === 'GET') {
-          const q = url.searchParams
-          return json(await pullVault(env.DB, session.userId, { epoch: q.get('epoch'), since: q.get('since') ?? '0', upto: q.get('upto') }), 200, cookies)
-        }
-        if (action === 'push' && method === 'POST') return json({ results: await pushVault(env.DB, session.userId, session.deviceId, await body(VAULT_LIMITS.batchBytes + 4096)) }, 200, cookies)
-        if (method === 'POST' || method === 'PUT') {
-          const b = await body(4096)
-          if (action === 'setup' && method === 'POST') return json(await setupVault(env.DB, session.userId, session.deviceId, b), 200, cookies)
-          if (action === 'keys' && method === 'PUT') return json(await saveVaultKeys(env.DB, session.userId, session.deviceId, b), 200, cookies)
-          if (action === 'main' && method === 'POST') return json(await claimMain(env.DB, session.userId, session.deviceId, b), 200, cookies)
-          if (action === 'rekey/start' && method === 'POST') return json(await startRekey(env.DB, session.userId, session.deviceId, b), 200, cookies)
-          if (action === 'rekey/finish' && method === 'POST') return json(await finishRekey(env.DB, session.userId, session.deviceId, b), 200, cookies)
-          if (action === 'rekey/cancel' && method === 'POST') return json(await cancelRekey(env.DB, session.userId, session.deviceId, b), 200, cookies)
-        }
-      }
-    } catch (e) {
-      if (e instanceof VaultError) return error(e.status, e.code, e.message, cookies)
-      throw e
-    }
-  }
 
   // ── 공유 통계: 시즌마다 켜고 끈다 ──
   if (path === '/api/stats/consent' && method === 'PUT') {
@@ -478,10 +402,9 @@ async function route(req: Request, env: Env, url: URL): Promise<Response> {
     }
   }
   if (path === '/api/account/export' && method === 'GET') {
-    const [records, statsSeasons, vault] = await Promise.all([exportUserData(repo, session.userId), listConsents(env.DB, session.userId), exportVault(env.DB, session.userId)])
-    // 상대 기록 금고는 암호문 그대로 (서버는 풀 수 없다. 비밀번호나 복구 코드가 있어야 기기에서 푼다)
+    const [records, statsSeasons] = await Promise.all([exportUserData(repo, session.userId), listConsents(env.DB, session.userId)])
     const body = JSON.stringify(
-      { format: 'ba-plana-report-server-export', version: 1, exportedAt: new Date().toISOString(), user: { name: session.name }, statsSeasons, records, vault },
+      { format: 'ba-plana-report-server-export', version: 1, exportedAt: new Date().toISOString(), user: { name: session.name }, statsSeasons, records },
       null,
       2,
     )

@@ -19,17 +19,15 @@ export type PhoneNavItem = { id: string; label: string; icon: typeof ImagePlus; 
 /** 메뉴 묶음과 줄 설명 */
 const GROUPS: Array<{ title: string; ids: string[] }> = [
   { title: '记录', ids: ['import', 'defense'] },
-  { title: '统计', ids: ['compositions', 'students', 'shared'] },
-  { title: '管理', ids: ['roster', 'gacha', 'settings', 'admin'] },
+  { title: '统计', ids: ['compositions', 'students'] },
+  { title: '管理', ids: ['roster', 'gacha', 'settings'] },
 ]
 const DESC: Record<string, string> = {
   import: '报告截图记录',
   defense: '对手与记录 · 编成匹配 · 突破编成',
   compositions: '各编成的进攻·防守胜率',
   students: '各学生的登场与胜率',
-  shared: '多人的记录汇总',
   gacha: '抽取一名学生查看招募台词',
-  admin: '赛季 · 别名 · 预算 · 共享上限 · 权限',
 }
 
 export function PhoneBar({

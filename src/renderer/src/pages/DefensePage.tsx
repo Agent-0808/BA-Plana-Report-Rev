@@ -33,7 +33,6 @@ import { OpponentPicker } from '../components/OpponentPicker'
 import { BattleTable, OpponentCell, useBattleActions } from '../components/BattleTable'
 import { MatchupTab } from './MatchupTab'
 import { BreakersPhone, OpponentPickSheet, OpponentsPhone } from './DefensePhone'
-import { VaultLockedNotice } from '../components/VaultSettings'
 import { usePhone } from '../lib/phone'
 import { ChipTabs } from '../components/PhoneParts'
 import { OpponentSortDialog } from '../components/OpponentSort'
@@ -371,7 +370,6 @@ function OpponentsTab({
   if (phone)
     return (
       <>
-        <VaultLockedNotice />
         <OpponentsPhone
           ctl={{
             activeSeasonId,
@@ -442,7 +440,6 @@ function OpponentsTab({
 
   return (
     <>
-      <VaultLockedNotice />
       {/* 도구 막대에는 화면 전체에 걸리는 것만 (볼 판, 오른쪽 끝에 배치). 목록에만 걸리는 찾기·정렬·새 상대는 목록 칸 머리로,
           기록에만 걸리는 상대 미정 정리와 거르기는 기록 칸 위로 (사용자 결정 2026-10-20, 시안 A) */}
       <ToolbarPortal slot={toolbar}>

@@ -2,16 +2,15 @@
 
 import type { BattleRecord, DataPaths, MirrorStatus, Role, Roster, RosterStudent, Season, Settings } from '../shared/types'
 import type { AliasPresetsCache, AppService, BondGrantResult, ImportResult, NewBattle, OfficialSeasonCache, RefSource, SaveResult } from '../core/service'
-import type { ContributorsReport, OfficialSeason, ShareLimitPerson, ShareLimitsReport, ShareRecordsPage, SharedStats, StaffReport, StatsBudgetReport } from '../core/sync/model'
+import type { ContributorsReport, OfficialSeason, ShareLimitPerson, ShareLimitsReport, ShareRecordsPage, StaffReport, StatsBudgetReport } from '../core/sync/model'
 import type { LinkChange, OpponentsFile } from '../shared/opponents'
 import type { SquadsFile } from '../shared/squads'
-import type { DeviceInfo } from '../core/vault/model'
 import type { StudentSkills } from '../shared/skills'
 import type { StudentBond } from '../shared/bond'
 import type { BondGrant, BondLog } from '../shared/bondLog'
 import type { DutyFile, DutyPatch } from '../shared/duty'
 
-export type { AliasPresetsCache, ImportResult, NewBattle, OfficialSeasonCache, RefSource, SaveResult, SharedStats, StudentSkills }
+export type { AliasPresetsCache, ImportResult, NewBattle, OfficialSeasonCache, RefSource, SaveResult, StudentSkills }
 
 /** OCR 한 줄 결과 (신뢰도 0~100) */
 export interface OcrRead {
@@ -79,60 +78,7 @@ export interface SeasonInput {
   endsOn: string | null
 }
 
-/**
- * 상대 기록 금고의 이 기기 상태 (docs/opponent-vault.md).
- * off: 꺼져 있음 / locked: 서버에는 켜져 있는데 이 기기는 아직 풀지 않음 / ready: 동기화 중 또는 쉬는 중 / error: 마지막 동기화 실패 /
- * unavailable: 로그인 전이거나 서버가 없음
- */
-export type VaultStatus = 'unavailable' | 'off' | 'locked' | 'ready' | 'syncing' | 'error'
-
-export interface VaultView {
-  status: VaultStatus
-  /** 잠긴 까닭: new = 다른 기기에서 켰고 이 기기는 처음 / rekeyed = 메인이 열쇠를 새로 만듦 / decrypt = 풀지 못한 항목이 있음 */
-  lockReason: 'new' | 'rekeyed' | 'decrypt' | null
-  /** 이 기기가 메인 기기 */
-  isMain: boolean
-  /** 메인 기기가 없다 (목록에서 뺌): 잠금을 푼 기기가 넘겨받을 수 있다 */
-  noMain: boolean
-  /** 이 기기에서 시작한 열쇠 새로 만들기가 끝나지 않았다 (이어서 할 수 있다) */
-  rekeyPending: boolean
-  /** 아직 이 기기에 없는 전투를 가리켜 맡아 둔 연결 수 */
-  parked: number
-  /** 마지막 동기화 오류 (status가 error일 때) */
-  error: string | null
-  /** 오늘 서버 한도에 걸려 올리지 못한 항목 수 */
-  limited: number
-}
-
-/** 비밀번호 또는 복구 코드 */
-export type VaultSecret = { password: string } | { recovery: string }
-
-export interface VaultApi {
-  getView(): VaultView
-  onChange(cb: (v: VaultView) => void): () => void
-  /** 켜기: 이 기기가 메인이 되고, 처음 한 번만 보여 줄 복구 코드를 돌려준다 */
-  setup(password: string): Promise<string>
-  /** 다른 기기에서 켠 금고, 열쇠를 새로 만든 금고를 이 기기에서 연다 */
-  unlock(secret: VaultSecret): Promise<void>
-  /** 메인: 옛 비밀번호 없이 새 비밀번호로 */
-  changePassword(password: string): Promise<void>
-  /** 메인: 복구 코드를 새로 만든다 (옛 코드는 더 쓰지 못한다) */
-  newRecoveryCode(): Promise<string>
-  /** 메인: 열쇠를 새로 만들어 전부 다시 잠근다 (새 비밀번호, 새 복구 코드). 끊기면 resumeRekey로 이어서 */
-  rekey(password: string): Promise<string>
-  resumeRekey(): Promise<string>
-  /** 이 기기를 메인으로 (비밀번호나 복구 코드를 다시 확인한다) */
-  claimMain(secret: VaultSecret): Promise<void>
-  /** 메인: 끄기 (서버의 금고와 열쇠를 지운다. 기기 안의 상대 기록은 그대로) */
-  turnOff(): Promise<void>
-  devices(): Promise<DeviceInfo[]>
-  renameDevice(id: string, name: string): Promise<DeviceInfo[]>
-  removeDevice(id: string): Promise<DeviceInfo[]>
-}
-
 export interface CloudApi {
-  /** 상대 기록 금고 */
-  vault: VaultApi
   getState(): CloudState
   onChange(cb: (s: CloudState) => void): () => void
   /** 다른 기기의 변경을 받아 이 기기 데이터가 바뀌었을 때 */
@@ -256,9 +202,6 @@ export interface BaApi {
   linkBattles(battleIds: string[], target: string | null): Promise<OpponentsFile>
   /** 전투마다 다른 대상으로 한 번에 (바로 전 값이 expect와 다르거나 지워진 전투는 건너뛴다). applied는 실제로 바꾼 전투 */
   applyLinks(changes: LinkChange[]): Promise<{ file: OpponentsFile; applied: string[]; skipped: number }>
-  /** 공유 통계(누구나 보는 집계)를 서버에서 받는다. fresh면 HTTP 캐시를 건너뛴다 */
-  getSharedStats(seasonId: string, fresh?: boolean): Promise<SharedStats>
-
   /** 같은 파일이 이미 저장돼 있으면 그 기록 */
   findFileDuplicate(fileHash: string): Promise<BattleRecord | null>
   /** force가 아니면 같은 내용의 전투가 있을 때 저장하지 않고 알려 준다 */
@@ -302,7 +245,7 @@ export interface CloudFetchResult {
 /** 로그인 창의 결과 (서버가 돌려보낸 ?login= 값, 창을 닫으면 cancelled) */
 export type LoginOutcome = 'ok' | 'error' | 'cancelled' | 'unavailable'
 /** 동기화 엔진이 쓰는 앱 데이터 쪽 (웹은 같은 탭의 AppService, 앱은 IPC 너머의 AppService) */
-export type CloudService = Pick<AppService, 'syncSnapshot' | 'applySyncPatch' | 'getOpponents' | 'vaultSnapshot' | 'applyVaultPatch' | 'purgeLocalHistory'>
+export type CloudService = Pick<AppService, 'syncSnapshot' | 'applySyncPatch' | 'getOpponents' | 'purgeLocalHistory'>
 
 export interface DesktopBridge {
   api: Omit<BaApi, 'cloud' | 'platform'>
@@ -357,7 +300,6 @@ export const CH = {
   refreshOfficialSeasons: 'season:refreshOfficial',
   ensureScratchSeason: 'season:scratch',
   moveSeasonBattles: 'season:move',
-  getSharedStats: 'stats:shared',
   getStudentSkills: 'student:skills',
   ensureSkillIcons: 'student:skillIcons',
   getStudentBond: 'student:bond',
@@ -398,8 +340,6 @@ export const CH = {
   cloudClear: 'cloud:clear',
   syncSnapshot: 'sync:snapshot',
   syncApply: 'sync:apply',
-  vaultSnapshot: 'vault:snapshot',
-  vaultApply: 'vault:apply',
   syncPurge: 'sync:purge',
 } as const
 

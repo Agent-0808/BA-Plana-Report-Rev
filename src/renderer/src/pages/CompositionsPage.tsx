@@ -14,7 +14,6 @@ import { Dialog, ExpectedLegend, ExpectedRate, InfoTip, NumberStepper, Pager, Se
 import { usePageState } from '../lib/pageState'
 import { CARD_PAGE, PHONE_PAGE, TABLE_PAGE, usePagination } from '../lib/pagination'
 import { usePhone } from '../lib/phone'
-import { StatsShareSwitch, canShare } from '../components/StatsShare'
 import { exportMyCompositions } from '../lib/exportTables'
 import { EvidenceButton } from '../components/Evidence'
 import type { BattleRecord } from '../../../shared/types'
@@ -92,7 +91,7 @@ const sortValue = (c: CompositionStats, k: SortKey, minGames: number): number | 
 }
 
 export function CompositionsPage() {
-  const { seasonBattles, settings, saveSettings, studentsByKey, activeSeason, cloud } = useApp()
+  const { seasonBattles, settings, saveSettings, studentsByKey, activeSeason } = useApp()
   // 화면을 오가도 기억한다 (펼친 조합·쪽은 시즌마다, lib/pageState.ts)
   const [sortKey, setSortKey] = usePageState<SortKey>('comp:sort', 'totalGames')
   const [dir, setDir] = usePageState<SortDir>('comp:dir', 'desc')
@@ -422,7 +421,6 @@ export function CompositionsPage() {
               导出 <span className="label-long">CSV</span>
             </span>
             </button>
-            {canShare(!!cloud?.user, cloud?.status, activeSeason) && <StatsShareSwitch season={activeSeason} />}
         </div>
       </div>
 

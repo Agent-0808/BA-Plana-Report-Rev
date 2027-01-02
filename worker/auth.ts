@@ -59,8 +59,6 @@ export interface Session {
   name: string
   csrf: string
   expiresAt: number
-  /** 이 세션을 묶은 기기 (worker/vault.ts registerDevice, 묶기 전이면 null) */
-  deviceId: string | null
 }
 
 
@@ -165,11 +163,11 @@ export async function readSession(db: D1Like, req: Request): Promise<{ session: 
   const tokenHash = await sha256(token)
   const row = await db
     .prepare(
-      `SELECT s.user_id AS userId, s.csrf AS csrf, s.expires_at AS expiresAt, s.device_id AS deviceId, u.name AS name, u.discord_id AS discordId
+      `SELECT s.user_id AS userId, s.csrf AS csrf, s.expires_at AS expiresAt, u.name AS name, u.discord_id AS discordId
        FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`,
     )
     .bind(tokenHash)
-    .first<{ userId: string; csrf: string; expiresAt: number; deviceId: string | null; name: string; discordId: string }>()
+    .first<{ userId: string; csrf: string; expiresAt: number; name: string; discordId: string }>()
   // 키 해시로 옮기며 떼어 낸 옛 계정의 세션은 쓰지 않는다 (worker/ids.ts, 떼어 낼 때 지우지만 한 번 더)
   if (!row || isDetached(row.discordId)) return null
   const now = Date.now()

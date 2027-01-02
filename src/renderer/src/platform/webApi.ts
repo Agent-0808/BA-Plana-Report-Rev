@@ -8,7 +8,6 @@ import { APP_CONFIG } from '../../../shared/config'
 import { resolveOcrGroups } from '../../../shared/ocr'
 import { ocrLine, ocrNickname } from './webOcr'
 import { createCloud, type CloudEnv } from './cloud'
-import { defaultDeviceName } from './vault'
 
 const copy = <T>(v: T): T => structuredClone(v)
 
@@ -42,9 +41,7 @@ const webCloudEnv: CloudEnv = {
   },
   afterSignOut: () => Promise.resolve(),
   metaDb: 'ba-plana-report-sync',
-  vaultDb: 'ba-plana-report-vault',
   lastSyncKey: 'ba.lastSyncedAt',
-  deviceName: defaultDeviceName(),
 }
 
 /** 빌드 데이터(data/) 주소. 하위 경로에서도 같은 출처의 BASE 아래를 가리킨다 */
@@ -114,10 +111,6 @@ export function createWebApi(storage: Storage, opts: WebApiOptions = {}): BaApi 
     refreshOfficialSeasons: async (fresh) => copy(await service.refreshOfficialSeasons(fresh === true)),
     ensureScratchSeason: async () => changed(copy(await service.ensureScratchSeason())),
     moveSeasonBattles: async (from, to) => changed(await service.moveSeasonBattles(from, to)),
-    getSharedStats: async (seasonId, fresh) => {
-      if (localOnly) throw new Error('本地模式未启用共享统计')
-      return copy(await service.fetchSharedStats(seasonId, fresh === true))
-    },
     getStudentSkills: async (ids) => copy(await service.getStudentSkills(ids)),
     ensureSkillIcons: async (names) => copy(await service.ensureSkillIcons(names)),
     getStudentBond: async (ids) => copy(await service.getStudentBond(ids)),

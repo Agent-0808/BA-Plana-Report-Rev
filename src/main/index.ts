@@ -18,7 +18,6 @@ import type { LinkChange } from '../shared/opponents'
 import type { DutyPatch } from '../shared/duty'
 import { EXTERNAL_LINKS, OFFICIAL_SEASONS_URL, SITE_URL } from '../shared/constants'
 import { normalizeSyncPatch } from '../core/sync/model'
-import { normalizeVaultPatch } from '../core/vault/items'
 import { createCloudMain } from './cloud'
 import type { CloudFetchInit } from '../preload/api'
 
@@ -146,7 +145,6 @@ function registerIpc(win: BrowserWindow): void {
     assertText(to, 64, '시즌')
     return service.moveSeasonBattles(from, to)
   })
-  handle(CH.getSharedStats, (seasonId: string, fresh: unknown) => service.fetchSharedStats(seasonId, fresh === true))
   handle(CH.getStudentSkills, (ids: number[]) => service.getStudentSkills(ids))
   handle(CH.ensureSkillIcons, (names: string[]) => service.ensureSkillIcons(names))
   handle(CH.getStudentBond, (ids: number[]) => service.getStudentBond(ids))
@@ -201,8 +199,6 @@ function registerIpc(win: BrowserWindow): void {
   handle(CH.cloudClear, () => cloud.clear())
   handle(CH.syncSnapshot, () => service.syncSnapshot())
   handle(CH.syncApply, (items: unknown, opts: { reset?: unknown }) => service.applySyncPatch(normalizeSyncPatch(items), { reset: opts?.reset === true }))
-  handle(CH.vaultSnapshot, () => service.vaultSnapshot())
-  handle(CH.vaultApply, (items: unknown, opts: { reset?: unknown }) => service.applyVaultPatch(normalizeVaultPatch(items), { reset: opts?.reset === true }))
   handle(CH.syncPurge, () => service.purgeLocalHistory())
   handle(CH.openDataFolder, async (which: 'primary' | 'mirror') => {
     const err = await shell.openPath(which === 'mirror' ? store.mirror : store.primary)

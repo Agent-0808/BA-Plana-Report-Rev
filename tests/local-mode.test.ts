@@ -69,8 +69,6 @@ describe('クラウド無効スタブ', () => {
     await expect(cloud.logout(false)).rejects.toThrow(message)
     await expect(cloud.syncNow()).rejects.toThrow(message)
     await expect(cloud.setStatsShare('s', true)).rejects.toThrow(message)
-    await expect(cloud.vault.setup('pw')).rejects.toThrow(message)
     await expect(cloud.deleteAccount()).rejects.toThrow(message)
-    expect(cloud.vault.getView().status).toBe('unavailable')
   })
 })
