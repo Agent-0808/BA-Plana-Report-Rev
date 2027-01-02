@@ -15,7 +15,7 @@ import { disposeOcr, ocrLine, ocrNickname } from './ocr'
 import { CH, type AppInfo, type IpcResult, type NewBattle, type RefSource } from '../preload/api'
 import type { BattleRecord, Role, Settings } from '../shared/types'
 import type { LinkChange } from '../shared/opponents'
-import type { MatchupRef } from '../shared/matchups'
+import type { MatchupSaveInput } from '../shared/matchups'
 import type { DutyPatch } from '../shared/duty'
 import { EXTERNAL_LINKS, OFFICIAL_SEASONS_URL } from '../shared/constants'
 
@@ -144,7 +144,8 @@ function registerIpc(win: BrowserWindow): void {
   handle(CH.saveSquad, (input: { id?: string; name: string; role: Role; slots: Array<string | null> }) => service.saveSquad(input))
   handle(CH.deleteSquad, (id: string) => service.deleteSquad(id))
   handle(CH.getMatchups, () => service.getMatchups())
-  handle(CH.saveMatchupNote, (input: MatchupRef & { note: string }) => service.saveMatchupNote(input))
+  handle(CH.saveMatchup, (input: MatchupSaveInput) => service.saveMatchup(input))
+  handle(CH.deleteMatchup, (id: string) => service.deleteMatchup(id))
   handle(CH.getOpponents, () => service.getOpponents())
   handle(CH.saveOpponent, (input: { id?: string; seasonId: string; name: string; note?: string }) => service.saveOpponent(input))
   handle(CH.deleteOpponent, (id: string) => service.deleteOpponent(id))
@@ -207,9 +208,9 @@ function createWindow(): BrowserWindow {
     },
   })
   win.once('ready-to-show', () => win.show())
-  // 앱 안에서 새 창은 열지 않는다. 허용한 외부 주소(커뮤니티, 배포 리포)만 기본 브라우저로 연다
+  // 앱 안에서 새 창은 열지 않는다. 허용한 외부 주소(커뮤니티, 배포 리포)와 사용자가 적은 http(s) 링크(阵容来源)만 기본 브라우저로 연다
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (EXTERNAL_LINKS.includes(url)) void shell.openExternal(url)
+    if (EXTERNAL_LINKS.includes(url) || /^https?:\/\//i.test(url)) void shell.openExternal(url)
     return { action: 'deny' }
   })
   win.webContents.on('will-navigate', (e) => e.preventDefault())

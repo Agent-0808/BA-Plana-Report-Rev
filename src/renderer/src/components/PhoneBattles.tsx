@@ -7,12 +7,13 @@ import { ChevronRight, Crosshair, Eye, Lock, MessageSquare, MoreHorizontal, Penc
 import type { BattleRecord, BattleSide } from '../../../shared/types'
 import { STRIKER_COUNT } from '../../../shared/constants'
 import { battleTime, compositionKey } from '../../../shared/stats'
-import { matchupEntryKey, matchupRefOfBattle, noteByMatchup } from '../../../shared/matchups'
+import { entryByMatchup, matchupEntryKey, matchupRefOfBattle, type MatchupEntry } from '../../../shared/matchups'
 import { PHONE_PAGE, usePagination } from '../lib/pagination'
 import { useApp } from '../lib/store'
 import { shortDateTime } from '../lib/format'
 import { OpponentCell, useBattleActions } from './BattleTable'
 import { Dialog, Pager, TeamStrip } from './ui'
+import { MatchupEntryText } from './MatchupNote'
 
 const ROLE = { attack: '进攻', defense: '防守' } as const
 const OUT = { win: '胜', lose: '负' } as const
@@ -32,9 +33,9 @@ export function PhoneSide({ who, side, size = 24 }: { who: string; side: BattleS
 }
 
 /** 阵容备注小图标 (只读: 点开查看全文, 编辑在导入或编成匹配里) */
-function PhoneNoteButton({ note, onOpen }: { note: string; onOpen: () => void }) {
+function PhoneNoteButton({ title, onOpen }: { title: string; onOpen: () => void }) {
   return (
-    <button type="button" className="btn btn-ghost btn-icon pbattle-note-btn" aria-label="查看阵容备注" title={note} onClick={onOpen}>
+    <button type="button" className="btn btn-ghost btn-icon pbattle-note-btn" aria-label="查看阵容备注" title={title} onClick={onOpen}>
       <MessageSquare size={14} aria-hidden />
     </button>
   )
@@ -69,12 +70,13 @@ export function PhoneBattleList({
   const listId = useId()
   const actions = useBattleActions()
   const { matchups } = useApp()
-  const notes = useMemo(() => noteByMatchup(matchups), [matchups])
-  const noteOf = (b: BattleRecord): string | null => {
+  const entries = useMemo(() => entryByMatchup(matchups), [matchups])
+  const noteOf = (b: BattleRecord): MatchupEntry | null => {
     const ref = matchupRefOfBattle(b)
-    return ref ? (notes.get(matchupEntryKey(ref)) ?? null) : null
+    const e = ref ? entries.get(matchupEntryKey(ref)) : undefined
+    return e && (e.note || e.source) ? e : null
   }
-  const [noteView, setNoteView] = useState<string | null>(null)
+  const [noteView, setNoteView] = useState<MatchupEntry | null>(null)
   const [menu, setMenu] = useState<BattleRecord | null>(null)
   // 작업 시트를 닫고 다음 대화상자를 연다 (시트 위에 겹치지 않게)
   const then = (f: (b: BattleRecord) => void) => () => {
@@ -134,7 +136,7 @@ export function PhoneBattleList({
                     <span className="num pbattle-when">{when(b)}</span>
                     <span className={`ptl-res ${b.left.outcome === 'win' ? 'w' : 'l'}`}>{b.left.outcome === 'win' ? '我方胜利' : '我方失败'}</span>
                     {same && <span className="caption">· 与上一场相同的防守编成</span>}
-                    {note && <PhoneNoteButton note={note} onOpen={() => setNoteView(note)} />}
+                    {note && <PhoneNoteButton title={note.note || note.source || ''} onOpen={() => setNoteView(note)} />}
                     {more(b)}
                   </div>
                   <div className="ptl-lines">
@@ -167,7 +169,7 @@ export function PhoneBattleList({
                   <span className="num pbattle-when">{when(b)}</span>
                   {(!b.playedAt || b.playedAtSource === 'file') && <span className="time-source">{!b.playedAt ? '导入时间' : '文件时间'}</span>}
                   {showOpponent && opponentLabel(b)}
-                  {note && <PhoneNoteButton note={note} onOpen={() => setNoteView(note)} />}
+                  {note && <PhoneNoteButton title={note.note || note.source || ''} onOpen={() => setNoteView(note)} />}
                   {more(b)}
                 </div>
                 <PhoneSide who="我方" side={b.left} />
@@ -261,8 +263,8 @@ export function PhoneBattleList({
           </div>
         )}
       </Dialog>
-      <Dialog open={noteView !== null} title="阵容备注" onClose={() => setNoteView(null)}>
-        {noteView && <p className="battle-note-read">{noteView}</p>}
+      <Dialog open={noteView !== null} title={noteView?.learned ? '参考解法' : '阵容备注'} onClose={() => setNoteView(null)}>
+        {noteView && <MatchupEntryText note={noteView.note} source={noteView.source} />}
       </Dialog>
       {actions.dialogs}
     </>

@@ -11,10 +11,11 @@ import { TABLE_PAGE, usePagination } from '../lib/pagination'
 import { useApp } from '../lib/store'
 import { fromLocalInput, shortDateTime, toLocalInput } from '../lib/format'
 import { battleTime } from '../../../shared/stats'
-import { matchupEntryKey, matchupRefOfBattle, noteByMatchup } from '../../../shared/matchups'
+import { entryByMatchup, matchupEntryKey, matchupRefOfBattle, type MatchupEntry } from '../../../shared/matchups'
 import { EXCLUDED, resolveLinks, targetOf } from '../../../shared/opponents'
 import { type Draft, type DraftSide, toBattleSide } from '../lib/draft'
 import { BattleEditor } from './BattleEditor'
+import { MatchupEntryText } from './MatchupNote'
 import { ConfirmDialog, Dialog, InfoTip, OutcomeBadge, Pager, RoleBadge, Spinner, TeamStrip } from './ui'
 
 const toDraftSide = (s: BattleSide): DraftSide => ({
@@ -264,12 +265,13 @@ export function BattleTable({
   const tableId = useId()
   const actions = useBattleActions()
   const { matchups } = useApp()
-  /** 阵容组合备注 (只读展示: 有备注时在操作列显示小图标) */
-  const notes = useMemo(() => noteByMatchup(matchups), [matchups])
-  const [noteView, setNoteView] = useState<string | null>(null)
-  const noteOf = (b: BattleRecord): string | null => {
+  /** 阵容组合备注 (只读展示: 有备注或来源时在操作列显示小图标) */
+  const entries = useMemo(() => entryByMatchup(matchups), [matchups])
+  const [noteView, setNoteView] = useState<MatchupEntry | null>(null)
+  const noteOf = (b: BattleRecord): MatchupEntry | null => {
     const ref = matchupRefOfBattle(b)
-    return ref ? (notes.get(matchupEntryKey(ref)) ?? null) : null
+    const e = ref ? entries.get(matchupEntryKey(ref)) : undefined
+    return e && (e.note || e.source) ? e : null
   }
 
   return (
@@ -322,7 +324,7 @@ export function BattleTable({
                     <div className="battle-actions">
                       {extraActions?.(b)}
                       {note && (
-                        <button type="button" className="btn btn-ghost btn-icon bt-note-btn" aria-label="查看阵容备注" title={note} onClick={() => setNoteView(note)}>
+                        <button type="button" className="btn btn-ghost btn-icon bt-note-btn" aria-label="查看阵容备注" title={note.note || note.source} onClick={() => setNoteView(note)}>
                           <MessageSquare size={16} aria-hidden />
                         </button>
                       )}
@@ -347,8 +349,8 @@ export function BattleTable({
 
       {actions.dialogs}
 
-      <Dialog open={noteView !== null} title="阵容备注" onClose={() => setNoteView(null)}>
-        {noteView && <p className="battle-note-read">{noteView}</p>}
+      <Dialog open={noteView !== null} title={noteView?.learned ? '参考解法' : '阵容备注'} onClose={() => setNoteView(null)}>
+        {noteView && <MatchupEntryText note={noteView.note} source={noteView.source} />}
       </Dialog>
     </>
   )

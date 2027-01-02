@@ -36,7 +36,7 @@ import {
 } from '../shared/opponents'
 import { type Storage, isBackupPath, isDataShape } from './storage'
 import { SQUAD_LIMITS, type SquadsFile, emptySquads, normalizeSquad, normalizeSquads } from '../shared/squads'
-import { MATCHUP_LIMITS, type MatchupNote, type MatchupRef, type MatchupsFile, emptyMatchups, matchupEntryKey, normalizeMatchups } from '../shared/matchups'
+import { MATCHUP_LIMITS, type MatchupEntry, type MatchupRef, type MatchupSaveInput, type MatchupsFile, emptyMatchups, matchupEntryKey, normalizeMatchups } from '../shared/matchups'
 import { BATTLE_NOTE_MAX, OWNED_MAX, SCRATCH_SEASON_NAME } from '../shared/constants'
 import { fetchBytesFirst, fetchJson, isWebp } from './net'
 import { type BondCache, type StudentBond, bondSources, buildBondFromMirror, buildBondFromSchale, normalizeBondCache, portraitPath, portraitUrls } from '../shared/bond'
@@ -211,6 +211,21 @@ function parseRef(rel: string): RefSource | null {
 /** 딜량을 모두 읽은 기록만 내용 중복을 판정한다. 딜량이 비면 서로 다른 전투가 같은 키를 가질 수 있다 */
 const hasFullDamage = (b: Pick<BattleRecord, 'left' | 'right'>) =>
   [...b.left.slots, ...b.right.slots].every((s) => !s.studentKey || s.damage !== null)
+
+/** 阵容组合条目组装：空字符串的备注/来源不写入，参考解法标记只在 true 时写入 */
+function withEntryFields(
+  base: Pick<MatchupEntry, 'id' | 'seasonId' | 'role' | 'mineKey' | 'theirsKey' | 'createdAt' | 'updatedAt'>,
+  note: string,
+  source: string,
+  learned: boolean,
+): MatchupEntry {
+  return {
+    ...base,
+    ...(note ? { note } : {}),
+    ...(source ? { source } : {}),
+    ...(learned ? { learned: true as const } : {}),
+  }
+}
 
 export class AppService {
   private store: Storage
@@ -770,7 +785,7 @@ export class AppService {
       try {
         this.matchups = raw === null ? emptyMatchups() : normalizeMatchups(raw)
       } catch (e) {
-        throw new Error(`无法读取阵容备注文件，请从备份恢复或删除该文件。（${(e as Error).message}）`)
+        throw new Error(`无法读取阵容组合文件，请从备份恢复或删除该文件。（${(e as Error).message}）`)
       }
     }
     return this.matchups
@@ -788,35 +803,69 @@ export class AppService {
   }
 
   /**
-   * 保存/删除一套阵容的备注（去掉首尾空白后为空则删除该条）。key = 赛季 + 我方角色 + 双方有序编成。
-   * 阵容组合只有备注、没有独立 id 冲突问题：同一 key 只保留一条，改备注就更新 updatedAt。
+   * 阵容组合条目（备注 / 参考解法）保存・修改・删除。key = 赛季 + 我方角色 + 双方有序编成。
+   * - id 给了: 按 id 修改（双方编成也能改；和别的条目键撞了就拒绝）
+   * - id 没给: 按键查找后 upsert（导入时的备注保存走这条）
+   * - note/source: undefined 保持原值，'' 清除；learned: true 标记参考解法，false 去掉标记，undefined 保持
+   * - 剩余内容（备注·来源·参考解法标记）一项都没有时删除该条
    */
-  saveMatchupNote(input: MatchupRef & { note: string }): Promise<MatchupsFile> {
+  saveMatchup(input: MatchupSaveInput): Promise<MatchupsFile> {
     return this.exclusive(async () => {
-      if (!input || typeof input !== 'object') throw new Error('阵容备注无效。')
+      if (!input || typeof input !== 'object') throw new Error('阵容组合无效。')
+      if (input.id !== undefined && (typeof input.id !== 'string' || !input.id || input.id.length > 64)) throw new Error('条目无效。')
       if (typeof input.seasonId !== 'string' || !input.seasonId || input.seasonId.length > 64) throw new Error('赛季无效。')
       if (input.role !== 'attack' && input.role !== 'defense') throw new Error('角色无效。')
       for (const key of [input.mineKey, input.theirsKey]) {
         if (typeof key !== 'string' || !key || key.length > MATCHUP_LIMITS.key) throw new Error('编成无效。')
       }
-      if (typeof input.note !== 'string') throw new Error('备注无效。')
-      const note = input.note.trim()
-      if (note.length > BATTLE_NOTE_MAX) throw new Error(`备注最多 ${BATTLE_NOTE_MAX} 字。`)
+      if (input.note !== undefined && typeof input.note !== 'string') throw new Error('备注无效。')
+      if (input.source !== undefined && typeof input.source !== 'string') throw new Error('来源无效。')
+      if (input.learned !== undefined && typeof input.learned !== 'boolean') throw new Error('参考解法标记无效。')
+      const note = input.note?.trim()
+      if (note !== undefined && note.length > BATTLE_NOTE_MAX) throw new Error(`备注最多 ${BATTLE_NOTE_MAX} 字。`)
+      const source = input.source?.trim()
+      if (source !== undefined && source.length > MATCHUP_LIMITS.source) throw new Error(`来源最多 ${MATCHUP_LIMITS.source} 字。`)
+
       const f = await this.loadMatchups()
-      const entryKey = matchupEntryKey(input)
-      const cur = f.items.find((x) => matchupEntryKey(x) === entryKey)
-      if (!note) {
+      const ref: MatchupRef = { seasonId: input.seasonId, role: input.role, mineKey: input.mineKey, theirsKey: input.theirsKey }
+      const entryKey = matchupEntryKey(ref)
+      const byId = input.id ? f.items.find((x) => x.id === input.id) : undefined
+      if (input.id && !byId) throw new Error('要修改的阵容组合不存在。')
+      const cur = byId ?? f.items.find((x) => matchupEntryKey(x) === entryKey)
+      if (f.items.some((x) => x !== cur && matchupEntryKey(x) === entryKey)) throw new Error('这个阵容组合已经有一条记录了。')
+
+      const nextNote = note === undefined ? (cur?.note ?? '') : note
+      const nextSource = source === undefined ? (cur?.source ?? '') : source
+      const nextLearned = input.learned === undefined ? cur?.learned === true : input.learned
+      if (!nextNote && !nextSource && !nextLearned) {
         if (!cur) return f
         return this.commitMatchups({ ...f, items: f.items.filter((x) => x !== cur) })
       }
       const now = new Date().toISOString()
       if (cur) {
-        if (cur.note === note) return f
-        return this.commitMatchups({ ...f, items: f.items.map((x) => (x === cur ? { ...x, note, updatedAt: now } : x)) })
+        const unchanged =
+          cur.note === (nextNote || undefined) &&
+          cur.source === (nextSource || undefined) &&
+          (cur.learned === true) === nextLearned &&
+          cur.seasonId === ref.seasonId &&
+          cur.role === ref.role &&
+          cur.mineKey === ref.mineKey &&
+          cur.theirsKey === ref.theirsKey
+        if (unchanged) return f
+        const updated = withEntryFields({ ...ref, id: cur.id, createdAt: cur.createdAt, updatedAt: now }, nextNote, nextSource, nextLearned)
+        return this.commitMatchups({ ...f, items: f.items.map((x) => (x === cur ? updated : x)) })
       }
-      if (f.items.length >= MATCHUP_LIMITS.file) throw new Error('阵容备注数量已达上限。')
-      const next: MatchupNote = { id: crypto.randomUUID(), ...input, note, createdAt: now, updatedAt: now }
-      return this.commitMatchups({ ...f, items: [...f.items, next] })
+      if (f.items.length >= MATCHUP_LIMITS.file) throw new Error('阵容组合条目数量已达上限。')
+      const created = withEntryFields({ ...ref, id: crypto.randomUUID(), createdAt: now, updatedAt: now }, nextNote, nextSource, nextLearned)
+      return this.commitMatchups({ ...f, items: [...f.items, created] })
+    })
+  }
+
+  deleteMatchup(id: string): Promise<MatchupsFile> {
+    return this.exclusive(async () => {
+      const f = await this.loadMatchups()
+      if (!f.items.some((x) => x.id === id)) return f
+      return this.commitMatchups({ ...f, items: f.items.filter((x) => x.id !== id) })
     })
   }
 

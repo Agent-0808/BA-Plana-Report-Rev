@@ -11293,3 +11293,158 @@ label.pset-row:active {
 .rank-calc-cmp.differs .rank-calc-cmp-sign {
   color: var(--color-primary-text);
 }
+
+/* 阵容组合条目 (备注·来源) 的只读展示: 备注保留换行, 来源链接换行不溢出 */
+.matchup-entry-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.matchup-entry-note {
+  margin: 0;
+  font-size: var(--text-desc);
+  line-height: 1.55;
+}
+.matchup-entry-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.matchup-entry-source a {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--color-primary-text);
+  text-decoration: underline;
+}
+/* 编成匹配 결과: 배지·조합 항목 줄 (넓은 표에서는 행 아래, 휴대폰은 카드 안) */
+.mx-deck {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+.mx-entry-row > td {
+  padding-top: 0;
+  background: var(--color-surface-sunken);
+}
+.mx-entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mx-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+.mx-entry > .matchup-entry-text {
+  flex: 1 1 auto;
+}
+.mx-entry > .badge {
+  flex: none;
+}
+.mx-entry-acts {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-left: auto;
+}
+.pmx-card-entries {
+  padding-top: 2px;
+}
+button.pmx-card-top:disabled {
+  cursor: default;
+  opacity: 1;
+}
+/* 参考解法: 录入·편집 대화상자와 관리 목록 */
+/* 双方编成上下排列，一方一行；行内 STRIKER 与 SPECIAL 并排铺满，宽度不够时允许在两者之间换行 */
+.entry-sides {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+.entry-formation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px var(--space-lg);
+  width: 100%;
+}
+/* STRIKER 4 格与 SPECIAL 2 格按格数比例分配整行宽度 */
+.entry-formation > .pmx-row {
+  flex: 4 1 280px;
+  min-width: 0;
+}
+.entry-formation > .pmx-row + .pmx-row {
+  flex: 2 1 220px;
+}
+.entry-dialog-del {
+  margin-right: auto;
+}
+.learned-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+.learned-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+}
+.learned-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.learned-kicker {
+  font-size: var(--text-desc);
+  font-weight: 600;
+  color: var(--color-muted-foreground);
+}
+.learned-target {
+  display: inline-flex;
+  align-items: center;
+}
+.learned-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.learned-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border-soft);
+}
+.learned-item:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.learned-item-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.learned-item-acts {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+}
+.matchup-entry-form {
+  max-width: 900px;
+  margin: 0 auto;
+}

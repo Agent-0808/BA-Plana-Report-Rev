@@ -29,7 +29,7 @@ export const damageInputId = (side: SideName, index: number) => `dmg-${side}-${i
 export const SIDES_CONFIRM_ID = 'sides-confirm'
 
 /** 备注快捷词: 点一下追加到备注末尾（已有时不重复追加） */
-export const NOTE_PRESETS = ['盲打', '对策', '运气好过', '学来的'] as const
+export const NOTE_PRESETS = ['盲打', '对策', '运气好过', '参考解法'] as const
 
 /** 快捷词追加: 空则直接写入，否则另起一行；把超出上限的部分截掉 */
 export function appendNotePreset(current: string, word: string): string {

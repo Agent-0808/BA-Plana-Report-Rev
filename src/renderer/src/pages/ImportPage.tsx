@@ -472,7 +472,7 @@ export function ImportPage({ active }: { active: boolean }) {
         const ref = matchupRefOfBattle(res.record)
         if (ref) {
           try {
-            setMatchups(await window.api.saveMatchupNote({ ...ref, note: item.note ?? '' }))
+            setMatchups(await window.api.saveMatchup({ ...ref, note: item.note ?? '' }))
           } catch (e) {
             noteFailed = (e as Error).message
           }

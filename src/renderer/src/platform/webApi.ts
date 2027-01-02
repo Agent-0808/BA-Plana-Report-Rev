@@ -101,7 +101,8 @@ export function createWebApi(storage: Storage, opts: WebApiOptions = {}): BaApi 
     saveSquad: async (input) => changed(copy(await service.saveSquad(copy(input)))),
     deleteSquad: async (id) => changed(copy(await service.deleteSquad(id))),
     getMatchups: async () => copy(await service.getMatchups()),
-    saveMatchupNote: async (input) => copy(await service.saveMatchupNote(copy(input))),
+    saveMatchup: async (input) => copy(await service.saveMatchup(copy(input))),
+    deleteMatchup: async (id) => copy(await service.deleteMatchup(id)),
     // 상대 기록: 금고를 켜면 기기 안에서 잠가 동기화한다 (켜지 않았으면 동기화할 것이 없다)
     getOpponents: async () => copy(await service.getOpponents()),
     saveOpponent: async (input) => changed(copy(await service.saveOpponent(input))),

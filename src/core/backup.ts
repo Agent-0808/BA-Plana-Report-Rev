@@ -19,7 +19,8 @@ const LEGACY_BACKUP_FORMATS = ['ba-combat-backup']
 /** 4: 내 부대(squads.json)가 들어갈 수 있다. 3 이하 앱은 이 백업을 열지 못한다(새 파일을 모른다) */
 /** 5: 인연 기록(bond-log.json)이 들어갈 수 있다. 4 이하 앱은 이 백업을 열지 못한다 */
 /** 6: 阵容组合备注(matchups.json)가 들어갈 수 있다. 5 이하 앱은 이 백업을 열지 못한다 */
-export const BACKUP_VERSION = 6
+/** 7: 参考解法 항목(备注·来源·参考解法标记)을 담은 matchups.json 2판. 6 이하 앱은 이 백업을 열지 못한다 */
+export const BACKUP_VERSION = 7
 /** 백업 ZIP 파일 하나의 최대 크기. 기록 천 건이 이미지 포함 약 200MB라 넉넉하고, 브라우저 탭이 버틸 만한 크기다 */
 export const MAX_BACKUP_BYTES = 1024 * 1024 * 1024
 /** 풀었을 때 전체 크기 상한 (실제 바이트 기준으로도 다시 잰다) */
@@ -156,7 +157,7 @@ export async function readBackup(
   // 5 이전 백업에는 없다 (복원하면 인연 기록이 비어 있는 상태. 로그인했으면 다음 동기화가 계정의 기록을 다시 받는다)
   const bond = parseJson(files, 'bond-log.json')
   if (bond !== undefined) checkContent('bond-log.json', bond, normalizeBondLog)
-  // 6 이전 백업에는 없다 (복원하면 阵容备注가 비어 있는 상태가 된다)
+  // 6 이전 백업에는 없다 (복원하면 阵容备注가 비어 있는 상태가 된다). 7부터 参考解法 항목(2판)도 이 파일 안에 있다
   const matchups = parseJson(files, 'matchups.json')
   if (matchups !== undefined) checkContent('matchups.json', matchups, normalizeMatchups)
   return { manifest, files, battles: (data as { battles: unknown[] }).battles.length }

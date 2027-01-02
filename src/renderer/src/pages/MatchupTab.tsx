@@ -2,18 +2,21 @@
 // - 방향: 방덱 → 뚫은 공덱(그 방덱을 공격한 덱의 공격 승률) / 공덱 → 막은 방덱(그 공덱을 막은 덱의 방어 승률)
 // - 넣는 법: 큰 칸 6개에 이름·별칭으로(FormationSlot), 내 부대(저장해 둔 편성) 칩, 기록에 나온 덱에서 고르기.
 //   칸끼리 끌어 놓거나(마우스, 손가락은 길게 눌러서) 다른 칸의 학생 이름을 고르거나 Alt+←→로 자리를 바꾼다
-// - 결과: 내 편·상대 편 기록을 모두 써서(shared/defense.ts findMatchups) 같은 덱 / 배치만 다름 / 비슷한 덱(참고)으로 나눈다
+// - 결과: 내 편·상대 편 기록을 모두 써서(shared/defense.ts findMatchups) 같은 덱 / 배치만 다름 / 비슷한 덱(참고)으로 나눈다.
+//   2027-01-02: 参考解法(matchups.json)도 같은 구역에 얹는다 (findMatchupRows): 전적이 있는 덱은 승률 밑에 备注·参考 표시,
+//   전적이 없는 参考 덱은 "无战绩" 합성 행으로 구역 맨 앞에. 参考 항목은 승률에 들어가지 않는다.
 // 숫자는 "찾은 덱" 입장의 승률이다 (대전 분석의 다른 탭처럼 내 입장이 아니다).
 // 휴대폰(시안 05 B): 편성 카드 = 방향 · 부대 칩 한 줄(기록에서 고르기 포함) · STRIKER 4칸 줄 · SPECIAL 2칸 줄 · 지우기/부대 저장.
 // 결과는 "같은 방덱 n판 · 그때 뚫은 비율" 한 줄 뒤에 큰 숫자 카드, 빈 구간은 이름과 "없음" 한 줄, 비슷한 덱(참고)은 접어 둔다.
 
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowLeft, Check, ChevronDown, ChevronRight, ChevronUp, Crosshair, List, ListPlus, Pencil, Save, Trash2 } from 'lucide-react'
+import { ArrowLeft, BookOpen, Check, ChevronDown, ChevronRight, ChevronUp, Crosshair, List, ListPlus, Pencil, Plus, Save, Trash2 } from 'lucide-react'
 import type { BattleRecord, Role } from '../../../shared/types'
-import { battleTime, compositionKey, parseCompositionKey } from '../../../shared/stats'
-import { type MatchTier, type MatchupDir, type MatchupRow, findMatchups, missingStudents, seenDecks, teamOf } from '../../../shared/defense'
-import { SQUAD_LIMITS, type SquadPreset, filledCount, slotsKey } from '../../../shared/squads'
+import { battleTime, compositionKey } from '../../../shared/stats'
+import { type MatchTier, type MatchupDir, missingStudents, seenDecks, teamOf } from '../../../shared/defense'
+import { entryRoleForDir, findMatchupRows, type MatchupDeckRow, type MatchupEntry } from '../../../shared/matchups'
+import { SQUAD_LIMITS, type SquadPreset, filledCount, slotsFromKey, slotsKey } from '../../../shared/squads'
 import { SLOT_COUNT, STRIKER_COUNT } from '../../../shared/constants'
 import { useApp } from '../lib/store'
 import { useOwned } from '../lib/owned'
@@ -24,17 +27,14 @@ import { FormationSlot, SLOT_LABELS, sameSquad, useFormationDrag } from '../comp
 import { useMediaQuery } from '../lib/layout'
 import { usePhone } from '../lib/phone'
 import { ConfirmDialog, Dialog, InfoTip, OutcomeBadge, Pager, RoleBadge, Segmented, Spinner, StudentChip, StudentIcon, TeamStrip, ToolbarPortal, WinRateCell } from '../components/ui'
+import { MatchupEntryDialog } from '../components/MatchupEntryDialog'
+import { MatchupEntriesDialog } from '../components/MatchupEntriesDialog'
+import { MatchupEntryText } from '../components/MatchupNote'
 
 const EMPTY: Array<string | null> = [null, null, null, null, null, null]
 /** 비교를 시작하는 학생 수: 빈칸은 "아무 학생"이 아니라 비교에서 빠지므로, 4명부터 비슷한 덱을 찾을 수 있다 */
 const MIN_FILLED = 4
 
-/** 조합 키 → 6칸 (스페셜은 키에서 정렬된 순서) */
-export function slotsFromKey(key: string): Array<string | null> {
-  const { strikers, specials } = parseCompositionKey(key)
-  const pad = (xs: string[], n: number) => Array.from({ length: n }, (_, i) => (xs[i] && xs[i] !== '-' ? xs[i] : null))
-  return [...pad(strikers, STRIKER_COUNT), ...pad(specials, SLOT_COUNT - STRIKER_COUNT)]
-}
 /** 휴대폰 큰 승률은 정수 % (시안) */
 const pct0 = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%`)
 const sameSlots = (a: ReadonlyArray<string | null>, b: ReadonlyArray<string | null>) => a.length === b.length && a.every((x, i) => x === b[i])
@@ -69,7 +69,7 @@ export function MatchupTab({
   consumeIncoming: () => void
   onBack: (() => void) | null
 }) {
-  const { seasonBattles, settings, squads, squadsError, setSquads, notify, studentsByKey } = useApp()
+  const { seasonBattles, settings, squads, squadsError, setSquads, matchups, setMatchups, activeSeasonId, notify, studentsByKey } = useApp()
   const { owned } = useOwned()
   // 넣은 편성·방향·고른 부대는 화면을 오가도 기억한다 (편성은 시즌과 상관없다)
   const [dir, setDir] = usePageState<MatchupDir>('matchup:dir', 'beatDefense')
@@ -80,6 +80,10 @@ export function MatchupTab({
   const [saving, setSaving] = useState<'new' | 'edit' | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [seenOpen, setSeenOpen] = useState(false)
+  // 参考解法: 新建/编辑弹窗, 管理列表, 删除确认
+  const [entryDialog, setEntryDialog] = useState<{ mode: 'new'; initial: { role: Role; target: Array<string | null> } } | { mode: 'edit'; entry: MatchupEntry } | null>(null)
+  const [entriesOpen, setEntriesOpen] = useState(false)
+  const [deletingEntry, setDeletingEntry] = useState<MatchupEntry | null>(null)
   // 휴대폰: 고른 부대의 작업 시트, 비슷한 덱(참고) 펼침
   const [squadMenu, setSquadMenu] = useState(false)
   const [similarOpen, setSimilarOpen] = useState(false)
@@ -96,9 +100,17 @@ export function MatchupTab({
   const dirty = !!squad && !sameSlots(squad.slots, slots)
   const filled = filledCount(slots)
   const key = slotsKey(slots)
-  const result = useMemo(() => (filled >= MIN_FILLED ? findMatchups(seasonBattles, key, dir) : null), [seasonBattles, key, dir, filled])
+  const result = useMemo(
+    () => (filled >= MIN_FILLED ? findMatchupRows(seasonBattles, matchups.items, activeSeasonId, key, dir) : null),
+    [seasonBattles, matchups, activeSeasonId, key, dir, filled],
+  )
+  const seasonEntries = useMemo(
+    () => (activeSeasonId ? matchups.items.filter((x) => x.seasonId === activeSeasonId) : []),
+    [matchups, activeSeasonId],
+  )
+  const learnedCount = seasonEntries.filter((x) => x.learned).length
   const words = WORDS[dir]
-  const usable = (r: MatchupRow) => !ownedOnly || !owned || missingStudents(r.key, owned).length === 0
+  const usable = (r: MatchupDeckRow) => !ownedOnly || !owned || missingStudents(r.key, owned).length === 0
   const toggle = (id: string) =>
     setExpanded((cur) => {
       const next = new Set(cur)
@@ -143,6 +155,12 @@ export function MatchupTab({
     setSlots(EMPTY)
     setSquadId(null)
   }
+  /** 录入参考解法: 对方(被查询)编成自动填当前查询的编成, 角色按当前方向 */
+  const openNewEntry = () => {
+    if (!activeSeasonId) return
+    setEntryDialog({ mode: 'new', initial: { role: entryRoleForDir(dir), target: [...slots] } })
+  }
+  const openEditEntry = (entry: MatchupEntry) => setEntryDialog({ mode: 'edit', entry })
   const storage = `保存在${window.api.platform === 'web' ? '本浏览器' : '本机'} · 登录后会同步到账号`
 
   const exact = result?.exact ?? []
@@ -236,6 +254,16 @@ export function MatchupTab({
               <List size={14} aria-hidden />
               从记录中选择
             </button>
+            <button type="button" className="chip-btn" disabled={!activeSeasonId} onClick={openNewEntry}>
+              <Plus size={14} aria-hidden />
+              录入参考解法
+            </button>
+            {learnedCount > 0 && (
+              <button type="button" className="chip-btn" onClick={() => setEntriesOpen(true)}>
+                <BookOpen size={14} aria-hidden />
+                参考解法 <span className="num">{learnedCount}</span>
+              </button>
+            )}
           </div>
           {squadsError && (
             <p className="notice warn" role="alert">
@@ -299,6 +327,16 @@ export function MatchupTab({
             {!squads.squads.length && <span className="caption">暂无</span>}
           </div>
           <div className="matchup-actions">
+            <button type="button" className="btn btn-ghost btn-sm" disabled={!activeSeasonId} onClick={openNewEntry}>
+              <Plus size={14} aria-hidden />
+              录入参考解法
+            </button>
+            {learnedCount > 0 && (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEntriesOpen(true)}>
+                <BookOpen size={14} aria-hidden />
+                参考解法 <span className="num">{learnedCount}</span>
+              </button>
+            )}
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSeenOpen(true)}>
               <ListPlus size={14} aria-hidden />
               从记录中的{words.target}选择
@@ -383,6 +421,10 @@ export function MatchupTab({
                 本赛季记录中没有与{words.target}交手的{words.result}。
               </p>
               <p className="caption">已经查找到 4~5 名学生相同的{words.target}。我方和对手的记录都会使用。</p>
+              <button type="button" className="btn btn-ghost btn-sm" disabled={!activeSeasonId} onClick={openNewEntry}>
+                <Plus size={14} aria-hidden />
+                录入参考解法
+              </button>
             </section>
           ) : (
             <>
@@ -398,7 +440,17 @@ export function MatchupTab({
                       </span>
                       {tier === 'sameMembers' && <InfoTip label="仅站位不同">{tiers(dir)[1].desc}</InfoTip>}
                     </div>
-                    <MatchupCards rows={list} tier={tier} dir={dir} owned={owned} minGames={settings.minGames} expanded={expanded} toggle={toggle} />
+                    <MatchupCards
+                      rows={list}
+                      tier={tier}
+                      dir={dir}
+                      owned={owned}
+                      minGames={settings.minGames}
+                      expanded={expanded}
+                      toggle={toggle}
+                      onEditEntry={openEditEntry}
+                      onDeleteEntry={setDeletingEntry}
+                    />
                   </section>
                 )
               })}
@@ -429,7 +481,17 @@ export function MatchupTab({
               {similarOpen && result.similar.filter(usable).length > 0 && (
                 <section id="pmx-similar" className="pmx-tier" aria-label={phoneTitle('similar')}>
                   <p className="caption">{tiers(dir)[2].desc}</p>
-                  <MatchupCards rows={result.similar.filter(usable)} tier="similar" dir={dir} owned={owned} minGames={settings.minGames} expanded={expanded} toggle={toggle} />
+                  <MatchupCards
+                    rows={result.similar.filter(usable)}
+                    tier="similar"
+                    dir={dir}
+                    owned={owned}
+                    minGames={settings.minGames}
+                    expanded={expanded}
+                    toggle={toggle}
+                    onEditEntry={openEditEntry}
+                    onDeleteEntry={setDeletingEntry}
+                  />
                 </section>
               )}
             </>
@@ -474,6 +536,10 @@ export function MatchupTab({
                 本赛季记录中没有与{words.target}交手的{words.result}。
               </p>
               <p className="caption">已经查找到 4~5 名学生相同的{words.target}。我方和对手的记录都会使用。</p>
+              <button type="button" className="btn btn-ghost btn-sm" disabled={!activeSeasonId} onClick={openNewEntry}>
+                <Plus size={14} aria-hidden />
+                录入参考解法
+              </button>
             </section>
           ) : (
             tiers(dir).map(({ tier, title, desc }) => {
@@ -492,7 +558,17 @@ export function MatchupTab({
                   <h2 id={`mx-${tier}`}>
                     {title} <span className="caption">{desc}</span>
                   </h2>
-                  <MatchupTable rows={list} tier={tier} dir={dir} owned={owned} minGames={settings.minGames} expanded={expanded} toggle={toggle} />
+                  <MatchupTable
+                    rows={list}
+                    tier={tier}
+                    dir={dir}
+                    owned={owned}
+                    minGames={settings.minGames}
+                    expanded={expanded}
+                    toggle={toggle}
+                    onEditEntry={openEditEntry}
+                    onDeleteEntry={setDeletingEntry}
+                  />
                 </section>
               )
             })
@@ -609,6 +685,50 @@ export function MatchupTab({
           setSlots(slotsFromKey(k))
           setSquadId(null)
           setSeenOpen(false)
+        }}
+      />
+      {entryDialog && (
+        <MatchupEntryDialog
+          seasonId={activeSeasonId}
+          entry={entryDialog.mode === 'edit' ? entryDialog.entry : null}
+          initial={entryDialog.mode === 'new' ? entryDialog.initial : { role: entryDialog.entry.role, target: EMPTY }}
+          onClose={() => setEntryDialog(null)}
+          onSaved={(file) => {
+            setMatchups(file)
+            notify(entryDialog.mode === 'edit' ? '已保存参考解法。' : '已录入参考解法。', 'success')
+            setEntryDialog(null)
+          }}
+          onDeleted={(file) => {
+            setMatchups(file)
+            notify('已删除参考解法。', 'success')
+            setEntryDialog(null)
+          }}
+        />
+      )}
+      <MatchupEntriesDialog
+        open={entriesOpen}
+        entries={seasonEntries.filter((x) => x.learned)}
+        onClose={() => setEntriesOpen(false)}
+        onEdit={openEditEntry}
+        onDelete={(e) => setDeletingEntry(e)}
+      />
+      <ConfirmDialog
+        open={deletingEntry !== null}
+        title="删除参考解法"
+        message={deletingEntry ? '要删除这套参考解法吗？已有的对局记录与统计不受影响。' : ''}
+        confirmLabel="删除"
+        danger
+        onClose={() => setDeletingEntry(null)}
+        onConfirm={async () => {
+          const e = deletingEntry
+          if (!e) return
+          try {
+            setMatchups(await window.api.deleteMatchup(e.id))
+            notify('已删除参考解法。', 'success')
+          } catch (err) {
+            notify(err instanceof Error ? err.message : String(err), 'error')
+          }
+          setDeletingEntry(null)
         }}
       />
     </>
@@ -735,6 +855,34 @@ function SeenDecksDialog({ open, dir, battles, onClose, onPick }: { open: boolea
 }
 
 /** 결과 표: 찾은 덱, 기록(펼치면 근거 전투), 찾은 덱 입장의 승률, 근거(내 편·상대 편), (같은 학생), 마지막, 보유 */
+/** 행 아래에 붙는 조합 항목(备注·参考解法): 备注와 来源, 参考 배지·편집·삭제 */
+function RowEntries({ entries, onEdit, onDelete }: { entries: MatchupEntry[]; onEdit: (e: MatchupEntry) => void; onDelete: (e: MatchupEntry) => void }) {
+  return (
+    <ul className="mx-entries">
+      {entries.map((e) => (
+        <li key={e.id} className="mx-entry">
+          {e.learned && <span className="badge badge-primary">参考</span>}
+          {e.note || e.source ? (
+            <MatchupEntryText note={e.note} source={e.source} />
+          ) : (
+            <span className="caption">仅标记为参考解法（没有备注）</span>
+          )}
+          {e.learned && (
+            <span className="mx-entry-acts">
+              <button type="button" className="btn btn-ghost btn-icon" aria-label="编辑参考解法" title="编辑" onClick={() => onEdit(e)}>
+                <Pencil size={14} aria-hidden />
+              </button>
+              <button type="button" className="btn btn-ghost btn-icon danger-text" aria-label="删除参考解法" title="删除" onClick={() => onDelete(e)}>
+                <Trash2 size={14} aria-hidden />
+              </button>
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function MatchupTable({
   rows,
   tier,
@@ -743,14 +891,18 @@ function MatchupTable({
   minGames,
   expanded,
   toggle,
+  onEditEntry,
+  onDeleteEntry,
 }: {
-  rows: MatchupRow[]
+  rows: MatchupDeckRow[]
   tier: MatchTier
   dir: MatchupDir
   owned: Set<string> | null
   minGames: number
   expanded: Set<string>
   toggle: (id: string) => void
+  onEditEntry: (e: MatchupEntry) => void
+  onDeleteEntry: (e: MatchupEntry) => void
 }) {
   const words = WORDS[dir]
   const showCommon = tier === 'similar'
@@ -785,28 +937,43 @@ function MatchupTable({
             {paged.rows.map((r) => {
               const missing = owned ? missingStudents(r.key, owned) : []
               const rowId = `${dir}:${tier}:${r.key}`
-              const open = expanded.has(rowId)
+              const open = expanded.has(rowId) && r.battles.length > 0
               const panelId = `mx-${dir}-${tier}-${r.key.replace(/[^0-9a-z]/gi, '_')}`
+              const learned = r.entries.some((e) => e.learned)
+              const noGames = r.games === 0
               return (
                 <Fragment key={rowId}>
                   <tr className={open ? 'selected' : ''}>
                     <td>
-                      <TeamStrip {...teamOf(r.key)} size={32} />
+                      <div className="mx-deck">
+                        <TeamStrip {...teamOf(r.key)} size={32} />
+                        {learned && <span className="badge badge-primary">参考</span>}
+                      </div>
                     </td>
                     <td>
-                      <button type="button" className="btn btn-ghost btn-sm" aria-expanded={open} aria-controls={panelId} onClick={() => toggle(rowId)}>
-                        <ChevronDown size={14} aria-hidden className={open ? 'chev open' : 'chev'} />
-                        <span className="num">{r.battles.length}</span> 条
-                      </button>
+                      {r.battles.length ? (
+                        <button type="button" className="btn btn-ghost btn-sm" aria-expanded={open} aria-controls={panelId} onClick={() => toggle(rowId)}>
+                          <ChevronDown size={14} aria-hidden className={open ? 'chev open' : 'chev'} />
+                          <span className="num">{r.battles.length}</span> 条
+                        </button>
+                      ) : (
+                        <span className="caption">无战绩</span>
+                      )}
                     </td>
                     <td className="rate-cell">
-                      <WinRateCell wins={r.wins} games={r.games} minGames={minGames} />
+                      {noGames ? <span className="caption">–</span> : <WinRateCell wins={r.wins} games={r.games} minGames={minGames} />}
                     </td>
                     <td className="caption nowrap">
-                      {words.mine} <span className="num">{r.mine}</span> · {words.theirs} <span className="num">{r.theirs}</span>
+                      {noGames ? (
+                        '–'
+                      ) : (
+                        <>
+                          {words.mine} <span className="num">{r.mine}</span> · {words.theirs} <span className="num">{r.theirs}</span>
+                        </>
+                      )}
                     </td>
                     {showCommon && <td className="right num">{`${r.commonMin === r.commonMax ? r.commonMin : `${r.commonMin}~${r.commonMax}`}/6`}</td>}
-                    <td className="num">{shortDateTime(r.lastSeen)}</td>
+                    <td className="num">{r.lastSeen ? shortDateTime(r.lastSeen) : '–'}</td>
                     <td>
                       {!owned ? (
                         <span className="caption">–</span>
@@ -821,6 +988,13 @@ function MatchupTable({
                       )}
                     </td>
                   </tr>
+                  {r.entries.length > 0 && (
+                    <tr className="mx-entry-row">
+                      <td colSpan={cols}>
+                        <RowEntries entries={r.entries} onEdit={onEditEntry} onDelete={onDeleteEntry} />
+                      </td>
+                    </tr>
+                  )}
                   {open && (
                     <tr className="counter-sources">
                       <td colSpan={cols} id={panelId}>
@@ -866,14 +1040,18 @@ function MatchupCards({
   minGames,
   expanded,
   toggle,
+  onEditEntry,
+  onDeleteEntry,
 }: {
-  rows: MatchupRow[]
+  rows: MatchupDeckRow[]
   tier: MatchTier
   dir: MatchupDir
   owned: Set<string> | null
   minGames: number
   expanded: Set<string>
   toggle: (id: string) => void
+  onEditEntry: (e: MatchupEntry) => void
+  onDeleteEntry: (e: MatchupEntry) => void
 }) {
   const words = WORDS[dir]
   const { studentsByKey } = useApp()
@@ -885,20 +1063,28 @@ function MatchupCards({
         {paged.rows.map((r) => {
           const missing = owned ? missingStudents(r.key, owned) : []
           const rowId = `${dir}:${tier}:${r.key}`
-          const open = expanded.has(rowId)
+          const open = expanded.has(rowId) && r.battles.length > 0
           const panelId = `pmx-${dir}-${tier}-${r.key.replace(/[^0-9a-z]/gi, '_')}`
           const low = r.games > 0 && r.games < minGames
           const first = missing[0] ? (studentsByKey.get(missing[0])?.name ?? '学生') : ''
+          const learned = r.entries.some((e) => e.learned)
+          const canOpen = r.battles.length > 0
           return (
             <li key={rowId} className={`pmx-card ${open ? 'open' : ''}`}>
               <span className="fluid-team">
                 <TeamStrip {...teamOf(r.key)} size={52} />
               </span>
-              <button type="button" className="pmx-card-top" aria-expanded={open} aria-controls={panelId} onClick={() => toggle(rowId)}>
+              <button
+                type="button"
+                className="pmx-card-top"
+                aria-expanded={open}
+                aria-controls={canOpen ? panelId : undefined}
+                disabled={!canOpen}
+                onClick={() => toggle(rowId)}
+              >
                 <span className="pmx-rate num">{pct0(r.games ? r.wins / r.games : null)}</span>
-                <span className="pmx-ev num">
-                  {r.wins}/{r.games}
-                </span>
+                <span className="pmx-ev num">{r.games ? `${r.wins}/${r.games}` : '无战绩'}</span>
+                {learned && <span className="badge badge-primary">参考</span>}
                 {owned &&
                   (missing.length ? (
                     <span className="badge badge-warning">
@@ -908,17 +1094,24 @@ function MatchupCards({
                     <span className="badge badge-win">可组成</span>
                   ))}
                 {low && <span className="badge badge-neutral">偏少</span>}
-                <span className="caption pmx-why">
-                  我方 <span className="num">{r.mine}</span> · 对手 <span className="num">{r.theirs}</span>
-                  {tier === 'similar' && (
-                    <>
-                      {' '}
-                      · 相同学生 <span className="num">{r.commonMin === r.commonMax ? r.commonMin : `${r.commonMin}~${r.commonMax}`}</span>/6
-                    </>
-                  )}
-                </span>
-                <ChevronDown size={16} aria-hidden className={open ? 'chev open' : 'chev'} />
+                {r.games > 0 && (
+                  <span className="caption pmx-why">
+                    我方 <span className="num">{r.mine}</span> · 对手 <span className="num">{r.theirs}</span>
+                    {tier === 'similar' && (
+                      <>
+                        {' '}
+                        · 相同学生 <span className="num">{r.commonMin === r.commonMax ? r.commonMin : `${r.commonMin}~${r.commonMax}`}</span>/6
+                      </>
+                    )}
+                  </span>
+                )}
+                {canOpen && <ChevronDown size={16} aria-hidden className={open ? 'chev open' : 'chev'} />}
               </button>
+              {r.entries.length > 0 && (
+                <div className="pmx-card-entries">
+                  <RowEntries entries={r.entries} onEdit={onEditEntry} onDelete={onDeleteEntry} />
+                </div>
+              )}
               {open && (
                 <ul id={panelId} className="source-list pmx-sources" aria-label={`依据战斗 ${r.battles.length} 条`}>
                   {r.battles.map((b) => {

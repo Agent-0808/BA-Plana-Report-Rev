@@ -4,6 +4,7 @@
 // 이 기기에 저장하고(백업에도 넣는다), 웹에서 로그인하면 계정과 동기화한다(편성·이름·역할만, 다른 사람에게 보이지 않는다).
 
 import { SLOT_COUNT, STRIKER_COUNT } from './constants'
+import { parseCompositionKey } from './stats'
 import type { Role } from './types'
 
 export interface SquadPreset {
@@ -86,3 +87,10 @@ export function slotsKey(slots: ReadonlyArray<string | null>): string {
 
 /** 비교에 넣은 학생 수 (빈칸은 '아무 학생'이 아니라 비교에서 빠진다) */
 export const filledCount = (slots: ReadonlyArray<string | null>): number => slots.filter((k) => k !== null).length
+
+/** 조합 키 → 6칸 (스페셜은 키에서 정렬된 순서) */
+export function slotsFromKey(key: string): Array<string | null> {
+  const { strikers, specials } = parseCompositionKey(key)
+  const pad = (xs: string[], n: number) => Array.from({ length: n }, (_, i) => (xs[i] && xs[i] !== '-' ? xs[i] : null))
+  return [...pad(strikers, STRIKER_COUNT), ...pad(specials, SLOT_COUNT - STRIKER_COUNT)]
+}

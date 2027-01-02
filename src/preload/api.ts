@@ -3,7 +3,7 @@
 import type { BattleRecord, DataPaths, MirrorStatus, Role, Roster, RosterStudent, Season, Settings } from '../shared/types'
 import type { AliasPresetsCache, BondGrantResult, ImportResult, NewBattle, OfficialSeasonCache, RefSource, SaveResult } from '../core/service'
 import type { LinkChange, OpponentsFile } from '../shared/opponents'
-import type { MatchupRef, MatchupsFile } from '../shared/matchups'
+import type { MatchupSaveInput, MatchupsFile } from '../shared/matchups'
 import type { SquadsFile } from '../shared/squads'
 import type { StudentSkills } from '../shared/skills'
 import type { StudentBond } from '../shared/bond'
@@ -98,10 +98,12 @@ export interface BaApi {
   /** 부대 만들기(id 없음)·고치기. 새 부대의 id를 함께 돌려준다 */
   saveSquad(input: { id?: string; name: string; role: Role; slots: Array<string | null> }): Promise<{ file: SquadsFile; id: string }>
   deleteSquad(id: string): Promise<SquadsFile>
-  /** 阵容组合备注 (双方编成共享, 이 기기에만·백업에 넣는다) */
+  /** 阵容组合备注与参考解法条目 (双方编成共享, 이 기기에만·백업에 넣는다) */
   getMatchups(): Promise<MatchupsFile>
-  /** 一套阵容的备注保存/删除 (앞뒤 공백을 뺀 값이 비면 그 阵容의 항목을 지운다) */
-  saveMatchupNote(input: MatchupRef & { note: string }): Promise<MatchupsFile>
+  /** 阵容组合条目 저장·수정 (note/source 빈 값은 지운다, 남는 내용이 없으면 항목을 지운다) */
+  saveMatchup(input: MatchupSaveInput): Promise<MatchupsFile>
+  /** 阵容组合条目 삭제 (参考解法条目 등) */
+  deleteMatchup(id: string): Promise<MatchupsFile>
   /** 상대 기록 (이 기기에만, 서버로 보내지 않는다) */
   getOpponents(): Promise<OpponentsFile>
   /** 상대 만들기(id 없음)·고치기. 새 상대의 id를 함께 돌려준다 */
@@ -199,7 +201,8 @@ export const CH = {
   saveSquad: 'squads:save',
   deleteSquad: 'squads:delete',
   getMatchups: 'matchups:get',
-  saveMatchupNote: 'matchups:save',
+  saveMatchup: 'matchups:save',
+  deleteMatchup: 'matchups:delete',
   getOpponents: 'opponents:get',
   saveOpponent: 'opponents:save',
   deleteOpponent: 'opponents:delete',
