@@ -3,7 +3,20 @@
 // 복사본을 고쳐 저장한 뒤에야 메모리 상태를 바꾼다(쓰기 실패 시 메모리와 저장소가 어긋나지 않게).
 
 import type { BattleRecord, Role, Roster, RosterStudent, Season, Settings } from '../shared/types'
-import { MIN_STUDENTS, buildRoster, hasProfileAttributes, iconPath, ownsAliases, studentIconUrls, studentSources } from '../shared/roster'
+import {
+  MIN_STUDENTS,
+  SCHALEDB_NAME_LANGS,
+  buildRoster,
+  hasProfileAttributes,
+  hasStudentNames,
+  iconPath,
+  mergeSchaleNames,
+  ownsAliases,
+  schaleStudentsUrl,
+  studentIconUrls,
+  studentSources,
+  type SchaleNameLang,
+} from '../shared/roster'
 import { contentKey } from '../shared/stats'
 import {
   buildSkills,
@@ -1283,7 +1296,25 @@ export class AppService {
       const dataBase = this.dataBase()
       for (const src of studentSources(dataBase)) {
         try {
-          const raw = await fetchJson(src.url, { timeoutMs: this.opts.listTimeoutMs, maxBytes: this.opts.listMaxBytes })
+          let raw = await fetchJson(src.url, { timeoutMs: this.opts.listTimeoutMs, maxBytes: this.opts.listMaxBytes })
+          // SchaleDB 原版只有韩文 Name，没有多语言 Names；并发补抓其它语言并按 Id 合并，
+          // 否则 searchNames 为空，中文名在搜索与导入里都无法匹配
+          if (src.kind === 'schaledb' && !hasStudentNames(raw)) {
+            const extras = await Promise.all(
+              SCHALEDB_NAME_LANGS.filter((lang): lang is SchaleNameLang => lang !== 'kr').map(async (lang) => {
+                try {
+                  return {
+                    lang,
+                    raw: await fetchJson(schaleStudentsUrl(lang), { timeoutMs: this.opts.listTimeoutMs, maxBytes: this.opts.listMaxBytes }),
+                  }
+                } catch (e) {
+                  sourceErrors.push(`${lang} 名称: ${(e as Error).message}`)
+                  return null
+                }
+              }),
+            )
+            raw = mergeSchaleNames(raw, 'kr', extras.filter((x): x is { lang: SchaleNameLang; raw: unknown } => x !== null))
+          }
           const built = buildRoster(raw, prev.students)
           if (built.length < MIN_STUDENTS) throw new Error(`学生只有 ${built.length} 名`)
           if (!hasProfileAttributes(raw)) {

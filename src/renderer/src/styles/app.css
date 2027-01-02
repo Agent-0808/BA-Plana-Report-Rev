@@ -11448,3 +11448,100 @@ button.pmx-card-top:disabled {
   max-width: 900px;
   margin: 0 auto;
 }
+/* 粘贴导入：在录入弹窗内逐条填入表单供审查 */
+.entry-import-box .import-textarea {
+  width: 100%;
+  min-height: 84px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.entry-draft-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+.entry-draft-bar .caption {
+  margin-right: auto;
+}
+.entry-missing {
+  margin: var(--space-sm) 0 0;
+  padding-left: 1.4em;
+  font-size: 0.9em;
+}
+/* 参考解法导入（导出 JSON）：粘贴框 + 逐条预览 */
+.matchup-import {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.matchup-import .import-textarea {
+  width: 100%;
+  min-height: 92px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.import-summary {
+  margin: 0;
+}
+.import-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.import-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+}
+.import-row > input[type='checkbox'] {
+  margin-top: 3px;
+}
+.import-row.unchecked .import-row-main {
+  opacity: 0.65;
+}
+.import-row.invalid {
+  background: var(--badge-warning-bg);
+}
+.import-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.import-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.import-decks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--space-md);
+}
+.import-deck {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.import-row-names {
+  margin: 0;
+}

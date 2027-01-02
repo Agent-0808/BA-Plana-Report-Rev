@@ -31,6 +31,59 @@ export const iconPath = (id: number) => `icons/${id}.webp`
 
 /** 빌드 데이터에 함께 들어 있는 다른 언어 이름의 순서 */
 const NAME_LANGS = ['cn', 'zh', 'tw', 'jp', 'en', 'kr'] as const
+/** SchaleDB 원본 언어 디렉터리: 각 파일에는 그 언어 Name만 있고 Names는 없다 */
+export const SCHALEDB_NAME_LANGS = NAME_LANGS
+export type SchaleNameLang = (typeof NAME_LANGS)[number]
+export const schaleStudentsUrl = (lang: SchaleNameLang): string => `https://schaledb.com/data/${lang}/students.min.json`
+
+const studentList = (raw: unknown): Record<string, unknown>[] =>
+  (Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? Object.values(raw) : []).filter(
+    (s): s is Record<string, unknown> => typeof s === 'object' && s !== null && !Array.isArray(s),
+  )
+
+/** 원격 데이터에 다국어 Names가 들어 있는가 */
+export function hasStudentNames(raw: unknown): boolean {
+  return studentList(raw)
+    .slice(0, 50)
+    .some((s) => typeof s.Names === 'object' && s.Names !== null && Object.keys(s.Names).length > 1)
+}
+
+/**
+ * SchaleDB 단일 언어 원본에 다른 언어의 이름을 Names로 합친다 (Id 기준).
+ * 미러를 못 받아 schaledb.com/data/kr 만 쓰면 searchNames가 비어 al1s 가져오기·中文 검색이 못 찾으므로 보완한다.
+ * 일부 언어 요청이 실패해도 받은 것만 합쳐 돌려준다.
+ */
+export function mergeSchaleNames(
+  main: unknown,
+  mainLang: SchaleNameLang,
+  extras: readonly { lang: SchaleNameLang; raw: unknown }[],
+): unknown {
+  const list = studentList(main)
+  if (!list.length) return main
+  const byId = new Map<number, Record<string, string>>()
+  for (const s of list) {
+    if (typeof s.Id !== 'number' || typeof s.Name !== 'string' || !s.Name.trim()) continue
+    const names: Record<string, string> =
+      typeof s.Names === 'object' && s.Names !== null ? { ...(s.Names as Record<string, string>) } : {}
+    if (!names[mainLang]) names[mainLang] = s.Name.trim()
+    byId.set(s.Id, names)
+  }
+  for (const { lang, raw } of extras) {
+    for (const s of studentList(raw)) {
+      if (typeof s.Id !== 'number' || typeof s.Name !== 'string' || !s.Name.trim()) continue
+      const names = byId.get(s.Id)
+      if (names && !names[lang]) names[lang] = s.Name.trim()
+    }
+  }
+  const withNames = (s: unknown): unknown => {
+    if (typeof s !== 'object' || s === null) return s
+    const id = (s as { Id?: unknown }).Id
+    const names = typeof id === 'number' ? byId.get(id) : undefined
+    return names ? { ...s, Names: names } : s
+  }
+  if (Array.isArray(main)) return main.map(withNames)
+  return Object.fromEntries(Object.entries(main as Record<string, unknown>).map(([k, s]) => [k, withNames(s)]))
+}
 
 /** 사용자가 이 학생의 별칭을 고쳤는가 (예전 데이터는 별칭이 있으면 고친 것) */
 export const ownsAliases = (s: Pick<RosterStudent, 'aliases' | 'aliasesOwn'>): boolean => s.aliasesOwn ?? s.aliases.length > 0

@@ -393,7 +393,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [notify])
   // 명부 점검(열 때 한 번): ① 로컬 모드에서 아직 내장 데이터로 받지 않았으면(비었거나 예전 외부 출처) 다시 받는다
-  // ② 학생 속성(공격·방어 타입 등)이 생기기 전 명부면 다시 받는다. 실패해도 이번 실행에서는 다시 하지 않는다
+  // ② 학생 속성(공격·방어 타입 등)이나 다국어 검색 이름이 생기기 전 명부면 다시 받는다. 실패해도 이번 실행에서는 다시 하지 않는다
   const rosterChecked = useRef(false)
   useEffect(() => {
     if (!ready || rosterChecked.current || rosterSync.running) return
@@ -404,7 +404,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return
     }
     const needsLocal = APP_CONFIG.localOnly && rawRoster.source !== 'local'
-    if (!needsLocal && rawRoster.students.some((s) => s.forms)) return
+    const hasSearchNames = rawRoster.students.some((s) => s.searchNames?.length)
+    if (!needsLocal && rawRoster.students.some((s) => s.forms) && hasSearchNames) return
     rosterChecked.current = true
     void syncRoster()
   }, [ready, rawRoster, rosterSync.running, syncRoster])

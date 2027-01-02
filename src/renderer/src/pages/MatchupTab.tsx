@@ -692,9 +692,11 @@ export function MatchupTab({
           seasonId={activeSeasonId}
           entry={entryDialog.mode === 'edit' ? entryDialog.entry : null}
           initial={entryDialog.mode === 'new' ? entryDialog.initial : { role: entryDialog.entry.role, target: EMPTY }}
+          matchups={matchups}
           onClose={() => setEntryDialog(null)}
-          onSaved={(file) => {
+          onSaved={(file, more) => {
             setMatchups(file)
+            if (more) return
             notify(entryDialog.mode === 'edit' ? '已保存参考解法。' : '已录入参考解法。', 'success')
             setEntryDialog(null)
           }}
