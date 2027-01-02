@@ -1,14 +1,10 @@
-// 공식 시즌(서버 공통)을 앱이 받아 쓰는 흐름: 목록 받기·캐시, 공식 시즌에 저장, 예전 시즌에서 옮기기, 백업 v2,
-// 그리고 다른 기기에서 예전 시즌을 지워도 옮긴 기록이 지워지지 않는지.
+// 공식 시즌(서버 공통)을 앱이 받아 쓰는 흐름: 목록 받기·캐시, 공식 시즌에 저장, 예전 시즌에서 옮기기, 백업 v2.
 
 import { createHash } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppService, type NewBattle } from '../src/core/service'
 import { isDataPath, type Storage } from '../src/core/storage'
-import { freshMeta, runSync, type SyncMeta, type SyncMetaStore, type SyncTransport } from '../src/core/sync/engine'
-import { MemoryRepo } from '../src/core/sync/memoryRepo'
-import { handlePull, handlePush } from '../src/core/sync/server'
-import { currentOfficialSeason, normalizeSeasonInput, type OfficialSeasonList, type PushChange } from '../src/core/sync/model'
+import { currentOfficialSeason, normalizeSeasonInput, type OfficialSeasonList } from '../src/core/sync/model'
 import type { BattleSide } from '../src/shared/types'
 
 class MemStorage implements Storage {
@@ -204,119 +200,5 @@ describe('공식 시즌', () => {
     expect((await other.importBackup(zip)).battles).toBe(1)
     expect((await other.getOfficialSeasons())?.version).toBe(3)
     expect((await other.getData()).battles[0].seasonId).toBe(OFFICIAL_ID)
-  })
-})
-
-describe('공식 시즌과 동기화', () => {
-  class MemMeta implements SyncMetaStore {
-    meta: SyncMeta = freshMeta('u1')
-    async load() {
-      return structuredClone(this.meta)
-    }
-    async save(m: SyncMeta) {
-      this.meta = structuredClone(m)
-    }
-  }
-  const transport = (repo: MemoryRepo): SyncTransport => ({
-    pull: async (since, upto) => JSON.parse(JSON.stringify(await handlePull(repo, 'u1', since, upto))),
-    push: async (changes: PushChange[]) => JSON.parse(JSON.stringify(await handlePush(repo, 'u1', JSON.parse(JSON.stringify(changes))))),
-  })
-  async function device(repo: MemoryRepo, list: OfficialSeasonList = LIST) {
-    const { service } = serviceWithList(list)
-    await service.refreshOfficialSeasons()
-    const meta = new MemMeta()
-    return {
-      service,
-      sync: () => runSync({ snapshot: () => service.syncSnapshot(), apply: (i, o) => service.applySyncPatch(i, o) }, transport(repo), meta),
-    }
-  }
-
-  it('한 기기가 기록을 다른 시즌으로 옮기는 동안 다른 기기가 예전 시즌을 지워도 옮긴 기록은 남는다', async () => {
-    const repo = new MemoryRepo()
-    const a = await device(repo)
-    const legacy = await a.service.createSeason('시즌 1')
-    const target = await a.service.createSeason('시즌 2')
-    await a.service.saveBattle(battle(legacy.id, 'k1'), null)
-    await a.sync()
-    const b = await device(repo)
-    await b.sync()
-    // A: 다른 시즌으로 옮김 / B: (아직 모른 채) 예전 시즌 삭제
-    await a.service.moveSeasonBattles(legacy.id, target.id)
-    await a.sync()
-    await b.service.deleteSeason(legacy.id)
-    await b.sync()
-    await a.sync()
-    for (const d of [a, b]) {
-      const bs = (await d.service.getData()).battles
-      expect(bs).toHaveLength(1)
-      expect(bs[0].seasonId).toBe(target.id)
-    }
-    expect(repo.live('u1', 'battle')).toHaveLength(1)
-  })
-
-  it('옮겨 간 시즌을 아직 모르는 기기가 예전 시즌을 지워도 옮긴 기록은 남는다', async () => {
-    const repo = new MemoryRepo()
-    const a = await device(repo)
-    const legacy = await a.service.createSeason('시즌 1')
-    await a.service.saveBattle(battle(legacy.id, 'n1'), null)
-    await a.sync()
-    const b = await device(repo)
-    await b.sync()
-    // A가 아직 동기화하지 않은 새 로컬 시즌으로 옮긴다. B는 그 시즌을 모른다
-    const target = await a.service.createSeason('시즌 2')
-    await a.service.moveSeasonBattles(legacy.id, target.id)
-    await a.sync()
-    await b.service.deleteSeason(legacy.id)
-    await b.sync()
-    await a.sync()
-    for (const d of [a, b]) {
-      const bs = (await d.service.getData()).battles
-      expect(bs).toHaveLength(1)
-      expect(bs[0].seasonId).toBe(target.id)
-    }
-    expect(repo.live('u1', 'battle')).toHaveLength(1)
-  })
-
-  it('오프라인에서 옮기는 동안 다른 기기가 예전 시즌을 먼저 지워도 옮긴 기록은 남는다', async () => {
-    const repo = new MemoryRepo()
-    const a = await device(repo)
-    const legacy = await a.service.createSeason('시즌 1')
-    const target = await a.service.createSeason('시즌 2')
-    await a.service.saveBattle(battle(legacy.id, 'o1'), null)
-    await a.service.saveBattle(battle(legacy.id, 'o2', 7), null)
-    await a.sync()
-    const b = await device(repo)
-    await b.sync()
-    // A: 아직 올리지 않은 채 옮김 / B: 예전 시즌 삭제를 먼저 올림
-    await a.service.moveSeasonBattles(legacy.id, target.id)
-    await b.service.deleteSeason(legacy.id)
-    await b.sync()
-    await a.sync()
-    await b.sync()
-    for (const d of [a, b]) {
-      const data = await d.service.getData()
-      expect(data.battles).toHaveLength(2)
-      expect(data.battles.every((x) => x.seasonId === target.id)).toBe(true)
-      expect(data.seasons.map((s) => s.id)).toEqual([target.id])
-    }
-    expect(repo.live('u1', 'battle')).toHaveLength(2)
-    expect(repo.live('u1', 'season')).toHaveLength(1)
-  })
-
-  it('다른 기기가 전투 하나만 지웠다면(시즌은 그대로) 옮겨도 되살리지 않는다', async () => {
-    const repo = new MemoryRepo()
-    const a = await device(repo)
-    const legacy = await a.service.createSeason('시즌 1')
-    const target = await a.service.createSeason('시즌 2')
-    const { record } = await a.service.saveBattle(battle(legacy.id, 'p1'), null)
-    await a.sync()
-    const b = await device(repo)
-    await b.sync()
-    await a.service.moveSeasonBattles(legacy.id, target.id)
-    await b.service.deleteBattle(record!.id)
-    await b.sync()
-    await a.sync()
-    expect((await a.service.getData()).battles).toHaveLength(0)
-    expect(repo.live('u1', 'battle')).toHaveLength(0)
   })
 })

@@ -10,10 +10,7 @@ import {
   ChevronDown,
   ChevronRight,
   Check,
-  X,
   CircleCheck,
-  Cloud,
-  CloudDownload,
   Database,
   Download,
   ExternalLink,
@@ -22,19 +19,15 @@ import {
   HardDrive,
   Info,
   Languages,
-  LogIn,
-  LogOut,
   MessagesSquare,
   Monitor,
   Moon,
   Palette,
-  RefreshCw,
   Star,
   Sun,
   Trash2,
   TriangleAlert,
   Upload,
-  User,
   UserRound,
   Users,
 } from 'lucide-react'
@@ -44,9 +37,8 @@ import { THEME_PRESETS, resolveTheme, type ThemeMode, type ThemePresetId, type T
 import { useApp } from '../lib/store'
 import { bytes, downloadBytes, fileStamp, shortDateTime } from '../lib/format'
 import { MAX_BACKUP_BYTES } from '../../../core/backup'
-import { COMMUNITY_URL, PRIVACY_URL, PROJECT_URL } from '../../../shared/constants'
+import { COMMUNITY_URL, PROJECT_URL } from '../../../shared/constants'
 import { BetaBadge, ConfirmDialog, Dialog, GitHubMark, Segmented, Spinner } from '../components/ui'
-import { clearPageState } from '../lib/pageState'
 import { importNicknameOcrOn, setImportNicknameOcr } from '../lib/opponentHints'
 import { usePhone } from '../lib/phone'
 import { updateDuty, useDuty } from '../lib/duty'
@@ -200,11 +192,11 @@ function NicknameOcrRow() {
 /** 백업 만들기·복원 (복원은 파일을 고른 뒤 확인 창). PC 백업 줄과 휴대폰 설정이 같이 쓴다.
  * phone: 복원 확인 시트는 끝날 때까지 열어 두고, 지금 데이터를 먼저 백업하는 버튼을 둔다 */
 function useBackupActions(web: boolean, phone = false) {
-  const { battles, opponents, notify, reload, invalidateData, cloud: cloudState } = useApp()
+  const { battles, opponents, notify, reload, invalidateData } = useApp()
   const [busy, setBusy] = useState<'export' | 'import' | null>(null)
   const [lastBackup, setLastBackup] = useState(readLastBackup)
-  // 이 기기에만 있는 것: 로그인하지 않은 데스크톱은 기록 전부, 웹·로그인한 데스크톱은 상대 이름·메모와 전투 연결(서버로 보내지 않는다)
-  const localOnly = web || cloudState?.user ? opponents.opponents.length > 0 || Object.keys(opponents.links).length > 0 : battles.length > 0
+  // 이 기기에만 있는 것: 서버가 없으므로 기록 전부 (상대 이름·메모와 전투 연결 포함)
+  const localOnly = opponents.opponents.length > 0 || Object.keys(opponents.links).length > 0 || battles.length > 0
   const stale = !lastBackup || Date.now() - Date.parse(lastBackup) > BACKUP_STALE_MS
   const [pending, setPending] = useState<File | null>(null)
   const [result, setResult] = useState<string | null>(null)
@@ -343,369 +335,6 @@ function BackupSection({ web }: { web: boolean }) {
   )
 }
 
-/**
- * 웹 계정 동작(동기화·서버 기록 가져오기·로그아웃·서버 데이터 받기·계정 삭제)과 그 확인 창. PC 계정 줄과 휴대폰 설정이 같이 쓴다.
- * phone: 계정 삭제 확인에 지워지는 것·남는 것을 나눠 보여 준다 (시안 09 C)
- */
-function useCloudActions(phone = false, backupFirst?: { run: () => void; busy: boolean }) {
-  const { cloud: state, notify, battles, invalidateData } = useApp()
-  const cloud = window.api.cloud
-  const [busy, setBusy] = useState<'sync' | 'logout' | 'export' | 'delete' | 'switch' | 'pull' | null>(null)
-  const [logoutOpen, setLogoutOpen] = useState(false)
-  const [pullOpen, setPullOpen] = useState(false)
-  const [pullMode, setPullMode] = useState<'merge' | 'replace'>('merge')
-  const [clearLocal, setClearLocal] = useState(false)
-  const [confirm, setConfirm] = useState<'delete' | 'switch' | null>(null)
-
-  const run = async (what: NonNullable<typeof busy>, job: () => Promise<void>) => {
-    setBusy(what)
-    try {
-      await job()
-    } catch (e) {
-      notify((e as Error).message, 'error')
-    } finally {
-      setBusy(null)
-    }
-  }
-  const exportServer = () =>
-    void run('export', async () => {
-      downloadBytes(await cloud!.exportServerData(), `BA-Plana-Report-server-data-${fileStamp()}.json`, 'application/json')
-    })
-  const openPull = (mode: 'merge' | 'replace') => {
-    setPullMode(mode)
-    setPullOpen(true)
-  }
-  const deleteMessage = phone ? (
-    <div className="pdelete">
-      <p>
-        서버에 저장된 <strong>{state?.user?.name}</strong> 계정의 기록을 모두 지우고 로그아웃해요. <strong>되돌릴 수 없어요.</strong>
-      </p>
-      <div className="pdelete-box">
-        <p className="pdelete-head lose">지워지는 것 · 서버</p>
-        <ul>
-          <li>
-            <X size={14} aria-hidden />
-            시즌과 전투 기록
-          </li>
-          <li>
-            <X size={14} aria-hidden />
-            별칭 · 설정 · 내 부대
-          </li>
-          <li>
-            <X size={14} aria-hidden />
-            Discord 표시 이름과 로그인 연결
-          </li>
-        </ul>
-        <p className="pdelete-head win">남는 것 · 이 기기</p>
-        <ul>
-          <li>
-            <Check size={14} aria-hidden />
-            이 브라우저의 기록 <strong className="num">{battles.length}</strong>판과 스크린샷
-          </li>
-          <li>
-            <Check size={14} aria-hidden />
-            상대 이름·메모, 전투 연결 (원래 이 기기에만 있어요)
-          </li>
-        </ul>
-      </div>
-      <div className="notice pdelete-first">
-        <Download size={14} aria-hidden />
-        <span>먼저 받아 둘까요?</span>
-        <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy} onClick={exportServer}>
-          {busy === 'export' ? <Spinner /> : null}
-          서버 데이터 받기
-        </button>
-      </div>
-    </div>
-  ) : (
-    <>
-      <p>서버에 저장된 이 계정의 기록을 모두 지우고 로그아웃해요. 되돌릴 수 없어요.</p>
-      <p className="caption">이 기기의 기록은 그대로 남아요. 필요하면 먼저 서버 데이터를 내려받아 두세요.</p>
-    </>
-  )
-
-  const dialogs =
-    cloud && state ? (
-      <>
-        <Dialog
-          open={pullOpen}
-          title="서버 기록 가져오기"
-          busy={busy === 'pull'}
-          onClose={() => setPullOpen(false)}
-          footer={
-            <>
-              <button type="button" className="btn btn-secondary" onClick={() => setPullOpen(false)} disabled={busy === 'pull'}>
-                취소
-              </button>
-              <button
-                type="button"
-                className={`btn ${pullMode === 'replace' ? 'btn-danger' : 'btn-primary'}`}
-                disabled={busy === 'pull'}
-                onClick={() =>
-                  void run('pull', async () => {
-                    await cloud.pullFromServer(pullMode)
-                    // 덮어쓰면 이 기기 기록이 통째로 바뀐다: 화면마다 기억한 검색·선택을 버린다
-                    if (pullMode === 'replace') clearPageState()
-                    setPullOpen(false)
-                  })
-                }
-              >
-                {busy === 'pull' ? <Spinner /> : <CloudDownload size={16} aria-hidden />}
-                {pullMode === 'replace' ? '덮어쓰기' : '합치기'}
-              </button>
-            </>
-          }
-        >
-          {phone && pullMode === 'replace' && backupFirst && (
-            <div className="notice warn pdelete-first">
-              <Download size={14} aria-hidden />
-              <span>이 기기 기록을 먼저 받아 둘까요?</span>
-              <button type="button" className="btn btn-secondary btn-sm" disabled={backupFirst.busy || busy === 'pull'} onClick={backupFirst.run}>
-                {backupFirst.busy && <Spinner />}
-                创建备份
-              </button>
-            </div>
-          )}
-          <fieldset className="choice-group" disabled={busy === 'pull'}>
-            <legend className="visually-hidden">가져오는 방식</legend>
-            <label className={`choice ${pullMode === 'merge' ? 'selected' : ''}`}>
-              <input type="radio" name="pull-mode" value="merge" checked={pullMode === 'merge'} onChange={() => setPullMode('merge')} />
-              <span>
-                <strong>합치기</strong>
-                <span className="caption">
-                  이 기기와 서버의 기록을 합쳐요. 같은 기록이 양쪽에서 다르면 서버 쪽을 따르고, 이 기기에만 있는 기록은 서버에도 올려요.
-                </span>
-              </span>
-            </label>
-            <label className={`choice ${pullMode === 'replace' ? 'selected danger' : ''}`}>
-              <input type="radio" name="pull-mode" value="replace" checked={pullMode === 'replace'} onChange={() => setPullMode('replace')} />
-              <span>
-                <strong>덮어쓰기</strong>
-                <span className="choice-desc">이 기기의 기록과 별칭을 지우고 서버의 기록으로 바꿔요.</span>
-                <span className="choice-warn">이 기기에만 있던 기록은 사라지고 되돌릴 수 없어요. 필요하면 먼저 백업 파일을 만들어 두세요.</span>
-              </span>
-            </label>
-          </fieldset>
-        </Dialog>
-
-        <Dialog
-          open={logoutOpen}
-          title="로그아웃"
-          busy={busy === 'logout'}
-          onClose={() => setLogoutOpen(false)}
-          footer={
-            <>
-              <button type="button" className="btn btn-secondary" onClick={() => setLogoutOpen(false)} disabled={busy === 'logout'}>
-                취소
-              </button>
-              <button
-                type="button"
-                className={`btn ${clearLocal ? 'btn-danger' : 'btn-primary'}`}
-                disabled={busy === 'logout'}
-                onClick={() =>
-                  void run('logout', async () => {
-                    // 이 기기 기록을 지우면 데이터가 통째로 바뀐다: 기다리던 보유 학생·즐겨찾기 저장 등이 앞 계정 값을 다시 쓰지 않게
-                    if (clearLocal) invalidateData()
-                    await cloud.logout(clearLocal)
-                    setLogoutOpen(false)
-                    setClearLocal(false)
-                  })
-                }
-              >
-                {busy === 'logout' ? <Spinner /> : <LogOut size={16} aria-hidden />}
-                로그아웃
-              </button>
-            </>
-          }
-        >
-          <p>서버의 기록은 그대로 남고, 다시 로그인하면 이어서 동기화해요.</p>
-          <label className="check">
-            <input type="checkbox" checked={clearLocal} onChange={(e) => setClearLocal(e.target.checked)} />이 기기의 기록도 지우기 (공용 PC에서 권장)
-          </label>
-          {clearLocal && window.api.platform === 'electron' && (
-            <p className="caption">지금 데이터 폴더와 미러 폴더에 남은 직전 판(.bak)·임시 파일·복원 전 보관 폴더도 함께 지워요. 옮겨 둔 다른 데이터 폴더는 남겨요.</p>
-          )}
-        </Dialog>
-
-        <ConfirmDialog
-          open={confirm === 'delete'}
-          title={phone ? '계정 지우기' : '계정 삭제'}
-          danger
-          confirmLabel="계정과 서버 기록 삭제"
-          message={deleteMessage}
-          onConfirm={() => run('delete', () => cloud.deleteAccount())}
-          waitFor={phone}
-          onClose={() => setConfirm(null)}
-        />
-        <ConfirmDialog
-          open={confirm === 'switch'}
-          title="이 계정 기록으로 바꾸기"
-          danger
-          confirmLabel="이 기기 기록 지우고 받기"
-          message={<p>이 기기의 기록과 별칭을 지우고 {state.user?.name} 계정의 기록으로 채워요. 지운 기록은 되돌릴 수 없어요.</p>}
-          onConfirm={() => run('switch', () => cloud.useThisAccount())}
-          waitFor={phone}
-          onClose={() => setConfirm(null)}
-        />
-      </>
-    ) : null
-  return { cloud, state, busy, run, exportServer, openPull, openLogout: () => setLogoutOpen(true), ask: setConfirm, dialogs }
-}
-
-/** 웹: Discord 로그인·서버 동기화 */
-function CloudSection({ web }: { web: boolean }) {
-  const { cloud, state, busy, run, exportServer, openPull, openLogout, ask, dialogs } = useCloudActions()
-  if (!cloud || !state || state.status === 'off') return null
-  const here = web ? '이 브라우저' : '이 PC'
-  const signedIn = !!state.user && state.status !== 'signed-out'
-  const synced = state.lastSyncedAt
-    ? ` · ${new Date(state.lastSyncedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} 동기화`
-    : ''
-  // 접힌 줄에도 문제를 먼저 보여 준다: 계정 불일치 > 동기화 실패 > 올리지 못한 기록
-  const problem = !signedIn
-    ? null
-    : state.status === 'account-mismatch'
-      ? '다른 계정의 기록이 있어요 · 확인 필요'
-      : state.status === 'error'
-        ? '동기화 실패 · 다시 시도해 주세요'
-        : state.limited > 0
-          ? `서버 한도로 ${state.limited}건을 올리지 못했어요`
-          : null
-  // 앱은 기본 브라우저로 사이트의 안내를 연다 (허용한 외부 주소)
-  const privacy = (
-    <a href={web ? `${import.meta.env.BASE_URL}privacy.html` : PRIVACY_URL} target="_blank" rel="noopener noreferrer">
-      개인정보 안내
-    </a>
-  )
-
-  return (
-    <SettingRow
-      id="cloud"
-      title="계정과 동기화"
-      value={problem ? `${state.user?.name ?? ''} · ${problem}` : signedIn ? `Discord · ${state.user?.name ?? ''}${synced}` : `로그인하지 않음 · ${here}에만 저장`}
-      alert={!!problem}
-    >
-      {!signedIn ? (
-        <>
-          <p className="caption">
-            Discord로 로그인하면 기록이 서버에도 저장돼요. {web ? '브라우저를 초기화하거나 다른 기기에서 열어도' : 'PC를 바꾸거나 웹 버전·휴대폰에서 열어도'} 로그인하면 그대로 이어서 쓸 수 있어요.
-            로그인하지 않아도 지금처럼 {here}에 저장해서 쓸 수 있어요.
-          </p>
-          <ul className="tips">
-            <li>
-              <strong>서버에 올리는 것</strong>: 시즌, 전투 기록(학생·딜량·공격/방어·승패), 별칭, 설정(보유 학생·즐겨찾기 포함), 내 부대(이름·역할·편성), 인연 기록(당번·말 걸기·선물·생일 축하한 학생과 날짜), Discord 표시 이름. Discord 사용자 ID는 되돌릴 수 없는 값으로 바꿔서만 저장해요
-            </li>
-            <li>
-              <strong>켰을 때만 잠가 올리는 것</strong>: 상대 이름·메모와 전투 연결. &quot;상대 기록 동기화&quot;를 켜면 이 기기 안에서 잠가 올리고, 서버에 저장된 사본은 운영자도 읽을 수 없어요
-            </li>
-            <li>
-              <strong>올리지 않는 것</strong>: 스크린샷과 이미지, 이메일
-            </li>
-          </ul>
-          {state.signingIn && !web ? (
-            // 앱: 기본 브라우저에서 Discord 확인을 마치면 돌아온다 (main/cloud.ts)
-            <div className="notice" role="status">
-              <Spinner />
-              <span>
-                브라우저에서 Discord 로그인을 마쳐 주세요. 로그인된 Discord 계정이 맞는지 확인하고 승인하면 이 앱으로 돌아와요.
-              </span>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => cloud.cancelLogin()}>
-                취소
-              </button>
-            </div>
-          ) : (
-            <div className="settings-actions">
-              <button type="button" className="btn btn-primary" onClick={() => cloud.login()}>
-                <LogIn size={16} aria-hidden />
-                Discord로 로그인
-              </button>
-              {privacy}
-            </div>
-          )}
-          {!web && !state.signingIn && <p className="caption">기본 브라우저가 열려요. 브라우저에서 승인하면 이 앱에 로그인돼요.</p>}
-        </>
-      ) : state.status === 'account-mismatch' ? (
-        <>
-          <div className="notice warn" role="alert">
-            <TriangleAlert size={14} aria-hidden />
-            <span>
-              이 기기에는 다른 계정으로 동기화하던 기록이 있어요. <strong>{state.user?.name}</strong> 계정으로 쓰려면 이 기기의 기록을 지우고 이 계정의 기록을 받아야
-              해요. 필요하면 아래 백업에서 먼저 백업 파일을 만들어 두세요.
-            </span>
-          </div>
-          <div className="settings-actions">
-            <button type="button" className="btn btn-danger" disabled={!!busy} onClick={() => ask('switch')}>
-              {busy === 'switch' ? <Spinner /> : <RefreshCw size={16} aria-hidden />}이 계정 기록으로 바꾸기
-            </button>
-            <button type="button" className="btn btn-secondary" disabled={!!busy} onClick={() => void run('logout', () => cloud.logout(false))}>
-              <LogOut size={16} aria-hidden />
-              로그아웃
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <dl className="kv">
-            <dt>계정</dt>
-            <dd>
-              <Cloud size={14} aria-hidden />
-              {state.user?.name} (Discord)
-            </dd>
-            <dt>마지막 동기화</dt>
-            <dd role="status">
-              {state.status === 'syncing' ? '동기화 중…' : state.lastSyncedAt ? new Date(state.lastSyncedAt).toLocaleString('ko-KR') : '아직 안 함'}
-              {state.status === 'error' && <span className="badge badge-lose">실패</span>}
-            </dd>
-          </dl>
-          {state.limited > 0 && (
-            <p className="notice warn" role="alert">
-              <TriangleAlert size={14} aria-hidden />
-              서버 저장 한도에 걸려 기록 {state.limited}건을 올리지 못했어요. 이 기기에는 그대로 있어요.
-            </p>
-          )}
-          <div className="settings-actions">
-            <button type="button" className="btn btn-primary" disabled={!!busy || state.status === 'syncing'} onClick={() => void run('sync', () => cloud.syncNow())}>
-              {busy === 'sync' || state.status === 'syncing' ? <Spinner /> : <RefreshCw size={16} aria-hidden />}
-              지금 동기화
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={!!busy || state.status === 'syncing'}
-              onClick={() => openPull('merge')}
-            >
-              <CloudDownload size={16} aria-hidden />
-              서버 기록 가져오기
-            </button>
-            <button type="button" className="btn btn-secondary" disabled={!!busy} onClick={openLogout}>
-              <LogOut size={16} aria-hidden />
-              로그아웃
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              disabled={!!busy}
-              onClick={exportServer}
-            >
-              {busy === 'export' ? <Spinner /> : <Download size={16} aria-hidden />}
-              서버 데이터 파일로 받기
-            </button>
-            <button type="button" className="btn btn-ghost danger-text" disabled={!!busy} onClick={() => ask('delete')}>
-              <Trash2 size={16} aria-hidden />
-              계정 삭제
-            </button>
-          </div>
-          <p className="caption">
-            같은 기록을 두 기기에서 고치면 나중에 동기화한 쪽이 남고, 지운 기록은 고친 기록보다 우선해요. 스크린샷 이미지는 각 기기에만 있어요. {privacy}
-          </p>
-        </>
-      )}
-
-      {dialogs}
-    </SettingRow>
-  )
-}
-
 function ElectronStorage({ info }: { info: AppInfo }) {
   const { notify } = useApp()
   const open = async (which: 'primary' | 'mirror') => {
@@ -761,8 +390,7 @@ function ElectronStorage({ info }: { info: AppInfo }) {
 
 /** 데이터 보관 내용 (PC 줄·휴대폰 시트) */
 function WebStorageContent({ info }: { info: AppInfo }) {
-  const { refreshInfo, notify, cloud } = useApp()
-  const synced = !!cloud?.user && cloud.status !== 'signed-out' && cloud.status !== 'account-mismatch'
+  const { refreshInfo, notify } = useApp()
   const ws = info.webStorage
   if (!ws) return null
   const askPersist = async () => {
@@ -779,11 +407,7 @@ function WebStorageContent({ info }: { info: AppInfo }) {
   }
   return (
     <>
-      <p className="caption">
-        {synced
-          ? '记录会保存在本浏览器中，并同步到已登录账号。截图和基准图像仅保存在本浏览器。'
-           : '不登录时，记录仅保存在本浏览器中，不会发送到服务器。清除网站数据或更换浏览器、设备后将无法看到，请创建备份文件或登录账号。'}
-      </p>
+      <p className="caption">记录仅保存在本浏览器中，不会发送到服务器。清除网站数据或更换浏览器、设备后将无法看到，请经常创建备份文件。</p>
       <dl className="kv">
         <dt>已使用</dt>
         <dd className="num">
@@ -1173,7 +797,6 @@ export function SettingsPage() {
       </SettingGroup>
 
       <SettingGroup id="about" title="账号 · 信息">
-        <CloudSection web={web} />
         <CommunityRow />
         {info && <VersionRow info={info} />}
       </SettingGroup>
@@ -1183,76 +806,6 @@ export function SettingsPage() {
 
 const DAY_MS = 86_400_000
 
-/** 휴대폰 "계정" 시트: 동기화·로그아웃·삭제는 위 칸과 위험 구역에 있으므로 여기는 계정 정보·서버 데이터 받기·공유 시즌·개인정보 안내 */
-function PhoneAccountContent({ c }: { c: ReturnType<typeof useCloudActions> }) {
-  const state = c.state!
-  const signedIn = !!state.user && state.status !== 'signed-out'
-  const privacy = (
-    <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noopener noreferrer">
-      개인정보 안내
-    </a>
-  )
-  return (
-    <div className="pfilter-form">
-      {!signedIn ? (
-        <>
-          <p className="caption">
-            Discord로 로그인하면 기록이 서버에도 저장돼요. 브라우저를 초기화하거나 다른 기기에서 열어도 로그인하면 그대로 이어서 쓸 수 있어요.
-          </p>
-          <ul className="tips">
-            <li>
-              <strong>서버에 올리는 것</strong>: 시즌, 전투 기록(학생·딜량·공격/방어·승패), 별칭, 설정(보유 학생·즐겨찾기 포함), 내 부대(이름·역할·편성), 인연 기록(당번·말 걸기·선물·생일 축하한 학생과 날짜), Discord 표시 이름. Discord 사용자 ID는 되돌릴 수 없는 값으로 바꿔서만 저장해요
-            </li>
-            <li>
-              <strong>켰을 때만 잠가 올리는 것</strong>: 상대 이름·메모와 전투 연결. &quot;상대 기록 동기화&quot;를 켜면 이 기기 안에서 잠가 올리고, 서버에 저장된 사본은 운영자도 읽을 수 없어요
-            </li>
-            <li>
-              <strong>올리지 않는 것</strong>: 스크린샷과 이미지, 이메일
-            </li>
-          </ul>
-          <p className="caption">{privacy}</p>
-        </>
-      ) : state.status === 'account-mismatch' ? (
-        <div className="notice warn" role="alert">
-          <TriangleAlert size={14} aria-hidden />
-          <span>
-            이 기기에는 다른 계정으로 동기화하던 기록이 있어요. <strong>{state.user?.name}</strong> 계정으로 쓰려면 위의 &quot;이 계정 기록으로&quot;를 눌러 이 기기의 기록을 지우고 이
-            계정의 기록을 받아야 해요. 필요하면 먼저 백업 파일을 만들어 두세요.
-          </span>
-        </div>
-      ) : (
-        <>
-          <dl className="kv">
-            <dt>계정</dt>
-            <dd>
-              <Cloud size={14} aria-hidden />
-              {state.user?.name} (Discord)
-            </dd>
-            <dt>마지막 동기화</dt>
-            <dd>{state.status === 'syncing' ? '동기화 중…' : state.lastSyncedAt ? new Date(state.lastSyncedAt).toLocaleString('ko-KR') : '아직 안 함'}</dd>
-          </dl>
-          {state.limited > 0 && (
-            <p className="notice warn" role="alert">
-              <TriangleAlert size={14} aria-hidden />
-              서버 저장 한도에 걸려 기록 {state.limited}건을 올리지 못했어요. 이 기기에는 그대로 있어요.
-            </p>
-          )}
-          <div className="settings-actions">
-            <button type="button" className="btn btn-secondary" disabled={!!c.busy} onClick={c.exportServer}>
-              {c.busy === 'export' ? <Spinner /> : <Download size={16} aria-hidden />}
-              서버 데이터 파일로 받기
-            </button>
-          </div>
-          <p className="caption">
-            같은 기록을 두 기기에서 고치면 나중에 동기화한 쪽이 남고, 지운 기록은 고친 기록보다 우선해요. 스크린샷 이미지는 각 기기에만 있어요. {privacy}
-          </p>
-        </>
-      )}
-    </div>
-  )
-}
-
-/** 휴대폰 설정 줄: 아이콘 · 이름(· 한 줄 설명) · 값 · › (누르면 시트) */
 function PRow({ icon, title, desc, value, warn = false, onClick }: { icon: ReactNode; title: string; desc?: ReactNode; value?: ReactNode; warn?: boolean; onClick: () => void }) {
   return (
     <button type="button" className="pset-row" onClick={onClick}>
@@ -1273,7 +826,7 @@ function PRow({ icon, title, desc, value, warn = false, onClick }: { icon: React
     </button>
   )
 }
-type PSheet = 'theme' | 'duty' | 'server' | 'ocr' | 'tips' | 'data' | 'community' | 'account'
+type PSheet = 'theme' | 'duty' | 'server' | 'ocr' | 'tips' | 'data' | 'community'
 const SHEET_TITLE: Record<PSheet, string> = {
   theme: '主题 · 配色',
   duty: '值日',
@@ -1282,7 +835,6 @@ const SHEET_TITLE: Record<PSheet, string> = {
   tips: '截图说明',
   data: '存储空间',
   community: '社区与反馈',
-  account: '账号',
 }
 
 /** 휴대폰 설정 (시안 09 C): 자주 쓰는 것 → 화면·인식 → 데이터 → 정보 → 위험 구역 */
@@ -1292,26 +844,11 @@ function SettingsPhone({ web }: { web: boolean }) {
   const [ocr, setOcr] = useState(importNicknameOcrOn)
   const ws = info?.webStorage ?? null
   const b = useBackupActions(web, true)
-  const c = useCloudActions(true, { run: () => void b.exportNow(), busy: b.busy === 'export' })
-  const state = c.state
-  const cloudOn = !!c.cloud && !!state && state.status !== 'off'
-  const signedIn = cloudOn && !!state.user && state.status !== 'signed-out'
-  const mismatch = state?.status === 'account-mismatch'
-  const syncing = state?.status === 'syncing' || c.busy === 'sync'
   const days = b.lastBackup ? Math.floor((Date.now() - Date.parse(b.lastBackup)) / DAY_MS) : null
   const backupWarn = b.localOnly && b.stale
   const dutyValue = useDutyValue()
   const danger: Array<{ id: string; icon: ReactNode; title: string; desc: string; onClick: () => void; strong?: boolean }> = [
-    ...(signedIn && !mismatch
-      ? [
-          { id: 'logout', icon: <LogOut size={18} aria-hidden />, title: '로그아웃', desc: '서버 기록은 남아요 · 이 기기 기록은 고를 수 있음', onClick: c.openLogout },
-          { id: 'replace', icon: <CloudDownload size={18} aria-hidden />, title: '서버 기록으로 덮어쓰기', desc: '이 기기에만 있던 기록이 사라져요', onClick: () => c.openPull('replace') },
-        ]
-      : []),
     { id: 'restore', icon: <Upload size={18} aria-hidden />, title: '从备份恢复', desc: '用备份文件内容替换当前数据', onClick: b.pick },
-    ...(signedIn && !mismatch
-      ? [{ id: 'delete', icon: <Trash2 size={18} aria-hidden />, title: '계정 지우기', desc: '서버의 이 계정 기록 · 되돌릴 수 없음', onClick: () => c.ask('delete'), strong: true }]
-      : []),
   ]
 
   return (
@@ -1323,56 +860,6 @@ function SettingsPhone({ web }: { web: boolean }) {
           常用功能
         </h2>
         <div className="pset-duo">
-          {cloudOn && (
-            <section className="card pset-card" aria-labelledby="pset-sync">
-              <h3 id="pset-sync" className="pset-card-head">
-                <span className="pall-icon" aria-hidden>
-                  <Cloud size={16} />
-                </span>
-                동기화
-              </h3>
-              <p className={`pset-status ${!signedIn || mismatch || state.status === 'error' ? 'warn' : 'ok'}`} role="status">
-                {!signedIn ? (
-                  '로그인하지 않음'
-                ) : mismatch ? (
-                  <>
-                    <TriangleAlert size={14} aria-hidden />
-                    다른 계정 기록 · 확인 필요
-                  </>
-                ) : state.status === 'error' ? (
-                  <>
-                    <TriangleAlert size={14} aria-hidden />
-                    동기화 실패
-                  </>
-                ) : syncing ? (
-                  '동기화 중…'
-                ) : state.lastSyncedAt ? (
-                  <>
-                    <Check size={14} aria-hidden />
-                    {shortDateTime(state.lastSyncedAt)} 동기화됨
-                  </>
-                ) : (
-                  '아직 동기화 전'
-                )}
-              </p>
-              <p className="caption">{signedIn ? `${state.user?.name ?? ''} · Discord` : '이 브라우저에만 저장'}</p>
-              {!signedIn ? (
-                <button type="button" className="btn btn-primary" onClick={() => c.cloud!.login()}>
-                  <LogIn size={16} aria-hidden />
-                  Discord로 로그인
-                </button>
-              ) : mismatch ? (
-                <button type="button" className="btn btn-danger" disabled={!!c.busy} onClick={() => c.ask('switch')}>
-                  {c.busy === 'switch' ? <Spinner /> : <RefreshCw size={16} aria-hidden />}이 계정 기록으로
-                </button>
-              ) : (
-                <button type="button" className="btn btn-primary" disabled={!!c.busy || syncing} onClick={() => void c.run('sync', () => c.cloud!.syncNow())}>
-                  {syncing ? <Spinner /> : <RefreshCw size={16} aria-hidden />}
-                  지금 동기화
-                </button>
-              )}
-            </section>
-          )}
           <section className="card pset-card" aria-labelledby="pset-backup">
             <h3 id="pset-backup" className="pset-card-head">
               <span className="pall-icon" aria-hidden>
@@ -1397,21 +884,6 @@ function SettingsPhone({ web }: { web: boolean }) {
             <CircleCheck size={14} aria-hidden />
             {b.result}
           </p>
-        )}
-        {cloudOn && (
-          <div className="setting-list">
-            {signedIn && !mismatch && (
-              <PRow icon={<CloudDownload size={18} />} title="서버 기록 합치기" desc="이 기기와 서버 기록을 합쳐요 · 지우지 않음" onClick={() => c.openPull('merge')} />
-            )}
-            <PRow
-              icon={<User size={18} />}
-              title="계정"
-              desc={signedIn ? '서버 데이터 받기 · 공유 통계 시즌 · 개인정보 안내' : '로그인하면 서버에도 저장해요'}
-              warn={mismatch || (state?.limited ?? 0) > 0}
-              value={mismatch ? '확인 필요' : (state?.limited ?? 0) > 0 ? '한도' : undefined}
-              onClick={() => setSheet('account')}
-            />
-          </div>
         )}
       </div>
 
@@ -1497,7 +969,7 @@ function SettingsPhone({ web }: { web: boolean }) {
         <ul className="pdanger-list">
           {danger.map((d) => (
             <li key={d.id}>
-              <button type="button" className={`pdanger-row ${d.strong ? 'strong' : ''}`} onClick={d.onClick} disabled={!!c.busy || !!b.busy}>
+              <button type="button" className={`pdanger-row ${d.strong ? 'strong' : ''}`} onClick={d.onClick} disabled={!!b.busy}>
                 <span className="pdanger-icon" aria-hidden>
                   {d.icon}
                 </span>
@@ -1520,10 +992,8 @@ function SettingsPhone({ web }: { web: boolean }) {
           {sheet === 'tips' && <TipsList />}
           {sheet === 'data' && info && <WebStorageContent info={info} />}
           {sheet === 'community' && <CommunityContent />}
-          {sheet === 'account' && cloudOn && <PhoneAccountContent c={c} />}
         </div>
       </Dialog>
-      {c.dialogs}
       {b.parts}
     </div>
   )

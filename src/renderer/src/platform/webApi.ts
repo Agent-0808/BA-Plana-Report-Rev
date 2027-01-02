@@ -3,11 +3,10 @@
 
 import { AppService } from '../../../core/service'
 import type { Storage } from '../../../core/storage'
-import type { BaApi, LoginOutcome, WebStorageInfo } from '../../../preload/api'
+import type { BaApi, WebStorageInfo } from '../../../preload/api'
 import { APP_CONFIG } from '../../../shared/config'
 import { resolveOcrGroups } from '../../../shared/ocr'
 import { ocrLine, ocrNickname } from './webOcr'
-import { createCloud, type CloudEnv } from './cloud'
 
 const copy = <T>(v: T): T => structuredClone(v)
 
@@ -20,29 +19,8 @@ async function storageInfo(): Promise<WebStorageInfo> {
   return { persisted, usageBytes: estimate?.usage ?? null, quotaBytes: estimate?.quota ?? null }
 }
 
-const LOGIN_OUTCOMES: readonly string[] = ['ok', 'error', 'cancelled', 'unavailable'] satisfies LoginOutcome[]
 
 /** 웹의 계정 연결: 같은 출처 서버에 쿠키로, 로그인은 화면을 옮겨 가서 */
-const webCloudEnv: CloudEnv = {
-  fetch: (path, init) => fetch(path, { ...init, credentials: 'same-origin', cache: 'no-store', signal: init.signal ?? AbortSignal.timeout(20_000) }),
-  login: async () => {
-    location.assign('/api/auth/login')
-    return null
-  },
-  takeLoginResult() {
-    // 로그인 결과 (/api/auth/callback이 ?login=… 으로 돌려보낸다). 주소에서는 지운다
-    const params = new URLSearchParams(location.search)
-    const login = params.get('login')
-    if (!login) return null
-    params.delete('login')
-    const rest = params.toString()
-    history.replaceState(null, '', `${location.pathname}${rest ? `?${rest}` : ''}${location.hash}`)
-    return LOGIN_OUTCOMES.includes(login) ? (login as LoginOutcome) : null
-  },
-  afterSignOut: () => Promise.resolve(),
-  metaDb: 'ba-plana-report-sync',
-  lastSyncKey: 'ba.lastSyncedAt',
-}
 
 /** 빌드 데이터(data/) 주소. 하위 경로에서도 같은 출처의 BASE 아래를 가리킨다 */
 export function defaultDataBase(): string {
@@ -61,12 +39,8 @@ export function createWebApi(storage: Storage, opts: WebApiOptions = {}): BaApi 
   const dataBaseUrl = opts.dataBaseUrl ?? defaultDataBase()
   // 로컬 모드: 시즌 목록 서버가 없다(seasonsUrl=''). 데이터는 같은 출처의 빌드 데이터에서만 받는다
   const service = new AppService(storage, { seasonsUrl: localOnly ? '' : new URL('/api/seasons', location.origin).href, dataBaseUrl })
-  const { cloud, hooks } = createCloud(service, { ...webCloudEnv, disabled: localOnly })
-  /** 기록을 바꾸는 호출 뒤에: 로그인 중이면 몇 초 뒤 서버와 동기화 */
-  const changed = <T>(v: T): T => {
-    hooks.noteLocalChange()
-    return v
-  }
+  /** IPC처럼 경계에서 값을 복사한다 (화면 쪽 상태와 서비스 내부 캐시가 같은 객체를 나눠 쓰지 않게) */
+  const changed = <T>(v: T): T => copy(v)
   const progress = new Set<(done: number, total: number) => void>()
   let persistAsked = false
 
@@ -141,10 +115,7 @@ export function createWebApi(storage: Storage, opts: WebApiOptions = {}): BaApi 
     findFileDuplicate: async (fileHash) => copy(await service.findFileDuplicate(fileHash)),
     saveBattle: async (input, imageJpeg, force) => {
       const r = copy(await service.saveBattle(copy(input), imageJpeg ? imageJpeg.slice() : null, force === true))
-      if (r.record) {
-        askPersistOnce()
-        hooks.noteLocalChange()
-      }
+      if (r.record) askPersistOnce()
       return r
     },
     // 이미지는 기기마다 따로라 동기화할 변화가 아니다
@@ -158,17 +129,7 @@ export function createWebApi(storage: Storage, opts: WebApiOptions = {}): BaApi 
     deleteBattle: async (id) => changed(await service.deleteBattle(id)),
 
     exportBackup: () => service.exportBackup(__APP_VERSION__),
-    importBackup: async (zip) => {
-      // 복원한 내용에 없다고 서버 기록을 지우지 않도록, 바꾸기 전에 동기화를 멈추고 다음 동기화를 병합 모드로 표시한다
-      try {
-        await hooks.prepareRestore()
-        const r = copy(await service.importBackup(zip.slice()))
-        await hooks.restored()
-        return r
-      } finally {
-        hooks.finishRestore()
-      }
-    },
+    importBackup: async (zip) => copy(await service.importBackup(zip.slice())),
 
     // 每次识别前读取当前设置里的 OCR 分组（设置更改后下一次识别立即生效）
     ocrLine: async (png) => ocrLine(png.slice(), resolveOcrGroups((await service.getSettings()).ocrGroups)),
@@ -176,6 +137,5 @@ export function createWebApi(storage: Storage, opts: WebApiOptions = {}): BaApi 
     openDataFolder: async () => {
       throw new Error('网页版没有数据文件夹，请使用设置中的备份功能。')
     },
-    cloud,
   }
 }

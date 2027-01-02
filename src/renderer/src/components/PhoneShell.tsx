@@ -71,7 +71,6 @@ export function PhoneMenu({
   nav,
   current,
   onPick,
-  syncText,
 }: {
   open: boolean
   /** 지금 화면 이름 (메뉴 맨 위 줄이 위쪽 막대를 이어 받는다) */
@@ -81,7 +80,6 @@ export function PhoneMenu({
   current: string
   onPick: (id: string) => void
   /** 동기화 상태 한 줄 (웹에서 로그인 기능이 켜져 있을 때) */
-  syncText: ReactNode
 }) {
   const { seasons, activeSeasonId, setActiveSeasonId, roster, seasonBattles } = useApp()
   const { owned } = useOwned()
@@ -107,7 +105,7 @@ export function PhoneMenu({
   }
   const desc = (id: string): ReactNode => {
     if (id === 'roster') return roster.students.length ? `已拥有 ${owned?.size ?? 0} / ${roster.students.length}` : '需要同步名册'
-    if (id === 'settings') return syncText ?? '页面 · 识别 · 备份'
+    if (id === 'settings') return '页面 · 识别 · 备份'
     return DESC[id]
   }
   return (

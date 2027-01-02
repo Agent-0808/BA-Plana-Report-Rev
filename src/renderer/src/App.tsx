@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   BookUser,
-  Cloud,
-  CloudOff,
   ExternalLink,
   ImagePlus,
   Layers,
@@ -70,7 +68,7 @@ const NAV: NavItem[] = (
 ).filter((n) => PAGE_IDS.includes(n.id))
 
 export function App() {
-  const { ready, loadError, reload, roster, cloud } = useApp()
+  const { ready, loadError, reload, roster } = useApp()
   const [page, setPageState] = useState<PageId>(() => pageFromHash() ?? 'import')
   const [retrying, setRetrying] = useState(false)
   const pageRef = useRef(page)
@@ -128,7 +126,7 @@ export function App() {
   const [seasonOpen, setSeasonOpen] = useState(false)
   // 관리자 화면에 있다가 로그아웃하면 첫 화면으로
   const current = nav.find((n) => n.id === page) ?? nav[0]
-  // 숨긴 화면(로컬 모드의 공유 통계·관리, cloud가 없는 판의 관리) 주소로 오면 첫 화면으로 맞춘다
+  // 숨긴 화면 주소로 오면 첫 화면으로 맞춘다
   useEffect(() => {
     if (!PAGE_IDS.includes(page)) {
       window.history.replaceState({ page: 'import', i: indexRef.current }, '', hashOf('import'))
@@ -171,26 +169,6 @@ export function App() {
       </div>
     )
   }
-
-  const syncLabel =
-    cloud && cloud.status !== 'off'
-      ? cloud.status === 'signed-out'
-        ? `未登录 · 仅保存在${window.api.platform === 'web' ? '本浏览器' : '本机'}`
-        : cloud.status === 'syncing'
-          ? '同步中…'
-          : cloud.status === 'error'
-            ? '同步失败 · 稍后将重试'
-            : cloud.status === 'account-mismatch'
-              ? '需要验证账号'
-              : `已同步${cloud.lastSyncedAt ? ` · ${new Date(cloud.lastSyncedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}` : ''}`
-      : null
-  const syncText =
-    cloud && syncLabel ? (
-      <>
-        {cloud.status === 'signed-out' ? <CloudOff size={14} aria-hidden /> : <Cloud size={14} aria-hidden />}
-        <span role="status">{syncLabel}</span>
-      </>
-    ) : null
 
   // 휴대폰과 PC가 같은 자리(첫째 = 위쪽 막대/왼쪽 메뉴, 둘째 = main)를 써서, 폭이 바뀌어도 화면(가져오기 대기열 등)이 다시 만들어지지 않는다
   return (
@@ -243,11 +221,6 @@ export function App() {
             <span className="sidebar-community-label">GitHub</span>
             <ExternalLink size={12} aria-hidden className="sidebar-community-ext" />
           </a>
-        {syncText && (
-          <button type="button" className="sidebar-status" onClick={() => setPage('settings')} title={`${syncLabel} · 账号与同步设置`}>
-            {syncText}
-          </button>
-        )}
         </div>
       </nav>
       )}
@@ -276,7 +249,6 @@ export function App() {
               setPage(id as PageId)
               setMenuOpen(false)
             }}
-            syncText={syncText}
           />
           <SeasonSheet open={seasonOpen} onClose={() => setSeasonOpen(false)} />
         </>

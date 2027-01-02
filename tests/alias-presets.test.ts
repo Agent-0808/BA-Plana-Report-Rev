@@ -1,4 +1,4 @@
-// 관리자 별칭 프리셋: 고치지 않은 학생은 프리셋을 따르고, 고치면 내 목록(비어 있어도)이 되며 동기화된다.
+// 관리자 별칭 프리셋: 고치지 않은 학생은 프리셋을 따르고, 고치면 내 목록(비어 있어도)이 된다.
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppService } from '../src/core/service'
@@ -126,66 +126,5 @@ describe('별칭 프리셋', () => {
     expect(normalizeAliasPresets({ version: 2, presets: { '10005': [' 아저씨 ', '아저씨'], '1': [] } })).toEqual({ version: 2, presets: { '10005': ['아저씨'] } })
     expect(() => normalizeAliasPresets({ version: 1, presets: { abc: ['x'] } })).toThrow()
     expect(() => normalizeAliasPresets({ version: 1, presets: { '1': ['x'.repeat(31)] } })).toThrow()
-  })
-})
-
-describe('별칭과 동기화: 명부에 없던 학생', () => {
-  it('맡아 둔 옛 별칭이, 학생이 명부로 돌아올 때 함께 온 서버의 새 별칭을 덮지 않는다', async () => {
-    const { MemoryRepo } = await import('../src/core/sync/memoryRepo')
-    const { handlePull, handlePush } = await import('../src/core/sync/server')
-    const { freshMeta, runSync } = await import('../src/core/sync/engine')
-    type Meta = ReturnType<typeof freshMeta>
-    const repo = new MemoryRepo()
-    const transport = {
-      pull: async (since: string | number, upto: string | number | null) => JSON.parse(JSON.stringify(await handlePull(repo, 'u1', since, upto))),
-      push: async (changes: unknown[]) => JSON.parse(JSON.stringify(await handlePush(repo, 'u1', JSON.parse(JSON.stringify(changes))))),
-    }
-    const metaStore = () => {
-      let m: Meta = freshMeta('u1')
-      return { load: async () => structuredClone(m), save: async (x: Meta) => void (m = structuredClone(x)) }
-    }
-    const sync = (service: AppService, meta: ReturnType<typeof metaStore>) =>
-      runSync({ snapshot: () => service.syncSnapshot(), apply: (i, o) => service.applySyncPatch(i, o) }, transport as never, meta)
-
-    // A는 학생 10005를 알고, B는 모른다
-    const a = await setup({})
-    const aMeta = metaStore()
-    await a.service.updateStudent('10005', { aliases: [] })
-    await sync(a.service, aMeta)
-    const bStorage = new MemStorage()
-    await bStorage.writeJson('roster.json', { syncedAt: null, students: [student('10000', '아루')] })
-    const bMeta = metaStore()
-    await sync(new AppService(bStorage), bMeta)
-    // A가 별칭을 바꾸고, B는 명부를 새로 받아 10005가 생긴 뒤 동기화
-    await a.service.updateStudent('10005', { aliases: ['새별칭'] })
-    await sync(a.service, aMeta)
-    await bStorage.writeJson('roster.json', { syncedAt: null, students: [student('10005', '호시노'), student('10000', '아루')] })
-    const b2 = new AppService(bStorage)
-    await sync(b2, bMeta)
-    expect((await b2.getRoster()).students[0]).toMatchObject({ aliases: ['새별칭'], aliasesOwn: true })
-    expect(repo.live('u1', 'alias').map((r) => JSON.parse(r.data!).aliases)).toEqual([['새별칭']])
-  })
-})
-
-describe('별칭과 동기화: 맡아 둔 별칭 (planApply)', () => {
-  it('명부로 돌아온 학생에게 서버의 새 별칭이 오면 맡아 둔 옛 값은 버리고, 적용 기대값은 실제 명부(없음) 기준', async () => {
-    const { planApply } = await import('../src/core/sync/engine')
-    const { recordKey } = await import('../src/core/sync/model')
-    const k = recordKey('alias', '10005')
-    const newer = { aliases: ['새별칭'] }
-    const remote = new Map([[k, { kind: 'alias' as const, id: '10005', version: 2, seq: 5, deleted: false, data: newer, h: hashDto(newer) }]])
-    // 맡아 둔 값(빈 목록)은 로컬처럼 비교된다
-    const local = new Map([[k, { kind: 'alias' as const, id: '10005', data: { aliases: [] }, h: hashDto({ aliases: [] }) }]])
-    const meta = {
-      owner: 'u1',
-      cursor: 3,
-      mode: 'normal' as const,
-      shadow: { [k]: { v: 1, h: hashDto({ aliases: [] }) } },
-      inflight: null,
-      parkedAliases: { '10005': [] as string[] },
-    }
-    const plan = planApply(remote, local, meta, new Set(['10005']), new Map())
-    expect(plan.items).toEqual([{ kind: 'alias', id: '10005', op: 'upsert', data: newer, expect: null }])
-    expect(plan.parked).toEqual({})
   })
 })

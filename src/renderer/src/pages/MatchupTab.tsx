@@ -584,7 +584,7 @@ export function MatchupTab({
       <ConfirmDialog
         open={deleting && !!squad}
         title="删除队伍"
-        message={squad ? `要删除队伍「${squad.name}」吗？编成记录与统计会保留。${window.api.cloud ? '其他已登录设备也会同步删除。' : ''}` : ''}
+        message={squad ? `要删除队伍「${squad.name}」吗？编成记录与统计会保留。` : ''}
         confirmLabel="删除"
         danger
         onClose={() => setDeleting(false)}

@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { platform } from '@platform'
 import { clearPageState } from './pageState'
 import type { BattleRecord, Roster, RosterStudent, Season, Settings } from '../../../shared/types'
-import { bumpDataVersion, currentDataVersion, type AliasPresetsCache, type AppInfo, type CloudState, type OfficialSeasonCache } from '../../../preload/api'
+import { bumpDataVersion, currentDataVersion, type AliasPresetsCache, type AppInfo, type OfficialSeasonCache } from '../../../preload/api'
 import { effectiveAliases, ownsAliases } from '../../../shared/roster'
 import { APP_CONFIG } from '../../../shared/config'
 import { historicalSeasonName, orphanSeasonIds } from '../../../shared/seasonMigration'
@@ -103,8 +103,6 @@ interface AppState {
   seasonBattles: BattleRecord[]
   candidates: CandidateState
   rosterSync: RosterSync
-  /** Discord 로그인·서버 동기화 상태 (웹, 데스크톱 앱) */
-  cloud: CloudState | null
   toasts: Toast[]
   setActiveSeasonId(id: string): void
   /** 새 로컬 시즌을 만들고 그 시즌으로 옮긴다. 실패하면 null (이유는 알림) */
@@ -189,8 +187,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [activeSeasonId, setActive] = useState<string | null>(readActive())
   const [candidates, setCandidates] = useState<CandidateState>(NO_CANDIDATES)
   const [rosterSync, setRosterSync] = useState<RosterSync>({ running: false, progress: null })
-  const [cloud, setCloud] = useState<CloudState | null>(null)
-  const lastNotice = useRef(0)
   const [toasts, setToasts] = useState<Toast[]>([])
   const toastId = useRef(1)
   const syncing = useRef(false)
@@ -372,47 +368,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setRosterSync({ running: false, progress: null })
     }
   }, [notify])
-
-  // 서버 동기화: 상태를 받아 두고, 다른 기기의 변경을 받으면 화면 데이터를 새로 읽는다
-  useEffect(() => {
-    if (!ready) return
-    const c = window.api.cloud
-    if (!c) return
-    let lastUser: string | null | undefined
-    let lastStatus: CloudState['status'] | undefined
-    const onState = (s: CloudState) => {
-      setCloud(s)
-      // 다른 계정으로 바뀌거나 로그아웃하면, 또 계정 확인(다른 계정의 기록이 있음)을 풀면(이 계정 기록으로 바꾸기·합치기)
-      // 화면마다 기억한 검색·선택과 가져오기 대기열을 버린다 (앞 계정·바뀌기 전 기록의 상대·검색어가 남지 않게)
-      const user = s.user?.id ?? null
-      const leftMismatch = lastStatus === 'account-mismatch' && s.status !== 'account-mismatch'
-      // 로그인(없음 → 사용자)은 같은 사람의 기록이 이어지므로 지우지 않는다. 앞에 로그인한 사용자가 있었을 때만
-      if ((lastUser && user !== lastUser) || leftMismatch) clearPageState()
-      lastUser = user
-      lastStatus = s.status
-      if (s.notice && s.notice.id !== lastNotice.current) {
-        lastNotice.current = s.notice.id
-        notify(s.notice.text, s.notice.kind)
-      }
-    }
-    onState(c.getState())
-    const offState = c.onChange(onState)
-    const offData = c.onDataChanged(() => {
-      void (async () => {
-        // 다른 기기에서 받은 기록의 내 편 학생도 보유 학생으로 (옛 앱에서 저장한 기록)
-        await window.api.ownUsedStudents().catch(() => null)
-        await Promise.all([window.api.getSettings().then(setSettings), refreshRoster(), refreshData()]).catch(() => undefined)
-        // 새 기기에서 기록을 받았는데 학생 명부가 비어 있으면 아이콘이 안 보이므로 명부도 받는다
-        const r = await window.api.getRoster().catch(() => null)
-        if (r && !r.students.length) await syncRoster()
-      })()
-    })
-    return () => {
-      offState()
-      offData()
-    }
-  }, [ready, notify, refreshRoster, refreshData, syncRoster])
-
   // 명부 점검(열 때 한 번): ① 로컬 모드에서 아직 내장 데이터로 받지 않았으면(비었거나 예전 외부 출처) 다시 받는다
   // ② 학생 속성(공격·방어 타입 등)이 생기기 전 명부면 다시 받는다. 실패해도 이번 실행에서는 다시 하지 않는다
   const rosterChecked = useRef(false)
@@ -528,7 +483,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       seasonBattles: battles.filter((b) => b.seasonId === resolvedActive),
       candidates,
       rosterSync,
-      cloud,
       toasts,
       setActiveSeasonId,
       createSeason,
@@ -567,8 +521,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     resolvedActive,
     candidates,
     rosterSync,
-    cloud,
-    toasts,
     setActiveSeasonId,
     createSeason,
     renameSeason,

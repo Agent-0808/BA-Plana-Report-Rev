@@ -1,8 +1,7 @@
 // 렌더러가 쓰는 window.api의 모양. Electron은 preload가 IPC로, 웹은 브라우저 안의 공통 코어로 구현한다.
 
 import type { BattleRecord, DataPaths, MirrorStatus, Role, Roster, RosterStudent, Season, Settings } from '../shared/types'
-import type { AliasPresetsCache, AppService, BondGrantResult, ImportResult, NewBattle, OfficialSeasonCache, RefSource, SaveResult } from '../core/service'
-import type { ContributorsReport, OfficialSeason, ShareLimitPerson, ShareLimitsReport, ShareRecordsPage, StaffReport, StatsBudgetReport } from '../core/sync/model'
+import type { AliasPresetsCache, BondGrantResult, ImportResult, NewBattle, OfficialSeasonCache, RefSource, SaveResult } from '../core/service'
 import type { LinkChange, OpponentsFile } from '../shared/opponents'
 import type { SquadsFile } from '../shared/squads'
 import type { StudentSkills } from '../shared/skills'
@@ -39,98 +38,6 @@ export interface AppInfo {
   dataId: string | null
 }
 
-// ── Discord 로그인·서버 동기화 (웹, 데스크톱 앱) ─────────────────
-export interface CloudUser {
-  id: string
-  name: string
-}
-
-/**
- * off: 이 배포에는 서버가 없음 / signed-out: 로그인 안 함 / idle·syncing: 로그인됨 /
- * error: 마지막 동기화 실패(다음 기회에 다시) / account-mismatch: 이 기기 기록의 주인과 다른 계정으로 로그인함
- */
-export type CloudStatus = 'off' | 'signed-out' | 'idle' | 'syncing' | 'error' | 'account-mismatch'
-
-export interface CloudState {
-  status: CloudStatus
-  user: CloudUser | null
-  lastSyncedAt: string | null
-  /** 화면에 한 번 알릴 말 (로그인 결과, 오류 등) */
-  notice: { kind: 'info' | 'success' | 'error'; text: string; id: number } | null
-  /** 서버 저장 한도에 걸려 올리지 못한 기록 수 */
-  limited: number
-  /** 관리자인지 (권한 목록이나 설정의 주인. 화면 표시용이고, 실제 작업은 서버가 다시 확인) */
-  isAdmin: boolean
-  /** 운영자(사이트 주인)라 기록이 늘 공유 통계에 들어간다 (공유 스위치를 잠근다. 서버가 다시 확인) */
-  alwaysShares: boolean
-  /** 공유 통계에 보태기로 한 공식 시즌 */
-  statsSeasons: string[]
-  /** 앱: 기본 브라우저에서 로그인을 마치기를 기다리는 중 */
-  signingIn: boolean
-}
-
-/** 관리자가 보내는 시즌 내용 */
-export interface SeasonInput {
-  region: 'global' | 'jp'
-  name: string
-  /** 비우면(null) 기간 미정 */
-  startsOn: string | null
-  endsOn: string | null
-}
-
-export interface CloudApi {
-  getState(): CloudState
-  onChange(cb: (s: CloudState) => void): () => void
-  /** 다른 기기의 변경을 받아 이 기기 데이터가 바뀌었을 때 */
-  onDataChanged(cb: () => void): () => void
-  /** Discord 로그인 (웹: 로그인 화면으로 이동, 앱: 기본 브라우저를 열고 돌아오기를 기다린다) */
-  login(): void
-  /** 앱: 브라우저에서 진행 중인 로그인을 그만둔다 */
-  cancelLogin(): void
-  logout(clearLocal: boolean): Promise<void>
-  syncNow(): Promise<void>
-  /**
-   * 서버 기록을 이 기기로 가져온다.
-   * merge: 합치기 — 같은 기록이 다르면 서버 쪽, 이 기기에만 있는 기록은 서버에도 올린다
-   * replace: 덮어쓰기 — 이 기기의 기록·별칭을 지우고 서버 기록으로 바꾼다
-   */
-  pullFromServer(mode: 'merge' | 'replace'): Promise<void>
-  /** 서버에 있는 내 데이터 (JSON 파일 내용) */
-  exportServerData(): Promise<Uint8Array>
-  deleteAccount(): Promise<void>
-  /** 다른 계정의 기록이 있는 기기에서: 이 기기 기록을 비우고 지금 계정의 기록으로 채운다 */
-  useThisAccount(): Promise<void>
-  /** 이 시즌 기록을 공유 통계에 보탤지 (서버에 저장된 기록이 집계에 들어간다) */
-  setStatsShare(seasonId: string, share: boolean): Promise<void>
-  /** 관리자: 학생 하나의 별칭 프리셋 (빈 목록이면 지움) */
-  adminSaveAliasPreset(studentKey: string, aliases: string[]): Promise<void>
-  /** 관리자: 공식 시즌 만들기(id 없음) / 고치기 */
-  adminSaveSeason(input: SeasonInput, id?: string): Promise<OfficialSeason>
-  /** 관리자: 보관하기·되돌리기 */
-  adminArchiveSeason(id: string, archived: boolean): Promise<OfficialSeason>
-  /** 관리자: 오늘 쓴 공유 통계 재계산 예산과 시즌마다의 상태 */
-  adminStatsBudget(): Promise<StatsBudgetReport>
-  /** 관리자: 지금 공유 중인 사람마다의 반영 상한 */
-  adminShareLimits(): Promise<ShareLimitsReport>
-  /** 관리자: 한 사람의 반영 상한 지정 (칸마다 null = 따르기, 0 = 무제한). 둘 다 null이면 지정을 지운다 */
-  adminSaveShareLimit(userId: string, caps: { teamCap: number | null; battleCap: number | null }): Promise<ShareLimitPerson>
-  /** 관리자: 공유 통계의 한 조합(team) 또는 학생(student)을 그 역할로 보탠 사람들 */
-  adminContributors(q: { seasonId: string; role: 'attack' | 'defense'; team?: string; student?: string }): Promise<ContributorsReport>
-  /** 관리자: 권한 목록 (관리자·전술분석가, Discord ID로) */
-  adminStaff(): Promise<StaffReport>
-  /** 관리자: Discord ID로 새 사람을 넣는다 (서버가 바로 키 해시로 바꾼다. 관리자 여부는 주인만) */
-  adminAddStaff(discordId: string, entry: { admin: boolean; analyst: boolean; memo: string | null }): Promise<StaffReport>
-  /** 관리자: 목록에 있는 사람(ref)의 권한·메모. 둘 다 아니면 목록에서 뺀다 */
-  adminSaveStaff(ref: string, entry: { admin: boolean; analyst: boolean; memo: string | null }): Promise<StaffReport>
-  /** 관리자: 목록에서 빼기 (관리자는 주인만) */
-  adminRemoveStaff(ref: string): Promise<StaffReport>
-  /** 관리자: 한 사람의 공유 기록 한 쪽 (편성·승패·시각만, before = 앞 쪽의 next) */
-  adminShareRecords(userId: string, before?: number | null): Promise<ShareRecordsPage>
-  /** 관리자: 공유 통계에서 이 사람의 기록을 모두 / 이 시각(ms) 이후에 올라오거나 고친 기록을 뺀다. 둘 다 끄면 조치를 지운다 */
-  adminSaveModeration(userId: string, rule: { excludeAll: boolean; excludeAfter: number | null }): Promise<ShareLimitPerson>
-  /** 관리자: 기록을 골라서 공유 통계에서 빼거나 되돌린다 (각각 500개까지) */
-  adminPickRecords(userId: string, pick: { exclude?: string[]; include?: string[] }): Promise<ShareLimitPerson>
-}
 
 export interface BaApi {
   /** 어느 판인지 (바로 알아야 하는 화면 분기용. 자세한 것은 getInfo) */
@@ -226,38 +133,12 @@ export interface BaApi {
   ocrNickname(png: Uint8Array): Promise<OcrRead[]>
   /** Electron만: 데이터 폴더 열기 */
   openDataFolder(which: 'primary' | 'mirror'): Promise<void>
-  /** 로그인·동기화 */
-  cloud: CloudApi | null
 }
 
 // ── 데스크톱 앱: preload가 내놓는 다리 (렌더러 platform/electron.ts가 이것으로 window.api를 조립한다) ──
-/** 메인 프로세스가 대신 보내는 서버 요청 (사이트의 /api/만) */
-export interface CloudFetchInit {
-  method?: string
-  headers?: Record<string, string>
-  body?: string | null
-}
-export interface CloudFetchResult {
-  status: number
-  contentType: string
-  body: Uint8Array
-}
-/** 로그인 창의 결과 (서버가 돌려보낸 ?login= 값, 창을 닫으면 cancelled) */
-export type LoginOutcome = 'ok' | 'error' | 'cancelled' | 'unavailable'
-/** 동기화 엔진이 쓰는 앱 데이터 쪽 (웹은 같은 탭의 AppService, 앱은 IPC 너머의 AppService) */
-export type CloudService = Pick<AppService, 'syncSnapshot' | 'applySyncPatch' | 'getOpponents' | 'purgeLocalHistory'>
 
 export interface DesktopBridge {
-  api: Omit<BaApi, 'cloud' | 'platform'>
-  cloud: CloudService & {
-    request(path: string, init: CloudFetchInit): Promise<CloudFetchResult>
-    /** 기본 브라우저로 Discord 로그인 (main/cloud.ts 루프백 + PKCE) */
-    login(): Promise<LoginOutcome>
-    /** 진행 중인 로그인을 그만둔다 */
-    cancelLogin(): Promise<void>
-    /** 전용 세션의 쿠키·저장소를 지운다 */
-    clear(): Promise<void>
-  }
+  api: Omit<BaApi, 'platform'>
 }
 
 /**
@@ -334,13 +215,6 @@ export const CH = {
   ocrLine: 'ocr:line',
   ocrNickname: 'ocr:nickname',
   openDataFolder: 'app:openDataFolder',
-  cloudRequest: 'cloud:request',
-  cloudLogin: 'cloud:login',
-  cloudCancelLogin: 'cloud:cancelLogin',
-  cloudClear: 'cloud:clear',
-  syncSnapshot: 'sync:snapshot',
-  syncApply: 'sync:apply',
-  syncPurge: 'sync:purge',
 } as const
 
 export type IpcResult<T> = { ok: true; value: T } | { ok: false; error: string }

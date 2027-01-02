@@ -16,10 +16,7 @@ import { CH, type AppInfo, type IpcResult, type NewBattle, type RefSource } from
 import type { BattleRecord, Role, Settings } from '../shared/types'
 import type { LinkChange } from '../shared/opponents'
 import type { DutyPatch } from '../shared/duty'
-import { EXTERNAL_LINKS, OFFICIAL_SEASONS_URL, SITE_URL } from '../shared/constants'
-import { normalizeSyncPatch } from '../core/sync/model'
-import { createCloudMain } from './cloud'
-import type { CloudFetchInit } from '../preload/api'
+import { EXTERNAL_LINKS, OFFICIAL_SEASONS_URL } from '../shared/constants'
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'badata', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
@@ -34,18 +31,6 @@ const store = new DataStore(paths.primary, paths.mirror)
 // 개발 빌드에서만 자동 테스트·README 캡처용으로 다른 서버를 쓸 수 있다 (배포된 exe는 항상 실제 사이트)
 const testSite = !app.isPackaged ? process.env.BA_TEST_SITE_URL : undefined
 const service = new AppService(store, { seasonsUrl: testSite ? new URL('/api/seasons', testSite).href : OFFICIAL_SEASONS_URL })
-// 계정 동기화의 서버 요청·Discord 로그인(기본 브라우저) (main/cloud.ts).
-// 테스트 서버에서는 개발용 로그인 경로를 쓰고, 브라우저 대신 메인이 그 주소를 따라간다 (자동 테스트).
-// BA_TEST_LOGIN_HOLD=1이면 아무것도 열지 않는다 (브라우저에서 끝내지 않은 채 취소하는 점검)
-const testLoginPath = testSite ? process.env.BA_TEST_LOGIN_PATH : undefined
-const testLoginOpen = (u: string) => (process.env.BA_TEST_LOGIN_HOLD === '1' ? Promise.resolve() : fetch(u).then(() => undefined))
-const cloud = createCloudMain(testSite ?? SITE_URL, {
-  // 개발 빌드는 배포된 앱과 같은 프로필 폴더를 쓰므로 로그인 세션 이름을 따로 둔다 (로그아웃이 실제 앱 세션을 지우지 않게)
-  partition: app.isPackaged ? 'persist:plana-account' : 'persist:plana-account-dev',
-  loginPath: testLoginPath,
-  open: testLoginPath ? testLoginOpen : undefined,
-})
-
 /** 렌더러 화면의 주소 (IPC 발신자 확인용) */
 const rendererUrl = !app.isPackaged && process.env.ELECTRON_RENDERER_URL
   ? process.env.ELECTRON_RENDERER_URL
@@ -192,14 +177,6 @@ function registerIpc(win: BrowserWindow): void {
     const groups = resolveOcrGroups((await service.getSettings()).ocrGroups)
     return ocrNickname(png, groups, ocrLangDir)
   })
-  // 계정 동기화 (엔진은 렌더러, 서버 요청·로그인 창·데이터 적용은 여기)
-  handle(CH.cloudRequest, (path: string, init: CloudFetchInit) => cloud.request(path, init))
-  handle(CH.cloudLogin, () => cloud.login())
-  handle(CH.cloudCancelLogin, () => cloud.cancelLogin())
-  handle(CH.cloudClear, () => cloud.clear())
-  handle(CH.syncSnapshot, () => service.syncSnapshot())
-  handle(CH.syncApply, (items: unknown, opts: { reset?: unknown }) => service.applySyncPatch(normalizeSyncPatch(items), { reset: opts?.reset === true }))
-  handle(CH.syncPurge, () => service.purgeLocalHistory())
   handle(CH.openDataFolder, async (which: 'primary' | 'mirror') => {
     const err = await shell.openPath(which === 'mirror' ? store.mirror : store.primary)
     if (err) throw new Error(err)

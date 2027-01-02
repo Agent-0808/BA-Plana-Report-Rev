@@ -1,10 +1,8 @@
-// 本地モードの静的な約束: Service Worker のキャッシュ規則、CSP の外部接続禁止、クラウド無効スタブ。
+// 本地モードの静的な約束: Service Worker のキャッシュ規則、CSP の外部接続禁止。
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { WEB_CONNECT_SOURCES, cspFor } from '../csp.config'
-import { createCloud, type CloudEnv } from '../src/renderer/src/platform/cloud'
-import type { CloudService } from '../src/preload/api'
 
 const sw = readFileSync('web/sw.js', 'utf8')
 
@@ -44,31 +42,5 @@ describe('CSP（ローカルモード）', () => {
   it('開発時だけローカル WebSocket を許可する', () => {
     expect(cspFor('web', true)).toContain('ws://localhost:*')
     expect(cspFor('web', false)).not.toContain('ws://localhost:*')
-  })
-})
-
-describe('クラウド無効スタブ', () => {
-  const env = { disabled: true } as CloudEnv
-  const { cloud, hooks } = createCloud({} as CloudService, env)
-
-  it('状態は常に off で、ログイン・監視は何もしない', async () => {
-    expect(cloud.getState()).toMatchObject({ status: 'off', user: null, lastSyncedAt: null, isAdmin: false, statsSeasons: [] })
-    expect(cloud.onChange(() => undefined)).toBeTypeOf('function')
-    expect(cloud.onDataChanged(() => undefined)).toBeTypeOf('function')
-    expect(cloud.onChange(() => undefined)()).toBeUndefined()
-    expect(cloud.login()).toBeUndefined()
-    expect(cloud.cancelLogin()).toBeUndefined()
-    expect(hooks.noteLocalChange()).toBeUndefined()
-    expect(hooks.finishRestore()).toBeUndefined()
-    await expect(hooks.prepareRestore()).resolves.toBeUndefined()
-    await expect(hooks.restored()).resolves.toBeUndefined()
-  })
-
-  it('通信・金庫の操作はすべてローカルモードのエラーで拒否される', async () => {
-    const message = /本地模式未启用云功能/
-    await expect(cloud.logout(false)).rejects.toThrow(message)
-    await expect(cloud.syncNow()).rejects.toThrow(message)
-    await expect(cloud.setStatsShare('s', true)).rejects.toThrow(message)
-    await expect(cloud.deleteAccount()).rejects.toThrow(message)
   })
 })

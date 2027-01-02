@@ -71,17 +71,6 @@ const api: DesktopBridge['api'] = {
   openDataFolder: (which) => call(CH.openDataFolder, which),
 }
 
-// 계정 동기화: 엔진은 렌더러(platform/cloud.ts)가 웹과 같은 코드로 돌리고, 서버 요청·로그인 창·앱 데이터는 메인이 맡는다
-const cloud: DesktopBridge['cloud'] = {
-  request: (path, init) => call(CH.cloudRequest, path, init),
-  login: () => call(CH.cloudLogin),
-  cancelLogin: () => call(CH.cloudCancelLogin),
-  clear: () => call(CH.cloudClear),
-  syncSnapshot: () => call(CH.syncSnapshot),
-  applySyncPatch: (items, opts) => call(CH.syncApply, items, opts ?? {}),
-  getOpponents: () => call(CH.getOpponents),
-  purgeLocalHistory: () => call(CH.syncPurge),
-}
 
 // window.api는 렌더러가 시작할 때 이것으로 조립한다 (동기화 알림·복원 준비를 붙이려고)
-contextBridge.exposeInMainWorld('baDesktop', { api, cloud } satisfies DesktopBridge)
+contextBridge.exposeInMainWorld('baDesktop', { api } satisfies DesktopBridge)
