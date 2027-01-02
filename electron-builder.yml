@@ -1,5 +1,5 @@
-appId: local.ba-plana-report
-productName: BA Plana Report
+appId: local.ba-plana-report-rev
+productName: BA Plana Report Rev
 directories:
   output: release
 files:
@@ -41,5 +41,5 @@ win:
     - target: portable
       arch: [x64]
 portable:
-  artifactName: BA-Plana-Report-${version}-portable.${ext}
+  artifactName: BA-Plana-Report-Rev-${version}-portable.${ext}
 npmRebuild: false

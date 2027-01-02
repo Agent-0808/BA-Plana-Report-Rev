@@ -26,7 +26,7 @@ function periodOf(battles: BattleRecord[]): string {
 
 /** "복사"할 글 (상대 정보 없음) */
 function recapText(season: string, period: string, server: string, r: SeasonRecap, name: (k: string) => string): string {
-  const lines = [`[BA Plana Report] 活动报告 · ${season}（${period}，${server}）`, `出场 ${r.games} 场 · ${r.wins} 胜 ${r.losses} 负（胜率 ${winRate(r)}）`]
+  const lines = [`[BA Plana Report Rev] 活动报告 · ${season}（${period}，${server}）`, `出场 ${r.games} 场 · ${r.wins} 胜 ${r.losses} 负（胜率 ${winRate(r)}）`]
   lines.push(`进攻 ${r.attack.wins} 胜 ${r.attack.losses} 负 · 防守 ${r.defense.wins} 胜 ${r.defense.losses} 负`)
   lines.push(`同行学生 ${r.students} 人${r.busiest ? ` · 最活跃的一天 ${Number(r.busiest.date.slice(5, 7))} 月 ${Number(r.busiest.date.slice(8))} 日（${r.busiest.games} 场）` : ''}`)
   if (r.topDamage) lines.push(`最高伤害 ${r.topDamage.damage.toLocaleString('zh-CN')}（${name(r.topDamage.key)}）`)

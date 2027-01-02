@@ -201,7 +201,7 @@ export function App() {
       <nav className="sidebar" aria-label="主菜单">
         <div className="brand">
           <span className="brand-name">
-            <span className="brand-title">BA Plana Report</span>
+            <span className="brand-title">BA Plana Report Rev</span>
             <BetaBadge />
           </span>
           <span className="caption">战术对抗赛分析工具</span>
@@ -232,13 +232,13 @@ export function App() {
         <DutyCorner />
         <div className="sidebar-footer">
           {COMMUNITY_URL && (
-            <a className="sidebar-community" href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer" title="BA Plana Report Discord 服务器（新窗口）">
+            <a className="sidebar-community" href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer" title="BA Plana Report Rev Discord 服务器（新窗口）">
               <MessagesSquare size={16} aria-hidden />
               <span className="sidebar-community-label">Discord 服务器</span>
               <ExternalLink size={12} aria-hidden className="sidebar-community-ext" />
             </a>
           )}
-          <a className="sidebar-community" href={PROJECT_URL} target="_blank" rel="noopener noreferrer" title="BA Plana Report GitHub：下载与使用说明（新窗口）">
+          <a className="sidebar-community" href={PROJECT_URL} target="_blank" rel="noopener noreferrer" title="BA Plana Report Rev GitHub：下载与使用说明（新窗口）">
             <GitHubMark size={16} />
             <span className="sidebar-community-label">GitHub</span>
             <ExternalLink size={12} aria-hidden className="sidebar-community-ext" />
@@ -326,7 +326,7 @@ function BetaNotice() {
       }
     >
       <div className="beta-notice">
-        <p>BA Plana Report 目前仍是测试版（0.x），使用前请先了解以下几点。</p>
+        <p>BA Plana Report Rev 目前仍是测试版（0.x），使用前请先了解以下几点。</p>
         <ul>
           <li>功能和界面可能频繁调整，也可能出现意外问题。</li>
           <li>统计与预期胜率等数字会随着记录增多而逐渐准确，目前仅供参考。</li>

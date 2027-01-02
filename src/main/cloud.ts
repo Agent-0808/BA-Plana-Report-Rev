@@ -19,7 +19,7 @@ const LOGIN_TIMEOUT_MS = 10 * 60_000
 
 /** 수신 주소가 브라우저 탭에 보여 줄 한 줄 (다른 것은 싣지 않는다) */
 const PAGE_TEXT: Record<LoginOutcome, string> = {
-  ok: '로그인했어요. 이 탭을 닫고 BA Plana Report 앱으로 돌아가 주세요.',
+  ok: '로그인했어요. 이 탭을 닫고 BA Plana Report Rev 앱으로 돌아가 주세요.',
   cancelled: '로그인을 취소했어요. 이 탭을 닫아 주세요.',
   error: '로그인을 마치지 못했어요. 이 탭을 닫고 앱에서 다시 시도해 주세요.',
   unavailable: '아직 서버 로그인이 준비되지 않았어요. 이 탭을 닫아 주세요.',
@@ -34,7 +34,7 @@ const PAGE_HEADERS = {
 function page(res: ServerResponse, outcome: LoginOutcome): void {
   res.writeHead(200, PAGE_HEADERS)
   res.end(
-    `<!doctype html><html lang="ko"><meta charset="utf-8"><title>BA Plana Report</title>` +
+    `<!doctype html><html lang="ko"><meta charset="utf-8"><title>BA Plana Report Rev</title>` +
       `<body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;margin:0;color:#1e293b;background:#f8fafc">` +
       `<p style="font-size:16px;max-width:28em;text-align:center;line-height:1.6">${PAGE_TEXT[outcome]}</p></body></html>`,
   )

@@ -215,7 +215,7 @@ function createWindow(): BrowserWindow {
     minWidth: 1100,
     minHeight: 700,
     show: false,
-    title: 'BA Plana Report',
+    title: 'BA Plana Report Rev',
     autoHideMenuBar: true,
     // 패키징된 exe는 실행 파일 아이콘을 쓴다. 개발 중에만 직접 지정
     ...(app.isPackaged ? {} : { icon: join(app.getAppPath(), 'build/icon.png') }),

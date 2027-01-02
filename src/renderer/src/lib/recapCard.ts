@@ -134,7 +134,7 @@ export function drawRecap(g: G, v: RecapDraw, font: string) {
   const doc: Array<[string, string]> = [
     ['报告期间', v.period],
     ['服务器', v.server],
-    ['制作', 'BA Plana Report'],
+    ['制作', 'BA Plana Report Rev'],
   ]
   g.font = `700 13px ${font}`
   const lw = Math.max(...doc.map(([k]) => g.measureText(k).width)) + 20
@@ -344,7 +344,7 @@ export function drawRecap(g: G, v: RecapDraw, font: string) {
   // 출처 (그림·대사의 권리)
   g.font = `450 12px ${font}`
   g.fillStyle = '#64748b'
-  const credit = 'Blue Archive © NEXON Games · 学生立绘 SchaleDB · BA Plana Report'
+  const credit = 'Blue Archive © NEXON Games · 学生立绘 SchaleDB · BA Plana Report Rev'
   g.fillText(credit, W - 36 - g.measureText(credit).width, H - 18)
 }
 

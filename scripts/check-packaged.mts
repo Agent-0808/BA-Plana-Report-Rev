@@ -19,7 +19,7 @@ import { nameCrop } from '../src/engine/recognize'
 import { HEADER_REGIONS, PANEL_REF_W } from '../src/shared/headerMatch'
 import type { BaApi } from '../src/preload/api'
 
-const exe = resolve(process.argv[2] ?? 'release/win-unpacked/BA Plana Report.exe')
+const exe = resolve(process.argv[2] ?? 'release/win-unpacked/BA Plana Report Rev.exe')
 /** 스크립트 자체를 개발용 Electron으로 시험할 때만: 앱 폴더 (예: node_modules/electron/dist/electron.exe .) */
 const appArgs = process.argv[3] ? [resolve(process.argv[3])] : []
 if (!existsSync(exe)) {

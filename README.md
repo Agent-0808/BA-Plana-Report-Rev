@@ -1,4 +1,4 @@
-# BA Plana Report `BETA`
+# BA Plana Report Rev `BETA`
 
 > **비공식 포크 / 非官方分支 안내:** 이 저장소는 [NXYUI/BA-Plana-Report](https://github.com/NXYUI/BA-Plana-Report) 0.8.0 (MIT)을 기반으로 한 비공식 포크입니다. 원 프로젝트의 라이선스와 저작권 표시는 [`LICENSE`](LICENSE)에 그대로 유지되어 있으며, 이 포크는 원 저자와 무관합니다.
 >

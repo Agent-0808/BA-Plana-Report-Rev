@@ -43,7 +43,7 @@ async function holdTabLock(): Promise<void> {
       })
       .catch(() => resolve(false))
   })
-  if (!acquired) throw new Error('BA Plana Report 已在其他标签页中打开。为避免记录冲突，同一时间只能在一个标签页中使用，请关闭其他标签页后重试。')
+  if (!acquired) throw new Error('BA Plana Report Rev 已在其他标签页中打开。为避免记录冲突，同一时间只能在一个标签页中使用，请关闭其他标签页后重试。')
   lockHeld = true
 }
 
