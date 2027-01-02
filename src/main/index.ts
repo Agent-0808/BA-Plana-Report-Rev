@@ -15,6 +15,7 @@ import { disposeOcr, ocrLine, ocrNickname } from './ocr'
 import { CH, type AppInfo, type IpcResult, type NewBattle, type RefSource } from '../preload/api'
 import type { BattleRecord, Role, Settings } from '../shared/types'
 import type { LinkChange } from '../shared/opponents'
+import type { MatchupRef } from '../shared/matchups'
 import type { DutyPatch } from '../shared/duty'
 import { EXTERNAL_LINKS, OFFICIAL_SEASONS_URL } from '../shared/constants'
 
@@ -142,6 +143,8 @@ function registerIpc(win: BrowserWindow): void {
   handle(CH.getSquads, () => service.getSquads())
   handle(CH.saveSquad, (input: { id?: string; name: string; role: Role; slots: Array<string | null> }) => service.saveSquad(input))
   handle(CH.deleteSquad, (id: string) => service.deleteSquad(id))
+  handle(CH.getMatchups, () => service.getMatchups())
+  handle(CH.saveMatchupNote, (input: MatchupRef & { note: string }) => service.saveMatchupNote(input))
   handle(CH.getOpponents, () => service.getOpponents())
   handle(CH.saveOpponent, (input: { id?: string; seasonId: string; name: string; note?: string }) => service.saveOpponent(input))
   handle(CH.deleteOpponent, (id: string) => service.deleteOpponent(id))

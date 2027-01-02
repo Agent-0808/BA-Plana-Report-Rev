@@ -36,7 +36,8 @@ import {
 } from '../shared/opponents'
 import { type Storage, isBackupPath, isDataShape } from './storage'
 import { SQUAD_LIMITS, type SquadsFile, emptySquads, normalizeSquad, normalizeSquads } from '../shared/squads'
-import { OWNED_MAX, SCRATCH_SEASON_NAME } from '../shared/constants'
+import { MATCHUP_LIMITS, type MatchupNote, type MatchupRef, type MatchupsFile, emptyMatchups, matchupEntryKey, normalizeMatchups } from '../shared/matchups'
+import { BATTLE_NOTE_MAX, OWNED_MAX, SCRATCH_SEASON_NAME } from '../shared/constants'
 import { fetchBytesFirst, fetchJson, isWebp } from './net'
 import { type BondCache, type StudentBond, bondSources, buildBondFromMirror, buildBondFromSchale, normalizeBondCache, portraitPath, portraitUrls } from '../shared/bond'
 import { type BondGrant, type BondLog, applyGrant, bondExtras, emptyBondLog, giftState, mergeBondDay, normalizeBondDay, normalizeBondGift, normalizeBondLog, winsOf } from '../shared/bondLog'
@@ -98,6 +99,7 @@ const ALIAS_PRESETS = 'alias-presets.json'
 const OPPONENTS = 'opponents.json'
 const SQUADS = 'squads.json'
 const BOND_LOG = 'bond-log.json'
+const MATCHUPS = 'matchups.json'
 const BOND = 'student-bond.json'
 const DUTY = 'duty.json'
 /** 전신 일러스트 한 장 상한 (2026-10 기준 85~175KB) */
@@ -236,6 +238,8 @@ export class AppService {
   /** 상대 기록 (undefined = 아직 안 읽음) */
   private opponents: OpponentsFile | undefined = undefined
   private squads: SquadsFile | undefined = undefined
+  /** 阵容组合备注 (undefined = 아직 안 읽음) */
+  private matchups: MatchupsFile | undefined = undefined
   /** 인연 기록 (undefined = 아직 안 읽음) */
   private bondLog: BondLog | undefined = undefined
 
@@ -698,6 +702,7 @@ export class AppService {
       await this.commitData(d)
       await this.pruneRefs()
       await this.pruneOpponentRefs(d.battles, new Set([id]))
+      await this.pruneSeasonMatchups(id)
       for (const b of removed) if (b.image) await this.removeQuietly(b.image)
     })
   }
@@ -756,6 +761,75 @@ export class AppService {
       if (!f.squads.some((s) => s.id === id)) return f
       return this.commitSquads({ ...f, squads: f.squads.filter((s) => s.id !== id) })
     })
+  }
+
+  // ── 阵容组合备注: 同一套双方阵容(我方角色·双方编成·赛季)的多场对局共用一条 ──────────────
+  private async loadMatchups(): Promise<MatchupsFile> {
+    if (this.matchups === undefined) {
+      const raw = await this.store.readJson<unknown>(MATCHUPS, null)
+      try {
+        this.matchups = raw === null ? emptyMatchups() : normalizeMatchups(raw)
+      } catch (e) {
+        throw new Error(`无法读取阵容备注文件，请从备份恢复或删除该文件。（${(e as Error).message}）`)
+      }
+    }
+    return this.matchups
+  }
+
+  private async commitMatchups(next: MatchupsFile): Promise<MatchupsFile> {
+    const clean = normalizeMatchups(next)
+    await this.store.writeJson(MATCHUPS, clean)
+    this.matchups = clean
+    return clean
+  }
+
+  getMatchups(): Promise<MatchupsFile> {
+    return this.exclusive(() => this.loadMatchups())
+  }
+
+  /**
+   * 保存/删除一套阵容的备注（去掉首尾空白后为空则删除该条）。key = 赛季 + 我方角色 + 双方有序编成。
+   * 阵容组合只有备注、没有独立 id 冲突问题：同一 key 只保留一条，改备注就更新 updatedAt。
+   */
+  saveMatchupNote(input: MatchupRef & { note: string }): Promise<MatchupsFile> {
+    return this.exclusive(async () => {
+      if (!input || typeof input !== 'object') throw new Error('阵容备注无效。')
+      if (typeof input.seasonId !== 'string' || !input.seasonId || input.seasonId.length > 64) throw new Error('赛季无效。')
+      if (input.role !== 'attack' && input.role !== 'defense') throw new Error('角色无效。')
+      for (const key of [input.mineKey, input.theirsKey]) {
+        if (typeof key !== 'string' || !key || key.length > MATCHUP_LIMITS.key) throw new Error('编成无效。')
+      }
+      if (typeof input.note !== 'string') throw new Error('备注无效。')
+      const note = input.note.trim()
+      if (note.length > BATTLE_NOTE_MAX) throw new Error(`备注最多 ${BATTLE_NOTE_MAX} 字。`)
+      const f = await this.loadMatchups()
+      const entryKey = matchupEntryKey(input)
+      const cur = f.items.find((x) => matchupEntryKey(x) === entryKey)
+      if (!note) {
+        if (!cur) return f
+        return this.commitMatchups({ ...f, items: f.items.filter((x) => x !== cur) })
+      }
+      const now = new Date().toISOString()
+      if (cur) {
+        if (cur.note === note) return f
+        return this.commitMatchups({ ...f, items: f.items.map((x) => (x === cur ? { ...x, note, updatedAt: now } : x)) })
+      }
+      if (f.items.length >= MATCHUP_LIMITS.file) throw new Error('阵容备注数量已达上限。')
+      const next: MatchupNote = { id: crypto.randomUUID(), ...input, note, createdAt: now, updatedAt: now }
+      return this.commitMatchups({ ...f, items: [...f.items, next] })
+    })
+  }
+
+  /** 赛季删除时: 그 시즌의 阵容备注도 함께 지운다 (없거나 파일을 못 읽으면 조용히 넘어간다) */
+  private async pruneSeasonMatchups(seasonId: string): Promise<void> {
+    let m: MatchupsFile
+    try {
+      m = await this.loadMatchups()
+    } catch {
+      return
+    }
+    if (!m.items.some((x) => x.seasonId === seasonId)) return
+    await this.commitMatchups({ ...m, items: m.items.filter((x) => x.seasonId !== seasonId) }).catch(() => undefined)
   }
 
   // ── 인연 기록 (전투 밖 출처: 당번 근무·말 걸기·선물·생일 축하) ─────────────
@@ -1097,6 +1171,7 @@ export class AppService {
           if (next.playedAtSource) record.playedAtSource = next.playedAtSource
         } else delete record.playedAt
       }
+      // 对局备注已改为阵容级 (matchups.json)，不再写进战斗记录
       record.contentKey = contentKey(record)
       d.battles[i] = record
       await this.commitData(d)
@@ -1666,6 +1741,7 @@ export class AppService {
         this.official = undefined
         this.opponents = undefined
         this.squads = undefined
+        this.matchups = undefined
         this.bondLog = undefined
         this.dataIdSaved = false
         this.refsPruned = false

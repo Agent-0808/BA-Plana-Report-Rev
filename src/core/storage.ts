@@ -53,6 +53,8 @@ const DATA_PATHS: RegExp[] = [
   /^opponents\.json$/,
   // 내 부대 (매치업 찾기 프리셋): 백업에 넣고, 웹에서 로그인하면 계정과 동기화한다
   /^squads\.json$/,
+  // 阵容组合备注 (双方编成共享): 이 기기에만 두고 백업에는 넣는다 (서버로 보내지 않는다)
+  /^matchups\.json$/,
   // 인연 기록 (당번 근무·말 걸기·선물·생일 축하, src/shared/bondLog.ts): 백업에 넣고 계정과 동기화한다
   /^bond-log\.json$/,
   ...CACHE_PATHS,

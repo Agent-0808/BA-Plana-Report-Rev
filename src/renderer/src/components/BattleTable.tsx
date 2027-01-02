@@ -3,7 +3,7 @@
 // 좁은 폭에서는 행마다 두 줄(시각·상대·작업 / 양쪽 편성)로 바뀐다 (app.css .battle-table).
 
 import { useId, useMemo, useState, type ReactNode, type Ref } from 'react'
-import { Eye, Pencil, Save, Trash2, TriangleAlert, UserRound } from 'lucide-react'
+import { Eye, MessageSquare, Pencil, Save, Trash2, TriangleAlert, UserRound } from 'lucide-react'
 import type { BattleRecord, BattleSide } from '../../../shared/types'
 import { STRIKER_COUNT } from '../../../shared/constants'
 import { dataUrl } from '../../../preload/api'
@@ -11,6 +11,7 @@ import { TABLE_PAGE, usePagination } from '../lib/pagination'
 import { useApp } from '../lib/store'
 import { fromLocalInput, shortDateTime, toLocalInput } from '../lib/format'
 import { battleTime } from '../../../shared/stats'
+import { matchupEntryKey, matchupRefOfBattle, noteByMatchup } from '../../../shared/matchups'
 import { EXCLUDED, resolveLinks, targetOf } from '../../../shared/opponents'
 import { type Draft, type DraftSide, toBattleSide } from '../lib/draft'
 import { BattleEditor } from './BattleEditor'
@@ -262,6 +263,14 @@ export function BattleTable({
   const paged = usePagination(rows, TABLE_PAGE, resetKey, pageKey)
   const tableId = useId()
   const actions = useBattleActions()
+  const { matchups } = useApp()
+  /** 阵容组合备注 (只读展示: 有备注时在操作列显示小图标) */
+  const notes = useMemo(() => noteByMatchup(matchups), [matchups])
+  const [noteView, setNoteView] = useState<string | null>(null)
+  const noteOf = (b: BattleRecord): string | null => {
+    const ref = matchupRefOfBattle(b)
+    return ref ? (notes.get(matchupEntryKey(ref)) ?? null) : null
+  }
 
   return (
     <>
@@ -289,46 +298,58 @@ export function BattleTable({
             </tr>
           </thead>
           <tbody>
-            {paged.rows.map((b) => (
-              <tr key={b.id} className="battle-item" data-battle={b.id}>
-                <td className="bt-time">
-                  <span className="num bt-when" title={b.playedAt ? '战斗时间' : '不知道战斗时间，显示导入时间'}>
-                    {shortDateTime(battleTime(b))}
-                  </span>
-                  {(!b.playedAt || b.playedAtSource === 'file') && <span className="time-source">{!b.playedAt ? '导入时间' : '文件时间'}</span>}
-                </td>
-                {showOpponent && <td className="bt-opp">{renderOpponent ? renderOpponent(b) : <OpponentCell battle={b} />}</td>}
-                <td className="bt-mine">
-                  <SideSummary side={b.left} label="我方" portrait={portrait} />
-                </td>
-                <td className="bt-vs" aria-hidden="true">
-                  <span>VS</span>
-                </td>
-                <td className="bt-theirs">
-                  <SideSummary side={b.right} label="对手" portrait={portrait} />
-                </td>
-                <td className="bt-actions">
-                  <div className="battle-actions">
-                    {extraActions?.(b)}
-                    <button type="button" className="btn btn-ghost btn-icon" aria-label="查看原图" title="查看原图" disabled={!b.image} onClick={() => actions.view(b)}>
-                      <Eye size={16} aria-hidden />
-                    </button>
-                    <button type="button" className="btn btn-ghost btn-icon" aria-label="编辑" title="编辑" onClick={() => actions.edit(b)}>
-                      <Pencil size={16} aria-hidden />
-                    </button>
-                    <button type="button" className="btn btn-ghost btn-icon danger-text" aria-label="删除" title="删除" onClick={() => actions.askDelete(b)}>
-                      <Trash2 size={16} aria-hidden />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+            {paged.rows.map((b) => {
+              const note = noteOf(b)
+              return (
+                <tr key={b.id} className="battle-item" data-battle={b.id}>
+                  <td className="bt-time">
+                    <span className="num bt-when" title={b.playedAt ? '战斗时间' : '不知道战斗时间，显示导入时间'}>
+                      {shortDateTime(battleTime(b))}
+                    </span>
+                    {(!b.playedAt || b.playedAtSource === 'file') && <span className="time-source">{!b.playedAt ? '导入时间' : '文件时间'}</span>}
+                  </td>
+                  {showOpponent && <td className="bt-opp">{renderOpponent ? renderOpponent(b) : <OpponentCell battle={b} />}</td>}
+                  <td className="bt-mine">
+                    <SideSummary side={b.left} label="我方" portrait={portrait} />
+                  </td>
+                  <td className="bt-vs" aria-hidden="true">
+                    <span>VS</span>
+                  </td>
+                  <td className="bt-theirs">
+                    <SideSummary side={b.right} label="对手" portrait={portrait} />
+                  </td>
+                  <td className="bt-actions">
+                    <div className="battle-actions">
+                      {extraActions?.(b)}
+                      {note && (
+                        <button type="button" className="btn btn-ghost btn-icon bt-note-btn" aria-label="查看阵容备注" title={note} onClick={() => setNoteView(note)}>
+                          <MessageSquare size={16} aria-hidden />
+                        </button>
+                      )}
+                      <button type="button" className="btn btn-ghost btn-icon" aria-label="查看原图" title="查看原图" disabled={!b.image} onClick={() => actions.view(b)}>
+                        <Eye size={16} aria-hidden />
+                      </button>
+                      <button type="button" className="btn btn-ghost btn-icon" aria-label="编辑" title="编辑" onClick={() => actions.edit(b)}>
+                        <Pencil size={16} aria-hidden />
+                      </button>
+                      <button type="button" className="btn btn-ghost btn-icon danger-text" aria-label="删除" title="删除" onClick={() => actions.askDelete(b)}>
+                        <Trash2 size={16} aria-hidden />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
       <Pager {...paged} label={label} targetId={tableId} />
 
       {actions.dialogs}
+
+      <Dialog open={noteView !== null} title="阵容备注" onClose={() => setNoteView(null)}>
+        {noteView && <p className="battle-note-read">{noteView}</p>}
+      </Dialog>
     </>
   )
 }

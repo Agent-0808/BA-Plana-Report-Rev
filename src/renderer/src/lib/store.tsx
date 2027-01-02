@@ -13,6 +13,7 @@ import { applyTheme, watchSystemTheme } from './theme'
 import { DEFAULT_THEME } from '../../../shared/theme'
 import { emptyOpponents, type OpponentsFile } from '../../../shared/opponents'
 import { emptySquads, type SquadsFile } from '../../../shared/squads'
+import { emptyMatchups, type MatchupsFile } from '../../../shared/matchups'
 import { emptyBondLog, type BondLog } from '../../../shared/bondLog'
 import { forgetBondCredits, onBondGrant } from './bond'
 
@@ -86,6 +87,11 @@ interface AppState {
   squadsError: string | null
   /** 부대를 고친 뒤 돌려받은 값으로 바꾼다 */
   setSquads(f: SquadsFile): void
+  /** 阵容组合备注 (双方编成共享, 이 기기에만). 파일을 못 읽으면 matchupsError에 이유 */
+  matchups: MatchupsFile
+  matchupsError: string | null
+  /** 备注를 저장·삭제한 뒤 돌려받은 값으로 바꾼다 */
+  setMatchups(f: MatchupsFile): void
   /** 인연 기록 (당번 근무·말 걸기·선물·생일 축하). 더할 때는 lib/bond.ts grantBond */
   bondLog: BondLog
   /** 별칭 프리셋을 서버에서 다시 받는다. 실패하면 이유 */
@@ -177,6 +183,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSquadsState(f)
     setSquadsError(null)
   }, [])
+  const [matchups, setMatchupsState] = useState<MatchupsFile>(emptyMatchups)
+  const [matchupsError, setMatchupsError] = useState<string | null>(null)
+  /** 阵容组合备注 다시 읽기: 못 읽으면 빈 목록과 이유 */
+  const loadMatchups = useCallback(async () => {
+    try {
+      setMatchupsState(await window.api.getMatchups())
+      setMatchupsError(null)
+    } catch (e) {
+      setMatchupsState(emptyMatchups())
+      setMatchupsError(e instanceof Error ? e.message : String(e))
+    }
+  }, [])
+  const setMatchups = useCallback((f: MatchupsFile) => {
+    setMatchupsState(f)
+    setMatchupsError(null)
+  }, [])
   const [bondLog, setBondLog] = useState<BondLog>(emptyBondLog)
   /** 인연 기록 다시 읽기 (못 읽으면 빈 기록: 인연 랭크는 전투만으로) */
   const loadBondLog = useCallback(async () => setBondLog(await window.api.getBondLog().catch(() => emptyBondLog())), [])
@@ -214,10 +236,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setOpponents(await window.api.getOpponents().catch(() => emptyOpponents()))
     // 다른 기기에서 받은 부대, 백업에서 되살린 부대
     await loadSquads()
+    await loadMatchups()
     // 인연 기록도 (계정을 바꾸면 비었다가 그 계정 것으로: 오늘 당번 근무를 다시 보낼 수 있게 보낸 기억도 지운다)
     forgetBondCredits()
     await loadBondLog()
-  }, [loadSquads, loadBondLog])
+  }, [loadSquads, loadMatchups, loadBondLog])
   const refreshRoster = useCallback(async () => setRoster(await window.api.getRoster()), [])
   const refreshInfo = useCallback(async () => setInfo(await window.api.getInfo()), [])
   const refreshAliasPresets = useCallback(async (fresh = false) => {
@@ -288,6 +311,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // 상대 기록 파일이 깨졌어도 앱은 연다 (방덱 분석 화면에서 알린다)
       setOpponents(await window.api.getOpponents().catch(() => emptyOpponents()))
       await loadSquads()
+      await loadMatchups()
       await loadBondLog()
       // 옛 시즌을 역사 시즌으로 옮기고, 시즌이 없으면 기본 시즌을 만든 뒤에 화면을 띄운다
       await prepareLocalSeasons(d.seasons, d.battles)
@@ -297,7 +321,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : String(e))
     }
-  }, [refreshAliasPresets, loadSquads, prepareLocalSeasons])
+  }, [refreshAliasPresets, loadSquads, loadMatchups, prepareLocalSeasons])
 
   // 화면용 명부: 고치지 않은 학생은 관리자 프리셋 별칭을 보여 준다 (저장·동기화에는 원본만 쓴다)
   const roster = useMemo<Roster>(
@@ -469,8 +493,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setOpponents,
       squads,
       squadsError,
+      matchups,
+      matchupsError,
       bondLog,
       setSquads,
+      setMatchups,
       refreshAliasPresets,
       studentsByKey,
       seasons,
@@ -512,8 +539,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     opponents,
     squads,
     squadsError,
+    matchups,
+    matchupsError,
     bondLog,
     setSquads,
+    setMatchups,
     refreshAliasPresets,
     seasons,
     refreshOfficial,

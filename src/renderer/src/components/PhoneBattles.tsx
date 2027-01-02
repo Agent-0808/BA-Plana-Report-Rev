@@ -2,12 +2,14 @@
 // 줄마다 역할·승패를 한 배지로("공격 승"). 작업(매치업 찾기·원본·编辑·更改对手·删除)은 …를 누르면 아래 시트로 (PC 표의 버튼 4개 대신).
 // timeline(시안 C): 시간순 마디(점 · "내가 이김/짐" · 与上一场相同的防守编成), 내가 공격한 판 사이에 상대 방덱이 바뀐 자리를 "방덱 바뀜 t1 → t2 사이"로.
 
-import { useId, useState, type ReactNode } from 'react'
-import { ChevronRight, Crosshair, Eye, Lock, MoreHorizontal, Pencil, Repeat, Trash2, TriangleAlert, UserRound } from 'lucide-react'
+import { useId, useMemo, useState, type ReactNode } from 'react'
+import { ChevronRight, Crosshair, Eye, Lock, MessageSquare, MoreHorizontal, Pencil, Repeat, Trash2, TriangleAlert, UserRound } from 'lucide-react'
 import type { BattleRecord, BattleSide } from '../../../shared/types'
 import { STRIKER_COUNT } from '../../../shared/constants'
 import { battleTime, compositionKey } from '../../../shared/stats'
+import { matchupEntryKey, matchupRefOfBattle, noteByMatchup } from '../../../shared/matchups'
 import { PHONE_PAGE, usePagination } from '../lib/pagination'
+import { useApp } from '../lib/store'
 import { shortDateTime } from '../lib/format'
 import { OpponentCell, useBattleActions } from './BattleTable'
 import { Dialog, Pager, TeamStrip } from './ui'
@@ -26,6 +28,15 @@ export function PhoneSide({ who, side, size = 24 }: { who: string; side: BattleS
       </span>
       <TeamStrip strikers={keys.slice(0, STRIKER_COUNT)} specials={keys.slice(STRIKER_COUNT)} size={size} />
     </div>
+  )
+}
+
+/** 阵容备注小图标 (只读: 点开查看全文, 编辑在导入或编成匹配里) */
+function PhoneNoteButton({ note, onOpen }: { note: string; onOpen: () => void }) {
+  return (
+    <button type="button" className="btn btn-ghost btn-icon pbattle-note-btn" aria-label="查看阵容备注" title={note} onClick={onOpen}>
+      <MessageSquare size={14} aria-hidden />
+    </button>
   )
 }
 
@@ -57,6 +68,13 @@ export function PhoneBattleList({
   const paged = usePagination(rows, PHONE_PAGE, resetKey, pageKey)
   const listId = useId()
   const actions = useBattleActions()
+  const { matchups } = useApp()
+  const notes = useMemo(() => noteByMatchup(matchups), [matchups])
+  const noteOf = (b: BattleRecord): string | null => {
+    const ref = matchupRefOfBattle(b)
+    return ref ? (notes.get(matchupEntryKey(ref)) ?? null) : null
+  }
+  const [noteView, setNoteView] = useState<string | null>(null)
   const [menu, setMenu] = useState<BattleRecord | null>(null)
   // 작업 시트를 닫고 다음 대화상자를 연다 (시트 위에 겹치지 않게)
   const then = (f: (b: BattleRecord) => void) => () => {
@@ -107,6 +125,7 @@ export function PhoneBattleList({
             const j = attackKeys[i] ? nextAttack(i) : -1
             const same = j >= 0 && attackKeys[j] === attackKeys[i]
             const changed = j >= 0 && !same
+            const note = noteOf(b)
             return (
               <li key={b.id} data-battle={b.id}>
                 <div className="ptl-node">
@@ -115,6 +134,7 @@ export function PhoneBattleList({
                     <span className="num pbattle-when">{when(b)}</span>
                     <span className={`ptl-res ${b.left.outcome === 'win' ? 'w' : 'l'}`}>{b.left.outcome === 'win' ? '我方胜利' : '我方失败'}</span>
                     {same && <span className="caption">· 与上一场相同的防守编成</span>}
+                    {note && <PhoneNoteButton note={note} onOpen={() => setNoteView(note)} />}
                     {more(b)}
                   </div>
                   <div className="ptl-lines">
@@ -139,18 +159,22 @@ export function PhoneBattleList({
         </ol>
       ) : (
         <ol className="card pbattles" id={listId} aria-label={label}>
-          {paged.rows.map((b) => (
-            <li key={b.id} className="pbattle" data-battle={b.id}>
-              <div className="pbattle-head">
-                <span className="num pbattle-when">{when(b)}</span>
-                {(!b.playedAt || b.playedAtSource === 'file') && <span className="time-source">{!b.playedAt ? '导入时间' : '文件时间'}</span>}
-                {showOpponent && opponentLabel(b)}
-                {more(b)}
-              </div>
-              <PhoneSide who="我方" side={b.left} />
-              <PhoneSide who="对手" side={b.right} />
-            </li>
-          ))}
+          {paged.rows.map((b) => {
+            const note = noteOf(b)
+            return (
+              <li key={b.id} className="pbattle" data-battle={b.id}>
+                <div className="pbattle-head">
+                  <span className="num pbattle-when">{when(b)}</span>
+                  {(!b.playedAt || b.playedAtSource === 'file') && <span className="time-source">{!b.playedAt ? '导入时间' : '文件时间'}</span>}
+                  {showOpponent && opponentLabel(b)}
+                  {note && <PhoneNoteButton note={note} onOpen={() => setNoteView(note)} />}
+                  {more(b)}
+                </div>
+                <PhoneSide who="我方" side={b.left} />
+                <PhoneSide who="对手" side={b.right} />
+              </li>
+            )
+          })}
         </ol>
       )}
       <Pager {...paged} label={label} targetId={listId} />
@@ -236,6 +260,9 @@ export function PhoneBattleList({
             </ul>
           </div>
         )}
+      </Dialog>
+      <Dialog open={noteView !== null} title="阵容备注" onClose={() => setNoteView(null)}>
+        {noteView && <p className="battle-note-read">{noteView}</p>}
       </Dialog>
       {actions.dialogs}
     </>

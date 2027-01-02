@@ -1,9 +1,9 @@
 // 전투 한 건의 양쪽 편성·역할·승패·딜량을 확인하고 고치는 편집기. 가져오기와 기록 수정에서 함께 쓴다.
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { ArrowRight, Check, Pencil, Shield, Swords, TriangleAlert } from 'lucide-react'
 import type { Outcome, Role } from '../../../shared/types'
-import { STRIKER_COUNT } from '../../../shared/constants'
+import { BATTLE_NOTE_MAX, STRIKER_COUNT } from '../../../shared/constants'
 import { iconRect } from '../../../engine/layout'
 import { type Attention, type Draft, type DraftSlot, type SideName, needsDamage, needsStudent, setOutcome, setRole, updateSlot } from '../lib/draft'
 import { useApp } from '../lib/store'
@@ -27,6 +27,55 @@ function studentNote(s: DraftSlot): { text: string; warn: boolean } | null {
 export const slotButtonId = (side: SideName, index: number) => `slot-${side}-${index}`
 export const damageInputId = (side: SideName, index: number) => `dmg-${side}-${index}`
 export const SIDES_CONFIRM_ID = 'sides-confirm'
+
+/** 备注快捷词: 点一下追加到备注末尾（已有时不重复追加） */
+export const NOTE_PRESETS = ['盲打', '对策', '运气好过', '学来的'] as const
+
+/** 快捷词追加: 空则直接写入，否则另起一行；把超出上限的部分截掉 */
+export function appendNotePreset(current: string, word: string): string {
+  if (current.includes(word)) return current
+  const body = current.trimEnd()
+  return (body ? `${body}\n${word}` : word).slice(0, BATTLE_NOTE_MAX)
+}
+
+/** 阵容组合备注输入框: 自由文本 + 快捷词 + 字数 (导入确认页的桌面·手机共用) */
+export function BattleNoteField({
+  value,
+  onChange,
+  disabled = false,
+}: {
+  value: string
+  onChange: (next: string) => void
+  disabled?: boolean
+}) {
+  const id = useId()
+  return (
+    <div className="field battle-note-field">
+      <label htmlFor={id}>备注</label>
+      <textarea
+        id={id}
+        className="input"
+        rows={2}
+        value={value}
+        maxLength={BATTLE_NOTE_MAX}
+        disabled={disabled}
+        placeholder=""
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <div className="battle-note-presets" role="group" aria-label="快捷备注">
+        {NOTE_PRESETS.map((word) => (
+          <button key={word} type="button" className="note-chip" disabled={disabled} onClick={() => onChange(appendNotePreset(value, word))}>
+            {word}
+          </button>
+        ))}
+        <span className="caption num battle-note-count" aria-label={`备注长度 ${value.length}/${BATTLE_NOTE_MAX}`}>
+          {value.length}/{BATTLE_NOTE_MAX}
+        </span>
+      </div>
+      <p className="caption">备注只保存在本机和备份里，不计入统计。</p>
+    </div>
+  )
+}
 
 /** 확인할 곳으로 초점 옮기기 */
 export function focusAttention(a: Attention): void {

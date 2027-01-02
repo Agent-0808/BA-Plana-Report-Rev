@@ -14,7 +14,7 @@ import { type Attention, type Draft, type DraftSlot, type SideName, needsDamage,
 import { fromLocalInput, shortDateTime, toLocalInput } from '../lib/format'
 import { useApp } from '../lib/store'
 import { Dialog, PanelCrop, StudentIcon } from './ui'
-import { SIDES_CONFIRM_ID, damageInputId, slotButtonId } from './BattleEditor'
+import { SIDES_CONFIRM_ID, BattleNoteField, damageInputId, slotButtonId } from './BattleEditor'
 import type { OpponentHintView } from '../lib/opponentHintView'
 import { OpponentHintNote } from './OpponentHintNote'
 import { StudentPicker, type PickerRequest } from './StudentPicker'
@@ -157,6 +157,8 @@ export function PhoneReviewEditor({
   playedAtSource,
   onPlayedAt,
   opponent,
+  note,
+  onNote,
 }: {
   draft: Draft
   panelUrl: string | null
@@ -173,6 +175,9 @@ export function PhoneReviewEditor({
     /** 새 상대를 만드는 동안 true (가져오기가 저장을 잠근다) */
     onAddingChange?: (adding: boolean) => void
   }
+  /** 阵容备注输入框的值（空字符串表示没有备注） */
+  note: string
+  onNote: (note: string) => void
 }) {
   const { studentsByKey, roster, opponents } = useApp()
   const [picker, setPicker] = useState<{ side: SideName; index: number; req: PickerRequest } | null>(null)
@@ -338,6 +343,7 @@ export function PhoneReviewEditor({
       )}
       {side('left')}
       {side('right')}
+      <BattleNoteField value={note} onChange={onNote} disabled={readOnly} />
 
       <StudentPicker
         request={readOnly ? null : (picker?.req ?? null)}

@@ -3,6 +3,9 @@ import { APP_CONFIG } from './config'
 export const SLOT_COUNT = 6
 export const STRIKER_COUNT = 4
 
+/** 阵容组合备注的最大长度（字）. 双方编成共享，不参与统计与内容去重 */
+export const BATTLE_NOTE_MAX = 500
+
 /** 데이터 폴더 이름 (포터블 exe 옆, %APPDATA% 미러 모두) */
 export const DATA_DIR_NAME = 'BA-DATA'
 export const APP_DIR_NAME = 'BA Plana Report'

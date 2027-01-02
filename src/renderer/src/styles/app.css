@@ -3390,11 +3390,22 @@ table.data.share-records td {
   .review-body.with-editor {
     grid-template-columns: minmax(0, 1.1fr) minmax(480px, 1fr);
   }
-  .review-body.with-editor > .review-panel {
+  /* 원본과 그 아래 备注를 한 덩어리로 붙여 둔다 (编辑器中段까지 내려가도 남는다) */
+  .review-body.with-editor > .review-side {
     position: sticky;
     top: var(--space-xl);
     max-width: none;
   }
+  .review-body.with-editor > .review-side .review-panel {
+    max-width: none;
+  }
+}
+/* 가져오기 확인 왼쪽 칸: 원본 아래에 备注 */
+.review-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
 }
 .import-main .empty-state {
   min-height: 100%;
@@ -4738,6 +4749,14 @@ table.data.battle-table td {
 .bt-time .time-source {
   display: block;
 }
+/* 阵容备注只读查看 (记录列表图标点开的弹窗) */
+.battle-note-read {
+  margin: 0;
+  color: var(--color-foreground);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .opponent-tag-name {
   max-width: 128px;
   overflow: hidden;
@@ -4856,6 +4875,35 @@ table.data.battle-table td {
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
+}
+/* 对局备注 입력: 자유 텍스트 + 빠른 말 chips (누르면 뒤에 붙는다) */
+.battle-note-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.note-chip {
+  padding: 3px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-card);
+  color: var(--color-foreground);
+  font: inherit;
+  font-size: var(--text-meta);
+  cursor: pointer;
+}
+.note-chip:hover:not(:disabled) {
+  border-color: var(--color-primary-border-strong);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+}
+.note-chip:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.battle-note-count {
+  margin-left: auto;
 }
 
 /* ── 학생 명부 ───────────────────────────── */
@@ -7341,6 +7389,13 @@ button.pbattle-opp {
 }
 .pside .badge {
   justify-self: start;
+}
+/* 阵容备注只读图标 (목록·타임라인 공통): 작은 아이콘만 */
+.pbattle-note-btn {
+  color: var(--color-muted-foreground);
+}
+.bt-note-btn {
+  color: var(--color-muted-foreground);
 }
 /* 타임라인 (시안 04 C): 점 · 마디 머리(시각·내가 이김/짐·직전과 같은 방덱·…) · 두 줄, 방덱이 바뀐 자리 */
 .ptl {

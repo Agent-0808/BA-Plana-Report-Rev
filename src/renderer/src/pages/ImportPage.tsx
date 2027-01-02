@@ -13,7 +13,7 @@ import { showMomo } from '../lib/momotalk'
 import { useApp } from '../lib/store'
 import { type Draft, attentionCount, draftFromRecognition, firstAttention, needsStudent, resolveByOcr, toBattleSide } from '../lib/draft'
 import { hammingHex } from '../../../engine/recognize'
-import { BattleEditor, focusAttention } from '../components/BattleEditor'
+import { BattleEditor, BattleNoteField, focusAttention } from '../components/BattleEditor'
 import { Dialog, Spinner } from '../components/ui'
 import { usePhone } from '../lib/phone'
 import { useBackLayer } from '../lib/backLayers'
@@ -24,6 +24,7 @@ import { importNicknameOcrOn, seasonOpponents, suggestOpponent } from '../lib/op
 import { opponentHintView, type OpponentHintView } from '../lib/opponentHintView'
 import type { SortHint } from '../../../shared/nicknameMatch'
 import { contentKey } from '../../../shared/stats'
+import { findMatchupNote, matchupRef, matchupRefOfBattle } from '../../../shared/matchups'
 import { targetForSeason } from '../../../shared/opponents'
 import { DutyEmptyState, DutyWaiting } from '../components/Duty'
 
@@ -53,6 +54,10 @@ interface ImportItem {
   playedAtSource: PlayedAtSource | null
   /** 내가 공격한 전투면 고른 상대 (이 기기에만 남는다) */
   opponentId?: string | null
+  /** 阵容备注：输入过/改过它才在保存时写入阵容备注（否则沿用这套阵容已有的） */
+  note?: string
+  /** 用户在这张截图的备注框里改过（true 时保存以 note 为准，空则删除该阵容备注） */
+  noteTouched?: boolean
   /** 상대를 사용자가 직접 골랐다 (늦게 온 자동 제안이 덮어쓰지 않게) */
   opponentTouched?: boolean
   /** 닉네임·프로필로 자동으로 고른 상대다 (opponentId) */
@@ -159,6 +164,8 @@ export function ImportPage({ active }: { active: boolean }) {
     activeSeasonId,
     opponents,
     setOpponents,
+    matchups,
+    setMatchups,
     seasons,
     studentsByKey,
     roster,
@@ -226,6 +233,15 @@ export function ImportPage({ active }: { active: boolean }) {
   const patchIf = useCallback((id: string, ok: (x: ImportItem) => boolean, p: Partial<ImportItem>) => {
     setItems((list) => list.map((x) => (x.id === id && ok(x) ? { ...x, ...p } : x)))
   }, [])
+
+  /** 当前截图对应的阵容组合（当前赛季 + 我方角色 + 双方编成）已有的备注 */
+  const savedNoteOf = (item: ImportItem): string => {
+    if (!activeSeasonId || !item.draft) return ''
+    const ref = matchupRef(activeSeasonId, item.draft.left, item.draft.right)
+    return ref ? (findMatchupNote(matchups, ref)?.note ?? '') : ''
+  }
+  /** 输入框里显示的备注: 改过就用改过的，否则预填这套阵容已有的 */
+  const noteFor = (item: ImportItem) => (item.noteTouched ? (item.note ?? '') : savedNoteOf(item))
 
   /** from: 들어온 길. 붙여넣기는 파일 시각이 붙여 넣은 때라 전투 시각으로 쓰지 않는다 */
   const addFiles = useCallback(
@@ -450,6 +466,18 @@ export function ImportPage({ active }: { active: boolean }) {
         )
         return 'duplicate'
       }
+      // 阵容备注: 수정한 적이 있을 때만 저장 (비우면 그 阵容의 备注를 지운다). 실패해도 전투 저장은 성공으로 둔다
+      let noteFailed: string | null = null
+      if (item.noteTouched) {
+        const ref = matchupRefOfBattle(res.record)
+        if (ref) {
+          try {
+            setMatchups(await window.api.saveMatchupNote({ ...ref, note: item.note ?? '' }))
+          } catch (e) {
+            noteFailed = (e as Error).message
+          }
+        }
+      }
       // 사용자가 직접 확인한 칸의 초상화는 그 학생의 기준 이미지로 남긴다 (이 기록을 고치거나 지우면 함께 철회).
       // 전투는 이미 저장됐으므로 여기서 실패해도 저장은 성공으로 두고 알리기만 한다
       let learned = 0
@@ -480,6 +508,7 @@ export function ImportPage({ active }: { active: boolean }) {
       await Promise.all([refreshData(), learned ? refreshRoster() : undefined]).catch(() => undefined)
       const savedMsg = `已保存到「${targetName}」。`
       const notes = [
+        noteFailed ? `阵容备注未能保存（${noteFailed}）。` : '',
         learnFailed ? `手动确认的 ${learnFailed} 个头像未能保存为基准图像。` : '',
         linkFailed ? `未能关联对手（${linkFailed}）。可以点击“重新关联对手”，或到“对战分析”页面关联。` : '',
       ].filter(Boolean)
@@ -826,6 +855,8 @@ export function ImportPage({ active }: { active: boolean }) {
                 playedAt={selected.playedAt}
                 playedAtSource={selected.playedAtSource}
                 onPlayedAt={(playedAt) => patch(selected.id, { playedAt, playedAtSource: playedAt ? 'manual' : null })}
+                note={noteFor(selected)}
+                onNote={(note) => patch(selected.id, { note, noteTouched: true })}
                 opponent={{
                   seasonId: activeSeasonId,
                   value: targetForSeason(opponents, selected.opponentId ?? null, activeSeasonId),
@@ -1072,6 +1103,8 @@ export function ImportPage({ active }: { active: boolean }) {
             batchRunning={saveLocked}
             onDraft={(d) => patch(selected.id, { draft: d })}
             onPlayedAt={(playedAt) => patch(selected.id, { playedAt, playedAtSource: playedAt ? 'manual' : null })}
+            note={noteFor(selected)}
+            onNote={(note) => patch(selected.id, { note, noteTouched: true })}
             opponentSeasonId={activeSeasonId}
             opponentValue={targetForSeason(opponents, selected.opponentId ?? null, activeSeasonId)}
             onOpponent={(opponentId) => patch(selected.id, { opponentId, opponentTouched: true, opponentAuto: false, opponentHint: undefined })}
@@ -1095,6 +1128,8 @@ function ReviewPanel({
   batchRunning,
   onDraft,
   onPlayedAt,
+  note,
+  onNote,
   opponentSeasonId,
   opponentValue,
   opponentHint,
@@ -1111,6 +1146,9 @@ function ReviewPanel({
   batchRunning: boolean
   onDraft: (d: Draft) => void
   onPlayedAt: (iso: string | null) => void
+  /** 阵容备注输入框当前值 (改过就用改过的，否则预填该阵容已有的) */
+  note: string
+  onNote: (note: string) => void
   /** 상대를 고를 시즌 (임시 기록에 저장할 때는 아직 없음) */
   opponentSeasonId: string | null
   /** 이 시즌에서 쓸 수 있는 상대 지정 (다른 시즌 상대는 null) */
@@ -1225,21 +1263,29 @@ function ReviewPanel({
 
       {(item.state === 'processing' || item.state === 'queued') && <DutyWaiting label="正在读取截图" />}
 
-      {/* 원본과 편집기: 넓으면 나란히(원본은 스크롤해도 옆에 남는다), 좁으면 원본 아래 편집기 */}
+      {/* 원본과 편집기: 넓으면 나란히(원본과 备注는 스크롤해도 옆에 남는다), 좁으면 원본 아래 편집기 */}
       <div className={`review-body ${editable && (item.panelUrl || item.originalUrl) ? 'with-editor' : ''}`}>
         {(item.panelUrl || item.originalUrl) && (
-          <figure className={`review-panel${item.panelUrl ? '' : ' original'}`}>
-            <img src={item.panelUrl ?? item.originalUrl} alt={item.panelUrl ? '识别出的战斗报告' : '已添加的截图'} />
-          </figure>
+          <div className="review-side">
+            <figure className={`review-panel${item.panelUrl ? '' : ' original'}`}>
+              <img src={item.panelUrl ?? item.originalUrl} alt={item.panelUrl ? '识别出的战斗报告' : '已添加的截图'} />
+            </figure>
+            {/* 备注放在横向截图下方, 利用左栏空白 */}
+            {editable && <BattleNoteField value={note} onChange={onNote} disabled={item.state === 'saving'} />}
+          </div>
         )}
         {editable && (
-          <BattleEditor
-            draft={item.draft!}
-            panelUrl={item.panelUrl ?? null}
-            onChange={onDraft}
-            readOnly={item.state === 'saving'}
-            opponent={{ seasonId: opponentSeasonId, value: opponentValue, onChange: onOpponent, hint: opponentHint, onAddingChange: onAddingOpponent }}
-          />
+          <>
+            <BattleEditor
+              draft={item.draft!}
+              panelUrl={item.panelUrl ?? null}
+              onChange={onDraft}
+              readOnly={item.state === 'saving'}
+              opponent={{ seasonId: opponentSeasonId, value: opponentValue, onChange: onOpponent, hint: opponentHint, onAddingChange: onAddingOpponent }}
+            />
+            {/* 没有截图时左侧栏不存在, 备注仍要能填 */}
+            {!(item.panelUrl || item.originalUrl) && <BattleNoteField value={note} onChange={onNote} disabled={item.state === 'saving'} />}
+          </>
         )}
       </div>
     </div>
