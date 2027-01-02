@@ -515,15 +515,6 @@ details[open] > summary::before {
   color: var(--color-muted-foreground);
   background: var(--color-muted);
 }
-/* 정식 버전 전 표시: 상태 배지(승패·공방)와 헷갈리지 않게 테두리가 있는 주 색 */
-.badge-beta {
-  padding: 0 6px;
-  color: var(--color-primary-text);
-  background: var(--color-primary-subtle);
-  border-color: var(--color-primary-border-strong);
-  letter-spacing: 0.04em;
-}
-
 /* ── 표 ─────────────────────────────────── */
 .table-wrap {
   overflow: auto;

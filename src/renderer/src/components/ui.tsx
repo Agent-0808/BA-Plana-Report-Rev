@@ -212,15 +212,6 @@ export function OwnerOnlyBadge() {
   )
 }
 
-/** 정식 버전(1.0) 전이라 앱 이름과 버전 옆에 붙인다 (사용자 결정 2026-10-19: 기록이 충분히 쌓이면 메이저 버전으로 올리며 뗀다) */
-export function BetaBadge() {
-  return (
-    <span className="badge badge-beta" title="正式发布前的测试版本，记录积累充分后会升级为 1.0。">
-      BETA
-    </span>
-  )
-}
-
 /** 학생 아이콘. 명부에 없으면 이름 첫 글자 */
 export function StudentIcon({ student, size = 32 }: { student: RosterStudent | undefined; size?: number }) {
   if (!student) {

@@ -11143,3 +11143,98 @@ label.pset-row:active {
 .vault-notice > span {
   flex: 1 1 200px;
 }
+
+/* 下一次最高排名计算器 (RankPage；样式类名沿用 rank-calc) */
+.rank-calc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
+}
+/* 独立页面时不要被拉满整行，保持计算器的紧凑宽度 */
+.rank-page .rank-calc {
+  max-width: 720px;
+}
+.rank-calc-lead,
+.rank-calc-note {
+  margin: 0;
+}
+.rank-calc-field .input {
+  width: 9em;
+}
+.rank-calc-results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.rank-calc-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-md) var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+.rank-calc-block h3 {
+  margin: 0;
+  font-size: var(--text-sub);
+}
+.rank-calc-block p {
+  margin: 0;
+}
+.rank-calc-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs);
+  font-size: var(--text-body);
+}
+.rank-calc-main b {
+  font-size: 24px;
+  color: var(--color-primary-text);
+}
+.rank-calc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-sm);
+}
+.rank-calc-row .caption {
+  min-width: 5.5em;
+}
+/* 再下一场对比：m→B(m) 与 m+1→B(m+1)，有差别时用 ≠ 与主色高亮较优的一支，无差别时用 = 和同色结果 */
+.rank-calc-cmp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.rank-calc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  font-weight: 500;
+}
+.rank-calc-chip .to {
+  color: var(--color-primary-text);
+}
+.rank-calc-cmp.differs .rank-calc-chip.best {
+  border-color: var(--color-primary-border-strong);
+  background: var(--color-primary-subtle);
+}
+.rank-calc-cmp.differs .rank-calc-chip.worse .to {
+  color: var(--color-muted-foreground);
+}
+.rank-calc-cmp-sign {
+  font-size: var(--text-body);
+  font-weight: 700;
+  color: var(--color-muted-foreground);
+}
+.rank-calc-cmp.differs .rank-calc-cmp-sign {
+  color: var(--color-primary-text);
+}

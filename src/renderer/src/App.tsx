@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   BookUser,
+  Calculator,
   ExternalLink,
   ImagePlus,
   Layers,
@@ -20,7 +21,7 @@ import { DutyCorner } from './components/Duty'
 import { ImportFab, PhoneBar, PhoneMenu } from './components/PhoneShell'
 import { usePhone, usePhoneAttribute } from './lib/phone'
 import { handleBackPop, takeGuard } from './lib/backLayers'
-import { BetaBadge, Dialog, GitHubMark, PageToasts, Spinner, isDialogOpen } from './components/ui'
+import { Dialog, GitHubMark, PageToasts, Spinner, isDialogOpen } from './components/ui'
 import { restoreScroll } from './lib/pageState'
 import { ImportPage } from './pages/ImportPage'
 import { CompositionsPage } from './pages/CompositionsPage'
@@ -29,14 +30,15 @@ import { RosterPage } from './pages/RosterPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { DefensePage } from './pages/DefensePage'
 import { GachaPage } from './pages/GachaPage'
+import { RankPage } from './pages/RankPage'
 import { SeasonRecapDialog } from './components/SeasonRecap'
 import { APP_CONFIG } from '../../shared/config'
 import { useBondUpCards } from './lib/victory'
 import { GiftDialog } from './components/GiftDialog'
 
-type PageId = 'import' | 'compositions' | 'students' | 'defense' | 'roster' | 'gacha' | 'settings'
+type PageId = 'import' | 'compositions' | 'students' | 'defense' | 'roster' | 'gacha' | 'rank' | 'settings'
 // 桌面便携版不打包立绘：抽卡页强依赖立绘，直接隐藏
-const PAGE_IDS: PageId[] = (['import', 'compositions', 'students', 'defense', 'roster', 'gacha', 'settings'] as PageId[]).filter(
+const PAGE_IDS: PageId[] = (['import', 'compositions', 'students', 'defense', 'roster', 'gacha', 'rank', 'settings'] as PageId[]).filter(
   (id) => APP_CONFIG.includePortraits || id !== 'gacha',
 )
 
@@ -63,6 +65,7 @@ const NAV: NavItem[] = (
     { id: 'roster', label: '学生名册', icon: BookUser, seasonal: false },
     // 학생 한 명을 뽑아 모집 대사와 함께 (당번으로 세울 수 있다)
     { id: 'gacha', label: '学生抽取', icon: Sparkles, seasonal: false },
+    { id: 'rank', label: '排名计算', icon: Calculator, seasonal: false },
     { id: 'settings', label: '设置', icon: Settings, seasonal: false },
   ] as NavItem[]
 ).filter((n) => PAGE_IDS.includes(n.id))
@@ -179,8 +182,7 @@ export function App() {
       <nav className="sidebar" aria-label="主菜单">
         <div className="brand">
           <span className="brand-name">
-            <span className="brand-title">BA Plana Report Rev</span>
-            <BetaBadge />
+            <span className="brand-title">Plana Report Rev</span>
           </span>
           <span className="caption">战术对抗赛分析工具</span>
         </div>
@@ -233,6 +235,7 @@ export function App() {
           {current.id === 'defense' && <DefensePage />}
           {current.id === 'roster' && <RosterPage />}
           {current.id === 'gacha' && <GachaPage />}
+          {current.id === 'rank' && <RankPage />}
           {current.id === 'settings' && <SettingsPage />}
         </div>
       </main>

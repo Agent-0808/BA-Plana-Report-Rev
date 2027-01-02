@@ -38,7 +38,7 @@ import { useApp } from '../lib/store'
 import { bytes, downloadBytes, fileStamp, shortDateTime } from '../lib/format'
 import { MAX_BACKUP_BYTES } from '../../../core/backup'
 import { COMMUNITY_URL, PROJECT_URL } from '../../../shared/constants'
-import { BetaBadge, ConfirmDialog, Dialog, GitHubMark, Segmented, Spinner } from '../components/ui'
+import { ConfirmDialog, Dialog, GitHubMark, Segmented, Spinner } from '../components/ui'
 import { importNicknameOcrOn, setImportNicknameOcr } from '../lib/opponentHints'
 import { usePhone } from '../lib/phone'
 import { updateDuty, useDuty } from '../lib/duty'
@@ -763,7 +763,6 @@ function VersionRow({ info }: { info: AppInfo }) {
       <span className="setting-name">版本</span>
       <span className="setting-value version-value">
         <span className="num">{info.version}</span>
-        <BetaBadge />
       </span>
     </div>
   )
@@ -953,7 +952,6 @@ function SettingsPhone({ web }: { web: boolean }) {
               </span>
               <span className="pset-row-v">
                 <span className="num">{info.version}</span>
-                <BetaBadge />
               </span>
             </div>
           )}

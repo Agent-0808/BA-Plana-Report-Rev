@@ -20,7 +20,7 @@ export type PhoneNavItem = { id: string; label: string; icon: typeof ImagePlus; 
 const GROUPS: Array<{ title: string; ids: string[] }> = [
   { title: '记录', ids: ['import', 'defense'] },
   { title: '统计', ids: ['compositions', 'students'] },
-  { title: '管理', ids: ['roster', 'gacha', 'settings'] },
+  { title: '管理', ids: ['roster', 'gacha', 'rank', 'settings'] },
 ]
 const DESC: Record<string, string> = {
   import: '报告截图记录',
@@ -28,6 +28,7 @@ const DESC: Record<string, string> = {
   compositions: '各编成的进攻·防守胜率',
   students: '各学生的登场与胜率',
   gacha: '抽取一名学生查看招募台词',
+  rank: '下一次最高排名计算',
 }
 
 export function PhoneBar({
